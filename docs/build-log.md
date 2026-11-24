@@ -4,6 +4,12 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-24 — Lunch's third star now counts on the server
+
+**Decision:** the server passes the night's best combo to the star rules when it closes a lunch. Before, it left the combo out, so on Reddit a lunch could never earn its third star ("Reach a ×4 combo at the pass"), even though the night bar and the help promised it. Found while adding restaurant tiers. Dinner is unchanged (its stars never read the combo).
+
+**Refused:** none. Devvit or third party: none. Code: `src/server/core/game.ts` (`lockService`); test in `shifts.test.ts`.
+
 ## 2026-11-24 — The headline and the result point to the next move (plan v5, milestone M4)
 
 **Decision:** four small guides around the night. (1) **Tonight's tip**: from the second night, a line under the goal says what to do about today's headline, read from the room as it stands, with a button to the panel ("Comfort counts more for tips tonight: add a plant or a lantern" → Build). (2) **A live star tracker**: during service the goal's star fills when it is met so far, and two chips show the second star (challenges, or the rating at lunch) and the third (the profit to beat, or the combo at lunch). (3) **Try next** on the result card: one line from the receipt (seats, layout, prices, tidiness, the second star, money), with a button to the panel. (4) On the pass, a **Next** tag on the most urgent row, and for the first three nights the five jobs in one line with the current one lit.
