@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createDailyHeadline } from '@/management/daily-headline';
 import { runService, type Action } from '@/management/replay';
-import { evaluateStars, goalText, LUNCH_STARS } from '@/management/stars';
+import { evaluateStars, goalText, LUNCH_CHAIN, LUNCH_STARS } from '@/management/stars';
+import { floorPolicy, playWithHelper } from '@/management/bots';
 import { billsTonight } from '@/management/bills';
 import { createRestaurant, shiftLength, SHIFT_SECONDS } from '@/management/types';
 import { getBoard } from '@/server/core/board';
@@ -63,6 +64,13 @@ describe('the server keeps lunch and dinner apart', () => {
     const l = await play([lunch], 'lunch');
     expect(good(await getBoard(deps, alice, '2026-12-09', 'lunch')).entries).toHaveLength(1); expect(good(await getBoard(deps, alice, '2026-12-09')).entries).toHaveLength(0);
     expect((await weekStars(store, alice.id, '2026-12-09')).stars).toBe(l.stars.stars);
+  });
+  it('a lunch whose owner reached a ×4 combo gets its third star from the server', async () => {
+    const t = good(await getToday(deps, alice)), o = good(await openService(deps, alice, t.rev, [lunch]));
+    const played = playWithHelper({ name: 'owner', actions: [] }, o.date, o.snapshot, floorPolicy), owner = played.actions.filter(a => a.tick > 0);
+    expect(played.live.hustle.best).toBeGreaterThanOrEqual(LUNCH_CHAIN);
+    const l = good(await lockService(deps, alice, o.date, owner, 'lunch'));
+    expect(l.stars.beatPrevious).toBe(true); expect(l.stars.stars).toBe(evaluateStars(l.report, l.park.headline!, null, 1, 'lunch', played.live.hustle.best).stars);
   });
   it('a lunch left open comes back as the open service after a reload', async () => {
     const t = good(await getToday(deps, alice)); good(await openService(deps, alice, t.rev, [lunch]));

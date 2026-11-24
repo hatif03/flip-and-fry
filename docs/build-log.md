@@ -4,6 +4,11 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-24 — Lunch's third star now counts on the server
+
+**Decision:** the server passes the night's best combo to the star rules when it closes a lunch. Before, it left the combo out, so on Reddit a lunch could never earn its third star ("Reach a ×4 combo at the pass"), even though the night bar and the help promised it. Found while adding restaurant tiers. Dinner is unchanged (its stars never read the combo).
+
+**Refused:** none. Devvit or third party: none. Code: `src/server/core/game.ts` (`lockService`); test in `shifts.test.ts`.
 ## 2026-11-24 — The Test Kitchen feeds the restaurant (plan v5, milestone K-M1)
 
 **Decision:** the hands-on kitchen and the restaurant become one game in four ways. (1) **Chef skills** (K1): each Test Kitchen star is a skill point; a point buys one rank (up to three) in **Knife** (a hand prep counts as perfect up to 25% from the ideal, not 20%), **Fire** (the perfect box for a flip, stir or toss grows from ±15% to ±18%), **Rhythm** (the combo lapses after up to 10 s, not 8) or **Charm** (a party seated at a ✦ table tips up to 15%, not 10%). They are set in Team under "Your hands at the pass", between nights only, and can be moved freely. (2) **The catering gig** (K2): the date's kitchen shift is a neighbor's order; reaching its first star line in solo once a day pays $60, $100 or $150 by shift, 15 XP and two of a crop. (3) **Today's headline in the kitchen** (K3): one visible change per headline in a timed shift, said on the briefing (quiet: orders wait 15% longer; rush: they arrive a fifth sooner; rain: a wet floor slows walking; supplier: a burger earns 60, not 80; critic: a missed order costs 40, not 20; payday: tips half again as big; inspection: dirty plates left at the hatch cost 10 each). (4) **What a shift gave** (K8): the kitchen's receipt says "+1 skill point: spend it in Team" and offers the gig's Collect button; a "Gig" chip on the between-nights strip opens the kitchen.
