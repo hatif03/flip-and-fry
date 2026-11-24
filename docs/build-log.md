@@ -4,6 +4,19 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-24 — The Lounge, the recipe book and signature dishes (plan v5, milestone L2, first part)
+
+**Decision:** (1) **The Lounge** (P9) comes with the Bistro tier: the door holds six parties, not four, and a party waiting there loses patience half as fast. (2) **The recipe book** (P16): each dish has mastery 0 to 3 from the owner's perfect plates at the pass (10, 30 and 75). Mastery 3 makes it a **signature dish**, which tips 5% more. It is a section of the Menu tab with each dish's stars and the next line. (3) **The kitchen's shortcut** (K4): two stars in solo on Golden Hour give the garden salad its first mastery star, on Dinner Rush the burger's; only real plates take a dish further.
+
+**Why:** plan v5 5.3 and 5.5: rooms change the night in one clear way, and a collection is a reason to play a dish well every night.
+
+**How it stays safe:** the perfect plates are counted by the replay outside the hashed state (`runService` returns them) and added by the lock to `mastery:<uid>` only from the **first** result of a date and shift, so replaying a service cannot farm them. Signatures are copied into the saved restaurant at the lock as an optional key, so the next night replays with them and a restaurant without signatures (every golden) is unchanged. The kitchen shortcut is computed from the stored kitchen save when the view is built; nothing extra is written.
+
+**Refused:** the private room (P12) in this pass (it needs a way to mark tables as VIP tables in Build; next); a decor-set bonus from the four existing decor pieces (P18 asks for themed sets with their own models, which need a visual check).
+
+Devvit or third party: none new. Redis: `mastery:<uid>` (new hash, 400 days). No new permission.
+Code: `src/management/tiers.ts` (`ROOMS`, `queueMax`), `mastery.ts`, `RecipeBook.tsx`, `engine.ts` (queue, patience, signature tip, per-dish perfect plates), `replay.ts` (`perfect`), `src/server/core/game.ts` (`loadMastery`, the lock), `world.ts`; tests `collections.test.ts`.
+
 ## 2026-11-24 — Seven restaurant tiers, measured by a simulator (plan v5, milestone L1, engine v3)
 
 **Decision:** the restaurant grows through seven tiers, the spine of the long game: Rooftop stall, Café, Bistro, Restaurant, Fine dining, Landmark, Legend. Tier 1 is the starter roof and tier 2 is the east terrace, both exactly the game as it was. Tiers 3 to 7 are builder projects on the server clock ($1,800 and 6 h up to $16,000 and 48 h) that need a player level (6, 9, 12, 15, 18) and lifetime verified stars (25, 60, 110, 180, 260). Each tier raises the staff cap (6 → 7 → 8 → 10) and the station cap (level 4 at the Bistro, 5 at Fine dining), brings guests faster (the arrival gap × 0.92 down to × 0.7), and scales the headline goal's counts and profits and the daily challenges' targets and rewards (× 1.5 at the Bistro up to × 1.85 at Legend; rating lines never scale). Player levels go to 20. A "Your restaurant" card at the top of Goals shows the next tier's needs and starts the project; Road ahead lists it; the builder list shows it.

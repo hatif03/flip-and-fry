@@ -1,4 +1,4 @@
-import { staffWage, type RestaurantState } from './types';
+import { QUEUE_MAX, staffWage, type RestaurantState } from './types';
 
 /**
  * Restaurant tiers (plan v5, 5.2): the spine of the long game, the way a Town Hall orders every unlock. Tier 1 is the starter roof and
@@ -12,13 +12,21 @@ export type Tier = { tier: number; name: string; staff: number; station: number;
 export const TIERS: readonly Tier[] = [
   { tier: 1, name: 'Rooftop stall', staff: 6, station: 3, goal: 1, gap: 1, needs: { level: 1, stars: 0 }, cost: 0, hours: 0, opens: 'The starter roof' },
   { tier: 2, name: 'Café', staff: 6, station: 3, goal: 1, gap: 1, needs: { level: 1, stars: 0 }, cost: 900, hours: 0, opens: 'The east terrace: forty more tiles' },
-  { tier: 3, name: 'Bistro', staff: 7, station: 4, goal: 1.5, gap: .92, needs: { level: 6, stars: 25 }, cost: 1800, hours: 6, opens: 'A seventh teammate and station level 4' },
+  { tier: 3, name: 'Bistro', staff: 7, station: 4, goal: 1.5, gap: .92, needs: { level: 6, stars: 25 }, cost: 1800, hours: 6, opens: 'The Lounge (a longer, calmer queue at the door), a seventh teammate and station level 4' },
   { tier: 4, name: 'Restaurant', staff: 8, station: 4, goal: 1.65, gap: .86, needs: { level: 9, stars: 60 }, cost: 3500, hours: 12, opens: 'An eighth teammate' },
   { tier: 5, name: 'Fine dining', staff: 8, station: 5, goal: 1.7, gap: .8, needs: { level: 12, stars: 110 }, cost: 6000, hours: 24, opens: 'Station level 5' },
   { tier: 6, name: 'Landmark', staff: 10, station: 5, goal: 1.75, gap: .75, needs: { level: 15, stars: 180 }, cost: 10000, hours: 36, opens: 'A team of ten' },
   { tier: 7, name: 'Legend', staff: 10, station: 5, goal: 1.85, gap: .7, needs: { level: 18, stars: 260 }, cost: 16000, hours: 48, opens: 'The top of the street' },
 ];
 export const MAX_TIER = TIERS.length;
+
+/**
+ * Rooms (plan v5, 5.3), the rides of the restaurant: each arrives with a tier and changes the night in one clear way.
+ * The Lounge (Bistro): two more places at the door, and a party waiting there loses patience half as fast.
+ */
+export const ROOMS = { lounge: 3 } as const;
+export const hasRoom = (s: { tier?: number; expanded: boolean }, room: keyof typeof ROOMS): boolean => tierOf(s) >= ROOMS[room];
+export const queueMax = (s: { tier?: number; expanded: boolean }): number => hasRoom(s, 'lounge') ? 6 : QUEUE_MAX;
 
 /** A saved park without a tier is tier 1, or tier 2 once the terrace is open. */
 export const tierOf = (s: { tier?: number; expanded: boolean }): number => s.tier ?? (s.expanded ? 2 : 1);

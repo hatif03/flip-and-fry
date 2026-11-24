@@ -1,3 +1,4 @@
+import type { Dish } from './types';
 import { actionLogSchema, isServiceAction, MAX_SERVICE_ACTIONS, MAX_SERVICE_TICKS, type Action } from './actions';
 import { RestaurantEngine } from './engine';
 import type { DailyHeadline } from './daily-headline';
@@ -12,7 +13,7 @@ import { restaurantSchema, width, type Furniture, type Report, type RestaurantSt
 export { actionLogSchema, actionSchema, isServiceAction, MAX_ACTIONS, MAX_SERVICE_ACTIONS, MAX_SERVICE_TICKS, type Action } from './actions';
 
 export type ServiceResult =
-  | { ok: true; report: Report; state: RestaurantState; hash: string; ticks: number; rejected: number }
+  | { ok: true; report: Report; state: RestaurantState; hash: string; ticks: number; rejected: number; /** The owner's perfect plates by dish (the recipe book). */ perfect: Partial<Record<Dish, number>> }
   | { ok: false; error: string };
 
 function apply(engine: RestaurantEngine, a: Action): string | null {
@@ -119,5 +120,5 @@ export function runService(initial: RestaurantState, actions: readonly Action[],
   }
   if (engine.state.phase === 'service') return { ok: false, error: 'The service did not close.' };
   const report = engine.state.history[engine.state.history.length - 1];
-  return { ok: true, report, state: engine.state, hash: stateHash(engine.state), ticks, rejected };
+  return { ok: true, report, state: engine.state, hash: stateHash(engine.state), ticks, rejected, perfect: engine.cooked.dishes };
 }

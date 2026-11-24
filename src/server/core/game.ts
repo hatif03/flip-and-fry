@@ -3,7 +3,7 @@ import { applyPlanning, actionLogSchema, isServiceAction, MAX_SERVICE_ACTIONS, o
 import { nightSummary } from '../../management/awards';
 import { houseStyle } from '../../management/social';
 import { evaluateStars, lastDinnerProfit, packScore } from '../../management/stars';
-import { createRestaurant, restaurantSchema, type RestaurantState, type Shift } from '../../management/types';
+import { createRestaurant, DISH_IDS, restaurantSchema, type Dish, type RestaurantState, type Shift } from '../../management/types';
 import type { LockResponse, OpenResponse, SaveResponse, StoredRun, TodayResponse, WeekView } from '../../shared/api';
 import { pendingBonus, spendBonus } from './arcade';
 import { pickVisitors } from './presence';
@@ -12,6 +12,7 @@ import { dueJobs, loadWorld, saveWorld } from './worldstore';
 import { addPartyStars } from './block';
 import { tourSeen } from './tour';
 import { goalScale } from '../../management/tiers';
+import { signaturesOf, type Mastery } from '../../management/mastery';
 
 /** Everything here is deterministic and talks only to `Store`, so the rules run unchanged in tests and on Devvit. */
 export type Deps = { store: Store; now: () => number };
@@ -42,7 +43,15 @@ export const keys = {
   profile: (uid: string) => `profile:${uid}`,
   /** Lifetime verified stars (plan v5, P4): only the lock writes it, from the replayed receipt. */
   stars: (uid: string) => `stars:${uid}`,
+  /** The recipe book: the owner's perfect plates by dish (plan v5, P16), written only by the lock. */
+  mastery: (uid: string) => `mastery:${uid}`,
 };
+
+export async function loadMastery(store: Store, uid: string): Promise<Mastery> {
+  const raw = await store.hGetAll(keys.mastery(uid)), out: Mastery = {};
+  for (const [dish, n] of Object.entries(raw)) if ((DISH_IDS as readonly string[]).includes(dish) && Number(n) > 0) out[dish as Dish] = Number(n);
+  return out;
+}
 
 /** A player's lifetime verified stars: every star the server's replays have added, lunch and dinner. */
 export async function lifetimeStars(store: Store, uid: string): Promise<number> { const n = Number(await store.get(keys.stars(uid)) ?? 0); return Number.isFinite(n) && n > 0 ? n : 0; }
@@ -191,6 +200,11 @@ export async function lockService(deps: Deps, user: Player, date: string, action
   const opened = JSON.parse(rawOpen) as StoredOpen;
   const headline = createDailyHeadline(date), replay = runService(opened.snapshot, log.data, headline);
   if ('error' in replay) return fail(400, replay.error);
+  // The recipe book: the first result of a date and shift adds its perfect plates (a replay of the same service adds nothing). A dish
+  // that reaches mastery 3 becomes a signature, copied into the saved restaurant for the next night.
+  const firstOfShift = !(await deps.store.hGet(keys.runs(date, shift), user.id)), counted = firstOfShift ? replay.perfect : {};
+  const mastery = await loadMastery(deps.store, user.id); for (const [dish, n] of Object.entries(counted)) mastery[dish as Dish] = (mastery[dish as Dish] ?? 0) + (n ?? 0);
+  const signatures = signaturesOf(mastery); if (signatures.length) replay.state.signatures = signatures; else delete replay.state.signatures;
 
   const parkResult = await casUpdate<Park>(deps.store, keys.park(user.id), current => {
     if (!current || current.rev !== opened.parkRev) return { error: 'Your restaurant changed in another tab. Reload to continue.' };
@@ -202,6 +216,8 @@ export async function lockService(deps: Deps, user: Player, date: string, action
     return fail(409, parkResult.error, { conflict: true });
   }
   await deps.store.hDel(keys.opens(date, shift), [user.id]); // one open, one close: the same replay can never be submitted twice
+  for (const [dish, n] of Object.entries(counted)) if (n) await deps.store.hIncrBy(keys.mastery(user.id), dish, n);
+  if (Object.keys(counted).length) await deps.store.expire(keys.mastery(user.id), TTL.stars);
 
   const history = replay.state.history, previousProfit = lastDinnerProfit(history.slice(0, -1));
   const stars = evaluateStars(replay.report, replay.state.headline!, previousProfit, history.length, shift, replay.state.hustle.best, goalScale(replay.state));

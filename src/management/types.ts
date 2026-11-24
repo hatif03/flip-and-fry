@@ -175,6 +175,8 @@ export const restaurantSchema = z.object({
   skills: skillsSchema.optional(),
   /** The restaurant's tier from 3 up (tiers.ts), written by the server when a builder finishes the project. Absent below 3. */
   tier: z.number().int().min(3).max(7).optional(),
+  /** Signature dishes (mastery 3 in the recipe book, mastery.ts), copied in by the server at the lock. Absent when there are none. */
+  signatures: z.array(z.enum(DISH_IDS)).max(DISH_IDS.length).optional(),
   notice: z.number().int().min(0).max(1).default(0), storage: z.array(furnitureKind).max(30).default([]), foreclosure: foreclosureSchema.nullable().default(null),
   phase: z.enum(['planning', 'service', 'report']), elapsed: z.number().finite().nonnegative(), nextArrival: z.number().finite().nonnegative(), clock: z.number().finite().nonnegative(), nextId: z.number().int().positive(), seed: z.number().finite(),
   headline: headlineStateSchema.nullable().default(null), comps: z.number().int().nonnegative().default(0), night: nightSchema.default(freshNight()), best: bestSchema.default({ value: 0, day: 0 }), streaks: streaksSchema.default(freshStreaks()), regulars: z.array(regularSchema).max(MAX_REGULARS).default([]), visitors: z.array(visitorSchema).max(MAX_VISITORS).default([]), research: researchSchema.default({ budget: 0, points: 0 }), hands: z.preprocess(v => v ?? [], z.array(handsSchema).max(2)).default([]), outfit: outfitSchema.default({ hat: 'cream', apron: 'tomato' }), lastActiveAt: z.number().finite().nonnegative().default(0), isPaused: z.boolean().default(false), renovation: z.boolean().default(false),
@@ -182,7 +184,7 @@ export const restaurantSchema = z.object({
   totals: totalsSchema, history: z.array(reportSchema).max(20), lifetimeServed: z.number().int().nonnegative(), claimed: z.array(z.string()).max(10), music: z.boolean(), welcomed: z.boolean(),
 });
 /** Keys the replay hash must not see when unset: `skills` (none chosen), `tier` (below 3) and a dinner receipt's `lunch` mark. */
-export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'history'>> & { skills?: Skills; tier?: number; history: Report[] };
+export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'signatures' | 'history'>> & { skills?: Skills; tier?: number; signatures?: Dish[]; history: Report[] };
 export type CatalogItem = { name: string; description: string; price: number; size: number; category: 'Dining' | 'Kitchen' | 'Atmosphere'; comfort: number };
 export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   table: { name: 'Bistro table', description: 'Two seats. A little room for good company.', price: 180, size: 2, category: 'Dining', comfort: 0 },

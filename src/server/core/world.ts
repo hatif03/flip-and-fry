@@ -11,13 +11,14 @@ import { gigFor, gigMet } from '../../arcade/gig';
 import { cleanSkills, skillsSchema, spent } from '../../management/skills';
 import { loadArcade } from './arcade';
 import { TIERS, tierInfo, tierOf, tierRefusal } from '../../management/tiers';
+import { withKitchen, type Mastery } from '../../management/mastery';
 
 /** One event for the daily round: progress, and the task's XP once it is finished. */
 function onRound(world: World, now: number, kind: TaskKind, value: number): World {
   const b = bumpRound(world.round, utcDate(now), levelFor(world.xp), kind, value);
   return { ...world, round: b.round, xp: world.xp + b.xp };
 }
-import { hasLiveOpen, lifetimeStars, loadPark, settleUpgrades, TTL, utcDate, keys, type Deps, type Fail, type Park, type Player } from './game';
+import { hasLiveOpen, lifetimeStars, loadMastery, loadPark, settleUpgrades, TTL, utcDate, keys, type Deps, type Fail, type Park, type Player } from './game';
 
 /**
  * The world between nights: the rooftop garden, the order board and experience. It runs on the SERVER clock (every time here is a timestamp
@@ -46,7 +47,7 @@ function tierView(world: World, park: RestaurantState, stars: number): NonNullab
   return { now, stars, project: world.project ?? null, next: next ? { tier: next.tier, name: next.name, level: next.needs.level, stars: next.needs.stars, cost: next.cost, hours: next.hours, opens: next.opens, refusal: world.project ? 'A builder is already on it.' : tierRefusal(park, levelFor(world.xp), stars) } : null };
 }
 
-function view(world: World, park: RestaurantState, now: number, block: WorldView['block'], arcade: ArcadeSave, stars = 0): WorldView {
+function view(world: World, park: RestaurantState, now: number, block: WorldView['block'], arcade: ArcadeSave, stars = 0, mastery: Mastery = {}): WorldView {
   const level = levelFor(world.xp), slots = plotsFor(level), date = utcDate(now);
   const plots: PlotView[] = Array.from({ length: slots }, (_, index) => {
     const p = world.plots[index];
@@ -63,7 +64,7 @@ function view(world: World, park: RestaurantState, now: number, block: WorldView
   const jobs = world.jobs.map(j => ({ furnitureId: j.furnitureId, name: CATALOG[park.furniture.find(f => f.id === j.furnitureId)?.kind ?? 'prep'].name, toLevel: j.toLevel, readyAt: j.readyAt, rushCost: rushCost(Math.max(0, j.readyAt - now)) }));
   const workshop = GOODS.map(good => { const r = RECIPES[good], job = world.crafts.find(c => c.good === good);
     return { good, name: r.name, level: r.level, seconds: r.seconds, yield: r.yield, inputs: r.inputs, readyAt: job ? job.readyAt : null, unlocked: level >= r.level, canStart: level >= r.level && !job && r.inputs.every(i => (park.pantry[i.crop] ?? 0) >= i.n) }; });
-  return { type: 'world', round: roundView(world.round, date, level), kitchen: kitchenView(world, arcade, date), tier: tierView(world, park, stars), now, xp: world.xp, level, nextXp: nextLevelAt(world.xp), slots, plots, orders, pantry: park.pantry as Pantry, cash: park.cash, builders: { count: buildersFor(level), jobs: world.project ? [...jobs, { furnitureId: -1, name: `The ${TIERS[world.project.tier - 1].name}`, toLevel: world.project.tier, readyAt: world.project.readyAt, rushCost: 0 }] : jobs, rushUsed: world.rushDate === date }, stations, block, workshop, layouts: world.layouts.map(l => l ? { pieces: l.items.length, fits: layoutFits(l, park) } : null) };
+  return { type: 'world', round: roundView(world.round, date, level), kitchen: kitchenView(world, arcade, date), tier: tierView(world, park, stars), mastery: withKitchen(mastery, arcade.progress), now, xp: world.xp, level, nextXp: nextLevelAt(world.xp), slots, plots, orders, pantry: park.pantry as Pantry, cash: park.cash, builders: { count: buildersFor(level), jobs: world.project ? [...jobs, { furnitureId: -1, name: `The ${TIERS[world.project.tier - 1].name}`, toLevel: world.project.tier, readyAt: world.project.readyAt, rushCost: 0 }] : jobs, rushUsed: world.rushDate === date }, stations, block, workshop, layouts: world.layouts.map(l => l ? { pieces: l.items.length, fits: layoutFits(l, park) } : null) };
 }
 
 async function blockOf(deps: Deps, uid: string): Promise<WorldView['block']> {
@@ -74,7 +75,7 @@ export async function getWorld(deps: Deps, user: Player): Promise<{ ok: true; va
   const limited = await guard(deps, user.id); if (limited) return limited;
   const first = await loadPark(deps, user); if ('status' in first) return first;
   const park = await settleUpgrades(deps, user, first);
-  return { ok: true, value: view(await loadWorld(deps.store, user.id), park.state, deps.now(), await blockOf(deps, user.id), (await loadArcade(deps, user)).value, await lifetimeStars(deps.store, user.id)) };
+  return { ok: true, value: view(await loadWorld(deps.store, user.id), park.state, deps.now(), await blockOf(deps, user.id), (await loadArcade(deps, user)).value, await lifetimeStars(deps.store, user.id), await loadMastery(deps.store, user.id)) };
 }
 
 /** `pre` runs before the restaurant is written and may refuse; `undo` puts it back if the restaurant then refuses. */
@@ -106,7 +107,7 @@ async function change(deps: Deps, user: Player, rev: number, make: (world: World
   if ('error' in result) await made.undo?.();
   if ('error' in result) return refusal.text ? fail(400, refusal.text) : (() => { const conflict = !!result.conflict || result.error.includes('another tab'); return { ok: false as const, status: conflict ? 409 as const : 400 as const, error: result.error, conflict }; })();
   await saveWorld(deps.store, user.id, made.world, deps.now());
-  return { ok: true, value: { ...view(made.world, finalState ?? loaded.state, now, await blockOf(deps, user.id), (await loadArcade(deps, user)).value, await lifetimeStars(deps.store, user.id)), rev: result.value.rev, park: result.value.state } };
+  return { ok: true, value: { ...view(made.world, finalState ?? loaded.state, now, await blockOf(deps, user.id), (await loadArcade(deps, user)).value, await lifetimeStars(deps.store, user.id), await loadMastery(deps.store, user.id)), rev: result.value.rev, park: result.value.state } };
 }
 
 export const plant = (deps: Deps, user: Player, rev: number, plotIndex: number, crop: CropId) => change(deps, user, rev, (world, park, now) => {

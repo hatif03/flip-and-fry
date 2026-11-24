@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { ChefSkills } from './ChefSkills';
 import { TierCard } from './TierCard';
+import { RecipeBook } from './RecipeBook';
 import { tierInfo } from './tiers';
 import { Sofa, FlaskConical, Armchair, ChefHat, Flame, Leaf, Lamp, Fence, LockKeyhole, Soup, CookingPot, Utensils, Plus, Minus, Star, UserPlus, Users, ArrowUpRight, Trash2, TrendingUp, Check, Award, Coins, UtensilsCrossed, ArrowRight } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
@@ -44,7 +45,7 @@ export function TeamPanel({ state, action }: { state: RestaurantState; action: A
 }
 export function MenuPanel({ state, action }: { state: RestaurantState; action: Action }) {
   const editable = state.phase === 'planning';
-  return <>{state.phase === 'service' && <Notice>{restaurant.remote ? 'The menu can change once the doors are shut.' : 'Use Build → Close for renovation to update tomorrow’s menu.'}</Notice>}<p className="text-sm text-ink/65">A small menu, made beautifully. Prices above the suggested price may turn guests away. New appliances in the shop unlock new dishes.</p>
+  return <>{state.phase === 'service' && <Notice>{restaurant.remote ? 'The menu can change once the doors are shut.' : 'Use Build → Close for renovation to update tomorrow’s menu.'}</Notice>}<p className="text-sm text-ink/65">A small menu, made beautifully. Prices above the suggested price may turn guests away. New appliances in the shop unlock new dishes.</p><RecipeBook state={state} />
     {(Object.keys(STYLE_NAMES) as MenuStyle[]).map(style => <section key={style} aria-label={`${STYLE_NAMES[style]} dishes`} className="mt-5">
       <h3 className="mb-2 text-lg">{STYLE_NAMES[style]}</h3>
       <div className="space-y-3">{DISH_IDS.filter(dish => DISHES[dish].style === style).map(dish => {

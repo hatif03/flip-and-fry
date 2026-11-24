@@ -1,5 +1,6 @@
 import type { Gig } from '../arcade/gig';
 import type { Skills } from '../management/skills';
+import type { Mastery } from '../management/mastery';
 import type { RoundView } from '../management/round';
 import type { NightSummary } from '../management/awards';
 import type { DailyHeadline } from '../management/daily-headline';
@@ -89,6 +90,8 @@ export type WorldView = {
   /** The Test Kitchen's side of the restaurant: skill points from its stars, and today's catering gig with today's solo best on it. */
   kitchen?: { points: number; gig: Gig & { best: number; done: boolean } };
   tier?: TierView;
+  /** The recipe book: perfect plates by dish, with the Test Kitchen's first-star shortcut (mastery.ts). */
+  mastery?: Mastery;
   type: 'world'; now: number; xp: number; level: number; nextXp: number | null; slots: number; plots: PlotView[];
   orders: (Order & { done: boolean; canFill: boolean })[]; pantry: Pantry; cash: number;
   /** The block: the weekly party and the shared fridge. */

@@ -1,5 +1,5 @@
 import { accessPoints, findPath, layoutError, placementError, seatPoint } from './layout';
-import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, HOST_DELAY, ORDER_DELAY, QUEUE_MAX, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
+import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, HOST_DELAY, ORDER_DELAY, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
 import { headlineEffects, mixSeed, type DailyHeadline, type HeadlineEffects } from './daily-headline';
@@ -12,7 +12,8 @@ import type { NeighborhoodView, VisitResult } from './social';
 import type { BoardView, LockResponse, TodayResponse, TourId, WorldView } from '../shared/api';
 import { nightRating } from './rating';
 import { skill, type Skills } from './skills';
-import { tierInfo } from './tiers';
+import { hasRoom, queueMax, tierInfo } from './tiers';
+import { SIGNATURE_TIP } from './mastery';
 
 export const GOALS = [
   { id: 'first-service', title: 'A warm welcome', text: 'Serve your first 5 guests', target: 5, reward: 180, value: (s: RestaurantState) => s.lifetimeServed },
@@ -348,7 +349,7 @@ export class RestaurantEngine {
       this.state.seed = mixSeed(this.state.seed ^ headline.seed);
       this.state.headline = { id: headline.id, date: headline.date, seed: headline.seed, walkouts: 0, dirtyAtClose: 0, closed: false };
     } else this.state.headline = null;
-    this.state.hands = []; this.cooked = { plated: 0, perfect: 0, tookOver: 0 }; this.state.hustle = { chain: 0, best: 0, at: -100 }; this.state.incident = null; this.state.incidents = 0; this.state.deal = false;
+    this.state.hands = []; this.cooked = { plated: 0, perfect: 0, tookOver: 0, dishes: {} }; this.state.hustle = { chain: 0, best: 0, at: -100 }; this.state.incident = null; this.state.incidents = 0; this.state.deal = false;
     Object.assign(this.state, { phase: 'service', renovation: false, elapsed: 0, nextArrival: 1, totals: freshTotals(), guests: [], dirty: [], comps: 0, night: freshNight() });
     this.startChallenges(); this.relocateStaff(); this.paused = false; this.accumulator = 0; this.changed('Doors open. Run the pass: cook the orders yourself.'); return null;
   }
@@ -382,7 +383,8 @@ export class RestaurantEngine {
   nextPanel: 'build' | 'menu' | 'team' | 'goals' | null = null;
   handsBy = 0;
   /** What this device's own hands did tonight. Memory only, not part of the saved state or the replay: it feeds the result card. */
-  cooked: { plated: number; perfect: number; tookOver: number } = { plated: 0, perfect: 0, tookOver: 0 };
+  /** The owner's own plates tonight, and their perfect ones by dish (for the recipe book). Not part of the saved state, so not in the hash. */
+  cooked: { plated: number; perfect: number; tookOver: number; dishes: Partial<Record<Dish, number>> } = { plated: 0, perfect: 0, tookOver: 0, dishes: {} };
   /** Called after every step of the simulation. A hosted service uses it to publish and compare checksums. */
   afterStep: (() => void) | null = null;
   private scheduled: Action[] = [];
@@ -491,7 +493,7 @@ export class RestaurantEngine {
     this.record(this.stamp('cook', guestId, hands?.by ?? 0));
     if (quality === 0) { this.failCook(guest, guest.cook < DISHES[guest.dish].seconds * .6 ? 'Too early: the dish is still raw. The ingredients are lost.' : 'Too late: the dish burnt. The ingredients are lost.'); return null; }
     if (quality === 3) this.hustleGood();
-    if ((hands?.by ?? 0) === this.handsBy) { this.cooked.plated++; if (quality === 3) this.cooked.perfect++; }
+    if ((hands?.by ?? 0) === this.handsBy) { this.cooked.plated++; if (quality === 3) { this.cooked.perfect++; this.cooked.dishes[guest.dish] = (this.cooked.dishes[guest.dish] ?? 0) + 1; } }
     guest.owner = false; guest.cook = 0; guest.quality = quality; guest.stage = 'ready'; this.state.hands = this.state.hands.filter(h => h.guestId !== guestId);
     this.changed(quality === 3 ? 'Perfect plate! The guest will tip more.' : quality === 2 ? 'Slightly over, but it goes out.' : 'Plated. A little early, but it goes out.'); return null;
   }
@@ -639,7 +641,7 @@ export class RestaurantEngine {
     const s = this.state;
     if (s.guests.length >= 20) return;
     // A party waits at the door until someone seats it; the door holds only so many.
-    if (s.guests.filter(g => g.stage === 'queued').length >= QUEUE_MAX) { s.totals.missed++; this.event = 'The door is full: a party turned away. Seat people faster.'; return; }
+    if (s.guests.filter(g => g.stage === 'queued').length >= queueMax(s)) { s.totals.missed++; this.event = 'The door is full: a party turned away. Seat people faster.'; return; }
     const dishes = DISH_IDS.filter(dish => s.menu[dish].enabled);
     const fx = this.fx;
     // A regular's slot is a fixed arrival (the 3rd, 7th, 11th, 15th), so it takes no random draw and a night without regulars is unchanged.
@@ -751,7 +753,7 @@ export class RestaurantEngine {
         guest.stage = 'seated'; guest.timer = 0; const table = s.furniture.find(f => f.id === guest.tableId); guest.yaw = Math.PI - (table?.rotation ?? 0) * Math.PI / 2;
       } else if (guest.stage === 'queued') {
         guest.waiting += dt; if (guest.waiting >= HOST_DELAY) this.autoSeat(guest);
-        if (guest.stage === 'queued' && guest.waiting > guestPatienceSeconds(s)) this.leave(guest, false);
+        if (guest.stage === 'queued' && guest.waiting > guestPatienceSeconds(s) * (hasRoom(s, 'lounge') ? 2 : 1)) this.leave(guest, false);
       } else if (guest.stage === 'seated') {
         guest.waiting += dt; guest.timer += dt; if (guest.timer >= ORDER_DELAY) { guest.stage = 'waiting'; guest.timer = 0; }
         if (guest.waiting > guestPatienceSeconds(s)) this.leave(guest, false);
@@ -798,7 +800,7 @@ export class RestaurantEngine {
     guest.stage = 'eating'; guest.timer = 10; guest.happy = true;
     if (guest.paid) return;
     const hustle = 1 + Math.min(this.hustleLive(), HUSTLE_TIP_MAX) * HUSTLE_TIP;
-    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
+    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (s.signatures?.includes(guest.dish) ? SIGNATURE_TIP : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
     if (guest.regular) this.regularVisit(guest, true); if (guest.visitor) this.settleVisitor(guest.visitor, 'served', tip, guest.waiting, guest.quality);
     s.night.waitSeconds += guest.waiting; const earned = guest.price + tip; s.cash += earned; s.totals.revenue += guest.price; s.totals.tips += tip; s.totals.served++; s.lifetimeServed++; guest.paid = true;
     this.recordIncome(earned, 'service', guest.id, tip); if (!this.catchingUp) cue('coin');
