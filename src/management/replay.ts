@@ -27,6 +27,7 @@ function apply(engine: RestaurantEngine, a: Action): string | null {
     case 'loan': return engine.loan();
     case 'claim': return engine.claim(a.id);
     case 'dismiss': return engine.dismiss(a.id);
+    case 'trait': return engine.chooseTrait(a.id, a.trait);
     case 'rename': engine.rename(a.name); return null;
     case 'music': engine.setMusic(a.on); return null;
     case 'shift': return engine.setShift(a.shift);

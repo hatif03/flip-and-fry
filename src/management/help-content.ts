@@ -33,7 +33,7 @@ export const HELP: HelpSection[] = [
   { id: 'between', title: 'Between nights', Icon: Hammer, lines: [
     'Build: tables, decor and kitchen equipment. New equipment opens new dishes.',
     'Menu: switch dishes on and set prices. Far above the fair price, guests walk away. Its recipe book counts your perfect plates: a dish you master becomes a signature that tips more.',
-    'Team: hire and train chefs and servers.',
+    'Team: hire and train chefs and servers. Past level 3 they also grow from the nights they work, and pick a trait at levels 4, 7 and 10.',
     'Garden: grow ingredients on real timers. Dishes made from them cost nothing and tip more.',
     'Goals: your restaurant’s tier and what the next one needs, what to aim for next, today’s round of three small jobs (a weekly crate for five full rounds), challenges and milestones.',
     'Your restaurant grows from a rooftop stall to a Legend in seven tiers. Each needs a level, stars from your nights and cash, and takes a builder a few hours. A bigger restaurant has more staff and busier nights, and its goals grow with it.',

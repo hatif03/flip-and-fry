@@ -13,6 +13,7 @@ import { addPartyStars } from './block';
 import { tourSeen } from './tour';
 import { goalScale } from '../../management/tiers';
 import { signaturesOf, type Mastery } from '../../management/mastery';
+import { NIGHTS_PER_LEVEL, staffLevelCap } from '../../management/staff';
 
 /** Everything here is deterministic and talks only to `Store`, so the rules run unchanged in tests and on Devvit. */
 export type Deps = { store: Store; now: () => number };
@@ -46,6 +47,17 @@ export const keys = {
   /** The recipe book: the owner's perfect plates by dish (plan v5, P16), written only by the lock. */
   mastery: (uid: string) => `mastery:${uid}`,
 };
+
+/** One verified night for each teammate past level 3 and under the cap; every NIGHTS_PER_LEVEL of them is a level. */
+export function growStaff(state: RestaurantState): void {
+  const cap = staffLevelCap(state), nights = { ...state.staffNights };
+  for (const m of state.staff) {
+    if (m.level < 3 || m.level >= cap) continue;
+    const n = (nights[String(m.id)] ?? 0) + 1;
+    if (n >= NIGHTS_PER_LEVEL) { m.level++; delete nights[String(m.id)]; } else nights[String(m.id)] = n;
+  }
+  if (Object.keys(nights).length) state.staffNights = nights; else delete state.staffNights;
+}
 
 export async function loadMastery(store: Store, uid: string): Promise<Mastery> {
   const raw = await store.hGetAll(keys.mastery(uid)), out: Mastery = {};
@@ -205,6 +217,8 @@ export async function lockService(deps: Deps, user: Player, date: string, action
   const firstOfShift = !(await deps.store.hGet(keys.runs(date, shift), user.id)), counted = firstOfShift ? replay.perfect : {};
   const mastery = await loadMastery(deps.store, user.id); for (const [dish, n] of Object.entries(counted)) mastery[dish as Dish] = (mastery[dish as Dish] ?? 0) + (n ?? 0);
   const signatures = signaturesOf(mastery); if (signatures.length) replay.state.signatures = signatures; else delete replay.state.signatures;
+  // Staff past level 3 grow from verified nights worked, up to the tier's cap (the first result of a service only).
+  if (firstOfShift) growStaff(replay.state);
 
   const parkResult = await casUpdate<Park>(deps.store, keys.park(user.id), current => {
     if (!current || current.rev !== opened.parkRev) return { error: 'Your restaurant changed in another tab. Reload to continue.' };

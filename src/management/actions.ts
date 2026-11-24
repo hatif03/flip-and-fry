@@ -1,3 +1,4 @@
+import { TRAIT_IDS } from './staff';
 import { z } from 'zod';
 import { DAY_LENGTH, DISH_IDS, OUTFIT_IDS, PRICE_MAX, PRICE_MIN, SHIFTS, furnitureKind } from './types';
 
@@ -23,6 +24,7 @@ export const actionSchema = z.discriminatedUnion('kind', [
   z.object({ ...planning, kind: z.literal('loan') }),
   z.object({ ...planning, kind: z.literal('claim'), id: z.string().max(40) }),
   z.object({ ...planning, kind: z.literal('dismiss'), id: z.number().int() }),
+  z.object({ ...planning, kind: z.literal('trait'), id: z.number().int(), trait: z.enum(TRAIT_IDS) }),
   z.object({ ...planning, kind: z.literal('rename'), name: restaurantName }),
   z.object({ ...planning, kind: z.literal('music'), on: z.boolean() }),
   z.object({ ...planning, kind: z.literal('shift'), shift: z.enum(SHIFTS) }),

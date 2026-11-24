@@ -4,6 +4,18 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-24 — Staff who grow (plan v5, P15)
+
+**Decision:** teammates train past level 3, up to a cap set by the tier (3 on the roof and terrace, 4 at the Bistro, 6, 7, 9 and 10 at Legend). Levels 1 to 3 are still bought with cash. Past 3, every six verified nights a teammate works is a free level (cash training still speeds it up). At levels 4, 7 and 10 the owner picks one of two traits: a chef takes **Quick hands** (cooks 8% faster) or **Light feet** (walks 15% faster); a server takes **Charming** (tables they serve tip 5% more) or **Tidy** (clears 25% faster). Picks stack. Wages keep rising $12 a level, so a strong team is also a cost. In Team, each teammate shows their level stars to the cap, nights toward the next level and the trait choice when one is owed.
+
+**Why:** plan v5 5.4: people who grow, like RollerCoaster Tycoon's staff and Clash of Clans' troops, so the team is something built over weeks.
+
+**How it stays safe:** every speed curve is the original formula for levels 1 to 3, so a restaurant with nobody past 3 plays and replays exactly as before (goldens and bots unchanged). The nights are counted by the lock from the **first** result of a date and shift, written into the saved restaurant as an optional key, never by the client. Traits are a planning action (`trait`), validated and replayed like any other.
+
+**Refused:** auto-levelling below level 3 (it would raise wages on a new owner without asking); a trait that lowers wages (the wage is the counterweight).
+
+Devvit or third party: none. Code: `src/management/staff.ts`, `engine.ts` (`chooseTrait`, curves, Charming tip), `actions.ts`, `replay.ts`, `Panels.tsx` (`StaffGrowth`), `src/server/core/game.ts` (`growStaff`); test `staff-growth.test.ts`.
+
 ## 2026-11-24 — The Lounge, the recipe book and signature dishes (plan v5, milestone L2, first part)
 
 **Decision:** (1) **The Lounge** (P9) comes with the Bistro tier: the door holds six parties, not four, and a party waiting there loses patience half as fast. (2) **The recipe book** (P16): each dish has mastery 0 to 3 from the owner's perfect plates at the pass (10, 30 and 75). Mastery 3 makes it a **signature dish**, which tips 5% more. It is a section of the Menu tab with each dish's stars and the next line. (3) **The kitchen's shortcut** (K4): two stars in solo on Golden Hour give the garden salad its first mastery star, on Dinner Rush the burger's; only real plates take a dish further.

@@ -14,6 +14,7 @@ import { nightRating } from './rating';
 import { skill, type Skills } from './skills';
 import { hasRoom, queueMax, tierInfo } from './tiers';
 import { SIGNATURE_TIP } from './mastery';
+import { TRAITS, cleanRate, cookFactor, staffLevelCap, traitCount, traitsOwed, walkSpeed, type TraitId } from './staff';
 
 export const GOALS = [
   { id: 'first-service', title: 'A warm welcome', text: 'Serve your first 5 guests', target: 5, reward: 180, value: (s: RestaurantState) => s.lifetimeServed },
@@ -270,15 +271,26 @@ export class RestaurantEngine {
   train(id: number): string | null {
     const staff = this.state.staff.find(s => s.id === id);
     if (this.state.phase !== 'planning' || !staff) return 'Train staff between service days.';
-    if (staff.level === 3) return 'Already fully trained.';
+    if (staff.level >= staffLevelCap(this.state)) return staff.level >= 10 ? 'Already fully trained.' : 'A bigger restaurant can train them further.';
     const cost = 180 * staff.level; if (this.state.cash < cost) return `Training costs $${cost}.`;
     this.state.cash -= cost; staff.level++; this.record({ tick: 0, kind: 'train', id }); this.changed(`${staff.name} is now level ${staff.level}. Faster service, happier guests.`); return null;
+  }
+  /** Pick a trait for a teammate who has reached level 4, 7 or 10 (staff.ts). */
+  chooseTrait(id: number, trait: TraitId): string | null {
+    const staff = this.state.staff.find(m => m.id === id);
+    if (this.state.phase !== 'planning' || !staff) return 'Choose traits between service days.';
+    if (TRAITS[trait].role !== staff.role) return `${TRAITS[trait].name} is for a ${TRAITS[trait].role}.`;
+    if (traitsOwed(this.state, staff) <= 0) return `${staff.name} picks a trait at levels 4, 7 and 10.`;
+    this.state.traits = { ...this.state.traits, [String(id)]: [...(this.state.traits?.[String(id)] ?? []), trait] };
+    this.record({ tick: 0, kind: 'trait', id, trait }); this.changed(`${staff.name}: ${TRAITS[trait].name}.`); return null;
   }
   dismiss(id: number): string | null {
     const member = this.state.staff.find(s => s.id === id);
     if (!member || this.state.phase !== 'planning') return 'Manage your team before opening.';
     if (this.state.staff.filter(s => s.role === member.role).length <= 1) return 'Keep at least one chef and one server.';
-    this.state.staff = this.state.staff.filter(s => s.id !== id); delete this.state.assignments[String(id)]; this.record({ tick: 0, kind: 'dismiss', id }); this.changed(`${member.name} has left the team.`); return null;
+    this.state.staff = this.state.staff.filter(s => s.id !== id); delete this.state.assignments[String(id)];
+    if (this.state.traits?.[String(id)]) { delete this.state.traits[String(id)]; if (!Object.keys(this.state.traits).length) delete this.state.traits; }
+    if (this.state.staffNights?.[String(id)] !== undefined) { delete this.state.staffNights[String(id)]; if (!Object.keys(this.state.staffNights).length) delete this.state.staffNights; } this.record({ tick: 0, kind: 'dismiss', id }); this.changed(`${member.name} has left the team.`); return null;
   }
   setDish(dish: Dish, enabled: boolean, price: number): string | null {
     if (this.state.phase !== 'planning') return 'Set tomorrow’s menu after closing.';
@@ -438,7 +450,7 @@ export class RestaurantEngine {
   canTakeOver(guest: Guest): boolean {
     if (guest.stage !== 'cooking' || guest.owner) return false;
     const chef = this.state.staff.find(w => w.role === 'chef' && w.guestId === guest.id); if (!chef) return false;
-    return chef.task === 'toKitchen' || chef.task === 'cooking' && chef.timer > DISHES[guest.dish].seconds * (1 - (chef.level - 1) * .2) * (1 - (stationLevel(this.state, chef.stationId) - 1) * STATION_SPEED) * (guest.prepped ? 1 - PREPPED_SPEED : 1) * .5;
+    return chef.task === 'toKitchen' || chef.task === 'cooking' && chef.timer > DISHES[guest.dish].seconds * cookFactor(this.state, chef) * (1 - (stationLevel(this.state, chef.stationId) - 1) * STATION_SPEED) * (guest.prepped ? 1 - PREPPED_SPEED : 1) * .5;
   }
   /** Take a ticket and cook it yourself: a waiting one, or one a chef has only just started (the chef is freed for the next ticket). Each pair of hands cooks one dish at a time. */
   claimTicket(guestId: number, by = 0): string | null {
@@ -771,23 +783,23 @@ export class RestaurantEngine {
     this.assignJobs();
     for (const staff of s.staff) {
       if (staff.task === 'idle') continue;
-      if (!walk(staff, dt, (2 + (staff.level - 1) * .4) * fx.walk)) continue;
+      if (!walk(staff, dt, walkSpeed(s, staff) * fx.walk)) continue;
       if (staff.task === 'clean') {
-        staff.timer -= dt / (1 - (staff.level - 1) * .17);
+        staff.timer -= dt / cleanRate(s, staff);
         if (staff.timer <= 0) { s.dirty = s.dirty.filter(key => key !== `${staff.stationId}:${staff.guestId}`); resetStaff(staff); }
         continue;
       }
       const guest = s.guests.find(g => g.id === staff.guestId);
       if (!guest || guest.stage === 'leaving') { resetStaff(staff); continue; }
       if (staff.task === 'toKitchen') {
-        staff.task = 'cooking'; staff.timer = DISHES[guest.dish].seconds * (1 - (staff.level - 1) * .2) * (1 - (stationLevel(s, staff.stationId) - 1) * STATION_SPEED) * (guest.prepped ? 1 - PREPPED_SPEED : 1) * (s.assignments[String(staff.id)] === DISHES[guest.dish].station ? 1 - SPECIALIST_SPEED : 1);
+        staff.task = 'cooking'; staff.timer = DISHES[guest.dish].seconds * cookFactor(s, staff) * (1 - (stationLevel(s, staff.stationId) - 1) * STATION_SPEED) * (guest.prepped ? 1 - PREPPED_SPEED : 1) * (s.assignments[String(staff.id)] === DISHES[guest.dish].station ? 1 - SPECIALIST_SPEED : 1);
         const station = s.furniture.find(f => f.id === staff.stationId); staff.yaw = Math.PI - (station?.rotation ?? 0) * Math.PI / 2;
       } else if (staff.task === 'cooking') { staff.timer -= dt; if (staff.timer <= 0) { guest.stage = 'ready'; resetStaff(staff); if (!this.catchingUp) cue('ding'); } }
       else if (staff.task === 'collect') {
         const table = s.furniture.find(f => f.id === guest.tableId), route = table ? this.route(staff, accessPoints(table)[guest.seat]) : null;
         if (route) { staff.route = route; staff.task = 'deliver'; }
       } else if (staff.task === 'deliver') {
-        this.deliverGuest(guest);
+        this.deliverGuest(guest, staff);
         resetStaff(staff);
       }
     }
@@ -795,12 +807,12 @@ export class RestaurantEngine {
     this.afterStep?.();
   }
   /** The dish reaches the table: the guest eats, pays and tips, and the day's challenges move on. A server and the owner's own hands both end here. */
-  private deliverGuest(guest: Guest): void {
+  private deliverGuest(guest: Guest, by?: Staff): void {
     const s = this.state, fx = this.fx;
     guest.stage = 'eating'; guest.timer = 10; guest.happy = true;
     if (guest.paid) return;
     const hustle = 1 + Math.min(this.hustleLive(), HUSTLE_TIP_MAX) * HUSTLE_TIP;
-    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (s.signatures?.includes(guest.dish) ? SIGNATURE_TIP : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
+    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (s.signatures?.includes(guest.dish) ? SIGNATURE_TIP : 1) * (by ? 1 + .05 * traitCount(s, by, 'charming') : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
     if (guest.regular) this.regularVisit(guest, true); if (guest.visitor) this.settleVisitor(guest.visitor, 'served', tip, guest.waiting, guest.quality);
     s.night.waitSeconds += guest.waiting; const earned = guest.price + tip; s.cash += earned; s.totals.revenue += guest.price; s.totals.tips += tip; s.totals.served++; s.lifetimeServed++; guest.paid = true;
     this.recordIncome(earned, 'service', guest.id, tip); if (!this.catchingUp) cue('coin');
