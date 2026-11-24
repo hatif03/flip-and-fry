@@ -16,9 +16,10 @@ import { recordPresence } from '../core/presence';
 import { commitAction, endCoop, joinCoop, listCoop, publishSync, relayRequest, startCoop } from '../core/coop';
 import { getBoard } from '../core/board';
 import { markTourSeen } from '../core/tour';
+
 import { askHelp, awardXp, claimCrate, claimGig, collectHelp, giveHelp, setSkills, startTier, claimParty, collectCraft, deliver, getWorld, harvest, leaveInFridge, plant, rush, saveLayout, startCraft, useLayout, takeFromFridge, upgrade, water } from '../core/world';
 import { serviceXp } from '../../management/crops';
-import { isDoorOpen, listDoors, readBulletin, setDoor, visitDoor } from '../core/doors';
+import { isDoorOpen, listDoors, listShowcase, readBulletin, setDoor, visitDoor } from '../core/doors';
 import { kitchenOfPost, postKitchen } from '../core/kitchen-post';
 import { neighborhoodName, postNightReport } from '../core/neighborhood';
 import { shiftDate } from '../../management/daily-headline';
@@ -141,6 +142,11 @@ api.post('/subscribe', async c => {
 });
 
 // ---- the Test Kitchen's own save ---------------------------------------------------------------------------------------------
+api.get('/showcase', async c => {
+  const user = await player(); if (!user) return c.json(needLogin, 401);
+  return c.json(await listShowcase(deps, user));
+});
+
 api.get('/arcade', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
   const r = await loadArcade(deps, user);

@@ -4,6 +4,19 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-24 — The street showcase and your card (plan v5, P23 and P25)
+
+**Decision:** (1) **The street showcase** at the top of the Street panel: the block's ten restaurants ranked by tier, then this season's points. A restaurant is named (its kitchen name) only while its door is open; otherwise it reads "A Bistro on the block". Your own row says "You". (2) **Your card** above it: tier, lifetime stars from your nights, best dinner, signature dishes, this season's step and title, and trophies.
+
+**Why:** plan v5 5.7 and 5.8: something to show for weeks of play, and a reason to look at the rest of the block.
+
+**How it stays safe:** the showcase is a sorted set written only by the lock, from the replayed night's tier and the server's own season record. No usernames appear (the kitchen name shows only for an open door, the street's existing rule). The card shows no cash and no name beyond the kitchen's own.
+
+**Changed from the plan:** the card shows in the Street panel, not yet on visits or kitchen posts (a visit shows the host's kitchen; adding their card needs the door to carry it, a later step).
+
+Devvit or third party: none. Redis: `showcase` (sorted set, 30 days). Route `GET /api/showcase`.
+Code: `src/server/core/showcase.ts`, `doors.ts` (`listShowcase`), `game.ts` (the lock), `src/management/StreetCard.tsx`, `client/session.ts`; test `showcase.test.ts`.
+
 ## 2026-11-24 — Help requests on the block (plan v5, P24)
 
 **Decision:** a player can ask the block for one crop a day. Other players see "A neighbor needs tomatoes" in the Garden's block section and can send one from their own pantry, once a day, for 10 XP. The asker collects it into their pantry. This is the kind version of Clash of Clans' donations and sits next to the shared fridge.

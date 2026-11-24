@@ -5,7 +5,7 @@ import { shiftLength } from '../management/types';
 import type { RemoteSession, RestaurantEngine } from '../management/engine';
 import { stateHash } from '../management/replay';
 import { houseStyle, type NeighborhoodView, type VisitResult } from '../management/social';
-import type { BoardView, ErrorResponse, LockResponse, OpenResponse, SaveResponse, TodayResponse, TourId, WorldResponse, WorldView } from '../shared/api';
+import type { BoardView, ErrorResponse, LockResponse, OpenResponse, SaveResponse, TodayResponse, TourId, WorldResponse, WorldView, ShowcaseView } from '../shared/api';
 
 /** One round trip to /api. Injected so the session is tested against the real server rules without a network. */
 export type Http = (method: 'GET' | 'POST', path: string, body?: unknown, headers?: Record<string, string>) => Promise<{ status: number; body: unknown }>;
@@ -227,6 +227,10 @@ export class Session implements RemoteSession {
   }
 
   // ---- the neighborhood: open doors, visits and the bulletin. Optional; nothing in the game waits for any of it. ----------------
+  async showcase(): Promise<ShowcaseView | { error: string }> {
+    const r = await this.http('GET', '/api/showcase');
+    return r.status === 200 && !isError(r.body) ? (r.body as ShowcaseView) : { error: message(r) };
+  }
   readonly neighborhood = {
     load: async (): Promise<NeighborhoodView | { error: string }> => {
       const r = await this.http('GET', '/api/doors');

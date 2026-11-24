@@ -541,9 +541,9 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | P20 | **Food festival** each week | M | P3 | R6 | Planned | Server test: counts only verified serves of the featured dish |
 | P21 | **Season track** (four weeks, cosmetic only) | M | P4 | R6 | Done | Server tests: moved only by verified stars and rounds; rewards granted once; reset by the scheduler and lazily on first request |
 | P22 | **Block level** and street decorations | M | none | R7 | Planned | Server test for block XP from party tiers; decorations in the city view |
-| P23 | **Street showcase** | S | P6 | R7 | Planned | Verified only; names only for open doors |
+| P23 | **Street showcase** | S | P6 | R7 | Done | Verified only; names only for open doors |
 | P24 | **Help requests** (ask the block for a crop) | S | none | R7 | Done | Server tests: once a day each way, never negative, XP to the giver |
-| P25 | **Profile card** on visits and kitchen posts | S | P4 | R3 | Planned | Browser test; nothing private shown |
+| P25 | **Profile card** on visits and kitchen posts | S | P4 | R3 | Done | Browser test; nothing private shown |
 | P26 | **Skyline by tier** (replaces P2's level rule) | S | P6, P2 | R3 | Planned | Screenshots per tier |
 | P27 | **Economy table**: every source and sink with its cap in `design-decisions.md` | S | P5 | R5 | Done | A test reads the caps from code and the table matches |
 
@@ -678,3 +678,4 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-24 | P21 | Done: four-week seasons from 30 Nov 2026, 30 steps of 6 points; a point per verified star gained (the lock), two per full daily round (the garden routes); titles at 10, 20, 30 and a trophy at 30; no reset job (an old season reads as zero). Rewards are titles and a trophy only. |
 | 2026-11-24 | P24 | Done: ask the block for one crop a day; a neighbor sends one from their pantry once a day for 10 XP; the asker collects it. Requests are opaque tokens, never names. Every step once a day, undone on refusal, through the world routes. |
 | 2026-11-24 | P27 | Done: "The economy between nights" in `design-decisions.md`: every payout outside a night's receipt (gig, crate, party gifts, help XP, kitchen research, season) and the sinks (overtime, tier projects, station upgrades) with caps; `economy.test.ts` reads the constants and fails if the table disagrees. |
+| 2026-11-24 | P23, P25 | Done: the street showcase (top ten by tier, then season points; written only by the lock; named only for open doors) and your card (tier, lifetime stars, best dinner, signatures, season, trophies) in the Street panel. The card is not yet on visits or kitchen posts. |

@@ -105,6 +105,8 @@ export type WorldView = {
   builders: { count: number; jobs: { furnitureId: number; name: string; toLevel: number; readyAt: number; rushCost: number }[]; rushUsed: boolean };
   stations: StationView[];
 };
+/** The street showcase (plan v5, P23): the block ranked by tier, then season points; a name only for an open door. */
+export type ShowcaseView = { date: string; rows: { rank: number; tier: number; tierName: string; step: number; name: string | null; mine: boolean }[] };
 /** The reply to a change: the new view, plus the restaurant's new revision and state (cash and pantry moved). */
 export type WorldResponse = WorldView & { rev: number; park: RestaurantState };
 export type WorldRequest = { rev: number; plot?: number; crop?: string; index?: number; skills?: Skills };

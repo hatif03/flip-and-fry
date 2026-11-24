@@ -3,6 +3,7 @@ import { ChefSkills } from './ChefSkills';
 import { TierCard } from './TierCard';
 import { RecipeBook } from './RecipeBook';
 import { SeasonCard } from './SeasonCard';
+import { ProfileCard, Showcase } from './StreetCard';
 import { NIGHTS_PER_LEVEL, TRAITS, TRAIT_IDS, staffLevelCap, traitsOwed } from './staff';
 import { tierInfo } from './tiers';
 import { Sofa, FlaskConical, Armchair, ChefHat, Flame, Leaf, Lamp, Fence, LockKeyhole, Soup, CookingPot, Utensils, Plus, Minus, Star, UserPlus, Users, ArrowUpRight, Trash2, TrendingUp, Check, Award, Coins, UtensilsCrossed, ArrowRight } from 'lucide-react';
@@ -82,7 +83,7 @@ export function MoneyPanel({ state, action, onReport }: { state: RestaurantState
 }
 /** Street: the neighbors. Open doors and visits, cooking together, and reminders. Opened from the neighborhood view. */
 export function StreetPanel({ state }: { state: RestaurantState }) {
-  return <>{restaurant.remote?.neighborhood && <Neighborhood state={state} />}
+  return <><ProfileCard /><Showcase />{restaurant.remote?.neighborhood && <Neighborhood state={state} />}
     <CoopPanel />
     <Reminder />
     {!restaurant.remote?.neighborhood && !restaurant.remote?.coop && <Notice>Your street lives on Reddit.</Notice>}

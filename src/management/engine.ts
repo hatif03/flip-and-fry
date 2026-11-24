@@ -9,7 +9,7 @@ import type { CashReceipt } from './cash-feedback';
 import type { Action } from './actions';
 import type { CoopListing } from './coop';
 import type { NeighborhoodView, VisitResult } from './social';
-import type { BoardView, LockResponse, TodayResponse, TourId, WorldView } from '../shared/api';
+import type { BoardView, LockResponse, ShowcaseView, TodayResponse, TourId, WorldView } from '../shared/api';
 import { nightRating } from './rating';
 import { skill, type Skills } from './skills';
 import { hasRoom, queueMax, tierInfo } from './tiers';
@@ -59,6 +59,8 @@ export interface RemoteSession {
     leave(): Promise<void>;
   };
   /** The neighborhood: look around, leave the door open, visit a kitchen. Each is its own explicit button. */
+  /** The street showcase (P23): the block ranked by tier, then season points. */
+  showcase?(): Promise<ShowcaseView | { error: string }>;
   neighborhood?: {
     load(): Promise<NeighborhoodView | { error: string }>;
     setDoor(open: boolean): Promise<string | null>;
