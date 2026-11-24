@@ -4,6 +4,12 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-24 — A dinner's third star beats the last dinner, not the lunch
+
+**Decision:** dinner's third star ("a better night than your last one") is measured against the last **dinner's** profit. Before, the server compared with the previous service, which for anyone who played lunch was that day's one-minute lunch, so dinner's third star was almost free (the progression simulator showed it on every dinner). A lunch's receipt now carries a `lunch` mark; a dinner's receipt has no new key, so dinner replays and the golden hashes are unchanged. The night bar's live tracker uses the same rule (`lastDinnerProfit` in `stars.ts`).
+
+**Refused:** comparing with the previous lunch at lunch (lunch's third star is the combo, unchanged). Old lunch receipts saved before this change carry no mark and count as dinners until they leave the last-20 history. Devvit or third party: none.
+
 ## 2026-11-24 — Lunch's third star now counts on the server
 
 **Decision:** the server passes the night's best combo to the star rules when it closes a lunch. Before, it left the combo out, so on Reddit a lunch could never earn its third star ("Reach a ×4 combo at the pass"), even though the night bar and the help promised it. Found while adding restaurant tiers. Dinner is unchanged (its stars never read the combo).

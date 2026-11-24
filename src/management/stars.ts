@@ -37,6 +37,12 @@ export const goalText = (id: HeadlineId, night: number, shift: Shift = 'dinner')
 export const LUNCH_STARS = ['Serve 5 guests and finish in profit', 'Finish with a rating of 4.0 or better', 'Reach a ×4 combo at the pass'] as const;
 export const LUNCH_CHAIN = 4;
 
+/**
+ * The profit a dinner's third star must beat: the last dinner's, never a lunch's (a one-minute lunch earns far less, so beating it was
+ * no feat). Null when there is no earlier dinner: the headline's stretch line counts instead.
+ */
+export const lastDinnerProfit = (history: readonly Report[]): number | null => { for (let i = history.length - 1; i >= 0; i--) if (!history[i].lunch) return history[i].profit; return null; };
+
 export interface Stars {
   stars: 0 | 1 | 2 | 3;
   goal: boolean;
@@ -68,7 +74,7 @@ export type StarPreview = { goal: boolean; challenges: number; beat: boolean; ra
 export function previewStars(s: RestaurantState): StarPreview {
   const h = s.headline, fx = headlineEffects(h), dirty = s.dirty.length, walkouts = h?.walkouts ?? 0;
   const rating = nightRating(s, fx, dirty, walkouts), profit = tonight(s).net, served = s.totals.served;
-  const previous = s.history.length ? s.history[s.history.length - 1].profit : null, chain = s.hustle.best;
+  const previous = lastDinnerProfit(s.history), chain = s.hustle.best;
   if (s.shift === 'lunch') return { goal: served >= 5 && profit > 0, challenges: rating >= 4 ? 2 : 0, beat: chain >= LUNCH_CHAIN, rating, beatTarget: null, chain };
   const night = s.history.length + 1, report = { served, missed: s.totals.missed, profit, rating } as Report;
   const state = { ...(h ?? { id: 'quiet', seed: 0, walkouts: 0, dirtyAtClose: 0 }), dirtyAtClose: dirty } as HeadlineState;

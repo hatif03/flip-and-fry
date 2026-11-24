@@ -113,8 +113,8 @@ const bestSchema = z.object({ value: z.number().default(0), day: z.number().int(
 /** The headline a service ran under, with the counters its star line and rating rules read. */
 const headlineStateSchema = z.object({ id: headlineId, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), seed: z.number().int().nonnegative(), walkouts: z.number().int().nonnegative().default(0), dirtyAtClose: z.number().int().nonnegative().default(0), closed: z.boolean().default(false) });
 export type HeadlineState = Validated<z.infer<typeof headlineStateSchema>>;
-const reportSchema = totalsSchema.extend({ headline: headlineId.nullable().default(null), challenges: challengesSchema, day: z.number().int().positive(), wages: z.number().nonnegative(), rent: z.number().nonnegative(), debtPayment: z.number().nonnegative(), research: z.number().nonnegative().default(0), profit: z.number().finite(), rating: z.number().min(1).max(5) });
-export type Report = Validated<z.infer<typeof reportSchema>>;
+const reportSchema = totalsSchema.extend({ headline: headlineId.nullable().default(null), challenges: challengesSchema, day: z.number().int().positive(), wages: z.number().nonnegative(), rent: z.number().nonnegative(), debtPayment: z.number().nonnegative(), research: z.number().nonnegative().default(0), profit: z.number().finite(), rating: z.number().min(1).max(5), /** Set only on a lunch's receipt, so a dinner's receipt (and its replay hash) is as it always was. */ lunch: z.literal(true).optional() });
+export type Report = Validated<Omit<z.infer<typeof reportSchema>, 'lunch'>> & { lunch?: true };
 /**
  * The hustle chain: each good move at the pass (a quick seating, a quick order, a perfect plate, a hand-off, a cleared table) adds one; the
  * chain drops to nothing after HUSTLE_DECAY idle seconds. A live chain multiplies tips. It is computed from the tick-stamped actions only.
@@ -179,8 +179,8 @@ export const restaurantSchema = z.object({
   dailyChallenges: challengesSchema, lifetimeChallengeBonus: z.number().int().nonnegative().default(0),
   totals: totalsSchema, history: z.array(reportSchema).max(20), lifetimeServed: z.number().int().nonnegative(), claimed: z.array(z.string()).max(10), music: z.boolean(), welcomed: z.boolean(),
 });
-/** `skills` stays optional: the replay hash reads every key, so a restaurant without skills must not carry one at all. */
-export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills'>> & { skills?: Skills };
+/** Keys the replay hash must not see when unset: `skills` (none chosen) and, inside `history`, a dinner receipt's `lunch` mark. */
+export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'history'>> & { skills?: Skills; history: Report[] };
 export type CatalogItem = { name: string; description: string; price: number; size: number; category: 'Dining' | 'Kitchen' | 'Atmosphere'; comfort: number };
 export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   table: { name: 'Bistro table', description: 'Two seats. A little room for good company.', price: 180, size: 2, category: 'Dining', comfort: 0 },

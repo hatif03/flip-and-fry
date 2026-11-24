@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createDailyHeadline } from '@/management/daily-headline';
 import { runService, type Action } from '@/management/replay';
-import { evaluateStars, goalText, LUNCH_CHAIN, LUNCH_STARS } from '@/management/stars';
+import { evaluateStars, GOALS, goalText, lastDinnerProfit, LUNCH_CHAIN, LUNCH_STARS } from '@/management/stars';
 import { floorPolicy, playWithHelper } from '@/management/bots';
 import { billsTonight } from '@/management/bills';
 import { createRestaurant, shiftLength, SHIFT_SECONDS } from '@/management/types';
@@ -44,6 +44,12 @@ describe('lunch stars', () => {
     expect(evaluateStars(report({ served: 5, profit: 10, rating: 4.2 }), h, null, 1, 'lunch').stars).toBe(2);
     expect(evaluateStars(report({ served: 5, profit: 10, rating: 4.2 }), h, null, 1, 'lunch', 4).stars).toBe(3);
   });
+  it('a dinner’s third star is measured against the last dinner, never the lunch before it', () => {
+    const lunchReceipt = ok(runService(createRestaurant(), [lunch], headline)).report, dinnerReceipt = ok(runService(createRestaurant(), [], headline)).report;
+    expect(lunchReceipt.lunch).toBe(true); expect('lunch' in dinnerReceipt).toBe(false); // a dinner's receipt (and hash) is unchanged
+    expect(lastDinnerProfit([{ ...dinnerReceipt, profit: 300 }, { ...lunchReceipt, profit: 40 }])).toBe(300);
+    expect(lastDinnerProfit([{ ...lunchReceipt, profit: 40 }])).toBeNull();
+  });
   it('shows the lunch goal text on every night, not the first-week one', () => { expect(goalText('critic', 9, 'lunch')).toBe(LUNCH_STARS[0]); expect(goalText('critic', 1)).toBe('Serve 8 guests'); });
 });
 
@@ -71,6 +77,10 @@ describe('the server keeps lunch and dinner apart', () => {
     expect(played.live.hustle.best).toBeGreaterThanOrEqual(LUNCH_CHAIN);
     const l = good(await lockService(deps, alice, o.date, owner, 'lunch'));
     expect(l.stars.beatPrevious).toBe(true); expect(l.stars.stars).toBe(evaluateStars(l.report, l.park.headline!, null, 1, 'lunch', played.live.hustle.best).stars);
+  });
+  it('a dinner after a lunch on the same day does not get the third star for beating the lunch', async () => {
+    await play([lunch], 'lunch'); const d = await play([{ tick: 0, kind: 'shift', shift: 'dinner' }], 'dinner');
+    expect(d.stars.beatPrevious).toBe(d.report.profit >= GOALS[d.park.headline!.id].stretch); // no earlier dinner: the headline's stretch line
   });
   it('a lunch left open comes back as the open service after a reload', async () => {
     const t = good(await getToday(deps, alice)); good(await openService(deps, alice, t.rev, [lunch]));

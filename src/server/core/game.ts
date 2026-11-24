@@ -2,7 +2,7 @@ import { createDailyHeadline, dayOfYear, daysInYear, mixSeed, shiftDate, weekday
 import { applyPlanning, actionLogSchema, isServiceAction, MAX_SERVICE_ACTIONS, openError, runService, type Action } from '../../management/replay';
 import { nightSummary } from '../../management/awards';
 import { houseStyle } from '../../management/social';
-import { evaluateStars, packScore } from '../../management/stars';
+import { evaluateStars, lastDinnerProfit, packScore } from '../../management/stars';
 import { createRestaurant, restaurantSchema, type RestaurantState, type Shift } from '../../management/types';
 import type { LockResponse, OpenResponse, SaveResponse, StoredRun, TodayResponse, WeekView } from '../../shared/api';
 import { pendingBonus, spendBonus } from './arcade';
@@ -195,7 +195,7 @@ export async function lockService(deps: Deps, user: Player, date: string, action
   }
   await deps.store.hDel(keys.opens(date, shift), [user.id]); // one open, one close: the same replay can never be submitted twice
 
-  const history = replay.state.history, previousProfit = history.length >= 2 ? history[history.length - 2].profit : null;
+  const history = replay.state.history, previousProfit = lastDinnerProfit(history.slice(0, -1));
   const stars = evaluateStars(replay.report, replay.state.headline!, previousProfit, history.length, shift, replay.state.hustle.best);
   const night = nightSummary(replay.state, replay.report);
   const run: StoredRun = { report: replay.report, stars, hash: replay.hash, headline: headline.id, submittedAt: deps.now(), username: user.name, night, name: replay.state.name, style: houseStyle(replay.state), shift };
