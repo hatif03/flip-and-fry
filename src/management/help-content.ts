@@ -36,6 +36,8 @@ export const HELP: HelpSection[] = [
     'Team: hire and train chefs and servers.',
     'Garden: grow ingredients on real timers. Dishes made from them cost nothing and tip more.',
     'Goals: what to aim for next, today’s round of three small jobs (a weekly crate for five full rounds), challenges and milestones.',
+    'Test Kitchen: cook by hand while the doors are shut. Each star there is a skill point for your own hands at the pass (Team → Your hands).',
+    'Its daily shift is a neighbor’s catering gig: reach its target once a day for cash, XP and produce. The kitchen also has today’s headline.',
     'Tap your cash for the books: the week’s takings and every night’s receipt.',
     'Wages and rent are paid at closing. Night after night at a loss, the bank takes a few pieces into storage. It never takes the restaurant.',
   ] },

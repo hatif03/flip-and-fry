@@ -33,7 +33,7 @@ export async function saveArcade(deps: Deps, user: Player, body: unknown): Promi
   const incoming = arcadeSaveSchema.safeParse(body);
   if (!incoming.success) return fail(400, 'Those scores do not look right.');
   let before = emptyArcade();
-  const result = await casUpdate<ArcadeSave>(deps.store, key(user.id), current => { before = current ? parse(JSON.stringify(current)) : emptyArcade(); return { value: mergeArcade(before, incoming.data as ArcadeSave) }; }, { ttlSeconds: TTL_SECONDS, now: deps.now });
+  const result = await casUpdate<ArcadeSave>(deps.store, key(user.id), current => { before = current ? parse(JSON.stringify(current)) : emptyArcade(); return { value: mergeArcade(before, incoming.data as ArcadeSave, new Date(deps.now()).toISOString().slice(0, 10)) }; }, { ttlSeconds: TTL_SECONDS, now: deps.now });
   if ('error' in result) return fail(409, result.error);
   // New stars earn a small research bonus, once a UTC day. It waits in Redis and goes into the park at the player's next Open.
   let bonus = 0; const gained = totalStars(result.value.progress) - totalStars(before.progress);

@@ -6,7 +6,8 @@ import { restaurant } from './engine';
 import { tableNumber as tableAt } from './layout';
 import { ladderOn, unlocked } from './ladder';
 import { ladderCtx } from './Coach';
-import { COMPS_PER_NIGHT, COOK_BURN, DEAL_COST, INCIDENT_TTL, MOVE_AT, MOVE_PERFECT, STATION_MOVE, SWAP_COST, HOST_DELAY, ORDER_DELAY, shiftLength, DISHES, guestPatienceSeconds, idealPrep, isCozy, type Guest } from './types';
+import { skill } from './skills';
+import { COMPS_PER_NIGHT, COOK_BURN, DEAL_COST, INCIDENT_TTL, MOVE_AT, STATION_MOVE, SWAP_COST, HOST_DELAY, ORDER_DELAY, shiftLength, DISHES, guestPatienceSeconds, idealPrep, isCozy, type Guest } from './types';
 
 import { cookZone, type CookZone } from './cook-zone';
 export { cookZone, type CookZone };
@@ -161,11 +162,11 @@ function MoveButton({ guest }: { guest: Guest }) {
 }
 
 function CookCard({ guest }: { guest: Guest }) {
-  const dish = DISHES[guest.dish], ratio = guest.cook / dish.seconds, zone = cookZone(ratio), at = Math.min(1, ratio / COOK_BURN) * 100;
+  const dish = DISHES[guest.dish], ratio = guest.cook / dish.seconds, zone = cookZone(ratio), at = Math.min(1, ratio / COOK_BURN) * 100, fire = skill(restaurant.state, 'fire');
   return <div data-tour="cook-card" className="rounded-xl border border-teal/50 bg-teal/5 p-2">
     <p className="flex items-center gap-2 text-sm font-extrabold"><Hand size={16} className="text-teal" aria-hidden />You are cooking: {dish.name}</p>
     <div role="progressbar" aria-label="Cooking" aria-valuemin={0} aria-valuemax={COOK_BURN * 100} aria-valuenow={Math.round(ratio * 100)} aria-valuetext={ZONE_TEXT[zone]} className="relative mt-2 h-4 rounded-full" style={{ background: BAR }}>
-      <div aria-hidden className="absolute inset-y-0 rounded-sm border-2 border-ink/60" style={{ left: `${(MOVE_AT - MOVE_PERFECT) / COOK_BURN * 100}%`, width: `${MOVE_PERFECT * 2 / COOK_BURN * 100}%` }} />
+      <div aria-hidden className="absolute inset-y-0 rounded-sm border-2 border-ink/60" style={{ left: `${(MOVE_AT - fire) / COOK_BURN * 100}%`, width: `${fire * 2 / COOK_BURN * 100}%` }} />
       <div className="absolute -top-1 h-6 w-1.5 -translate-x-1/2 rounded-full border border-paper bg-ink" style={{ left: `${at}%` }} />
     </div>
     <p role="status" aria-live="polite" className={cn('mt-1 text-sm font-extrabold', ZONE_STYLE[zone])}>{ZONE_TEXT[zone]}</p>

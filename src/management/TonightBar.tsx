@@ -3,7 +3,8 @@ import { restaurant } from './engine';
 import { cn } from '@/lib/utils';
 import { moneyLine, tonight } from './bills';
 import { money } from './format';
-import { HUSTLE_DECAY, HUSTLE_TIP, HUSTLE_TIP_MAX, shiftLength } from './types';
+import { skill } from './skills';
+import { HUSTLE_TIP, HUSTLE_TIP_MAX, shiftLength } from './types';
 import { LUNCH_CHAIN, goalText, previewStars } from './stars';
 import { Star, Zap } from 'lucide-react';
 
@@ -18,7 +19,7 @@ export function TonightBar() {
   // The three stars as they stand: a preview from what has happened so far; the server's replay decides.
   const preview = goal ? previewStars(s) : null;
   const { bills, earned, net, covered } = tonight(s), through = Math.min(1, s.elapsed / shiftLength(s)), last = s.elapsed >= shiftLength(s);
-  const live = restaurant.hustleLive(), fade = Math.max(0, Math.min(1, (HUSTLE_DECAY - (s.elapsed - s.hustle.at)) / HUSTLE_DECAY));
+  const live = restaurant.hustleLive(), decay = skill(s, 'rhythm'), fade = Math.max(0, Math.min(1, (decay - (s.elapsed - s.hustle.at)) / decay));
   return <section aria-label="Tonight" className="pointer-events-auto mx-auto mt-1.5 max-w-[1600px] rounded-xl border border-paper/70 bg-teal/95 px-3 py-1.5 text-paper shadow-[0_3px_0_#0e2a2766] sm:mt-2 sm:rounded-2xl sm:px-4">
     <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-gold">
       <span className="shrink-0">{last ? 'Last orders' : restaurant.paused ? 'Paused' : 'Tonight'}</span>

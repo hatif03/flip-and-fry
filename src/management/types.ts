@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { headlineEffects, headlineId } from './daily-headline';
+import { skillsSchema, type Skills } from './skills';
 
 // Zod validates required fields at runtime; preserve them in the legacy non-strict TS project too.
 type Validated<T> = T extends (infer U)[] ? Validated<U>[] : T extends object ? { [K in keyof T]-?: Validated<T[K]> } : T;
@@ -91,7 +92,7 @@ export type Hands = Validated<z.infer<typeof handsSchema>>;
 /** How long a good prep takes: a share of the dish's cooking time, never less than two seconds. */
 export const idealPrep = (dish: Dish): number => Math.max(2, DISHES[dish].seconds * .4);
 /** Prep quality from how long the button was held, against the ideal: 3 within a fifth of it, 2 within half, 1 otherwise. */
-export const prepQuality = (held: number, dish: Dish): 1 | 2 | 3 => { const off = Math.abs(held / idealPrep(dish) - 1); return off <= .2 ? 3 : off <= .5 ? 2 : 1; };
+export const prepQuality = (held: number, dish: Dish, perfect = .2): 1 | 2 | 3 => { const off = Math.abs(held / idealPrep(dish) - 1); return off <= perfect ? 3 : off <= .5 ? 2 : 1; };
 /**
  * The plate's quality from the cooking time and the prep. A dish that was never prepped by hand is judged on its cooking alone, so a
  * night with no hand prep is exactly what it always was. A perfect prep forgives a slightly late plate; a messy one costs perfection.
@@ -130,7 +131,7 @@ export const COZY_TIP = 1.1;
 export const isCozy = (furniture: readonly Furniture[], table: Furniture): boolean => furniture.some(f => CATALOG[f.kind].comfort > 0 && Math.max(Math.abs(f.x - table.x), Math.abs(f.z - table.z)) <= 2);
 /** The station move: one tap while a dish cooks, best near the middle of its cooking time. */
 export const MOVE_AT = .5, MOVE_PERFECT = .15, MOVE_GOOD = .3;
-export const moveQuality = (ratio: number): 1 | 2 | 3 => { const off = Math.abs(ratio - MOVE_AT); return off <= MOVE_PERFECT ? 3 : off <= MOVE_GOOD ? 2 : 1; };
+export const moveQuality = (ratio: number, perfect = MOVE_PERFECT): 1 | 2 | 3 => { const off = Math.abs(ratio - MOVE_AT); return off <= perfect ? 3 : off <= MOVE_GOOD ? 2 : 1; };
 export const STATION_MOVE: Record<FurnitureKind, string> = { prep: 'Chop', grill: 'Flip', pot: 'Stir', wok: 'Toss', oven: 'Turn', table: '', plant: '', divider: '', lamp: '', bench: '' };
 
 /**
@@ -170,13 +171,16 @@ export const restaurantSchema = z.object({
   levels: z.record(z.string(), z.number().int().min(1).max(3)).default({}),
   /** A chef's chosen station, by staff id: a specialist takes that station's tickets first and cooks them faster. Not listed means any. */
   assignments: z.record(z.string(), z.enum(['prep', 'grill', 'pot', 'wok', 'oven'])).default({}),
+  /** The owner's chef skills from the Test Kitchen (skills.ts). Absent when none are set, so a save without them is unchanged. */
+  skills: skillsSchema.optional(),
   notice: z.number().int().min(0).max(1).default(0), storage: z.array(furnitureKind).max(30).default([]), foreclosure: foreclosureSchema.nullable().default(null),
   phase: z.enum(['planning', 'service', 'report']), elapsed: z.number().finite().nonnegative(), nextArrival: z.number().finite().nonnegative(), clock: z.number().finite().nonnegative(), nextId: z.number().int().positive(), seed: z.number().finite(),
   headline: headlineStateSchema.nullable().default(null), comps: z.number().int().nonnegative().default(0), night: nightSchema.default(freshNight()), best: bestSchema.default({ value: 0, day: 0 }), streaks: streaksSchema.default(freshStreaks()), regulars: z.array(regularSchema).max(MAX_REGULARS).default([]), visitors: z.array(visitorSchema).max(MAX_VISITORS).default([]), research: researchSchema.default({ budget: 0, points: 0 }), hands: z.preprocess(v => v ?? [], z.array(handsSchema).max(2)).default([]), outfit: outfitSchema.default({ hat: 'cream', apron: 'tomato' }), lastActiveAt: z.number().finite().nonnegative().default(0), isPaused: z.boolean().default(false), renovation: z.boolean().default(false),
   dailyChallenges: challengesSchema, lifetimeChallengeBonus: z.number().int().nonnegative().default(0),
   totals: totalsSchema, history: z.array(reportSchema).max(20), lifetimeServed: z.number().int().nonnegative(), claimed: z.array(z.string()).max(10), music: z.boolean(), welcomed: z.boolean(),
 });
-export type RestaurantState = Validated<z.infer<typeof restaurantSchema>>;
+/** `skills` stays optional: the replay hash reads every key, so a restaurant without skills must not carry one at all. */
+export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills'>> & { skills?: Skills };
 export type CatalogItem = { name: string; description: string; price: number; size: number; category: 'Dining' | 'Kitchen' | 'Atmosphere'; comfort: number };
 export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   table: { name: 'Bistro table', description: 'Two seats. A little room for good company.', price: 180, size: 2, category: 'Dining', comfort: 0 },

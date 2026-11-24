@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { OUTFIT_COLORS, type ChefOutfits } from './chef-outfit';
 import { starsFor } from './config';
 import type { Progress } from './types';
+import type { KitchenDay } from '../arcade/gig';
 
 /**
  * What the Test Kitchen saves for one player. Shared by the client and the server, so the server accepts exactly what the
@@ -12,8 +13,10 @@ export const ARCADE_MAX_SCORE = 6000;
 const colorIds = OUTFIT_COLORS.map(c => c.id) as [string, ...string[]];
 const scores = z.array(z.number().int().min(0).max(ARCADE_MAX_SCORE)).length(3);
 const outfit = z.object({ hat: z.enum(colorIds), apron: z.enum(colorIds) });
-export const arcadeSaveSchema = z.object({ progress: z.object({ solo: scores, coop: scores }), outfits: z.tuple([outfit, outfit]) });
-export type ArcadeSave = { progress: Progress; outfits: ChefOutfits };
+/** Today's solo bests, for the catering gig (src/arcade/gig.ts). The server keeps it only for its own today. */
+const day = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), best: scores });
+export const arcadeSaveSchema = z.object({ progress: z.object({ solo: scores, coop: scores }), outfits: z.tuple([outfit, outfit]), day: day.optional() });
+export type ArcadeSave = { progress: Progress; outfits: ChefOutfits; day?: KitchenDay };
 
 export const emptyArcade = (): ArcadeSave => ({ progress: { solo: [0, 0, 0], coop: [0, 0, 0] }, outfits: [{ hat: 'cream', apron: 'cream' }, { hat: 'cream', apron: 'cream' }] });
 
@@ -22,8 +25,10 @@ export const totalStars = (p: Progress): number => (['solo', 'coop'] as const).r
 /** Each newly earned star in the Test Kitchen is worth this much research, at most BONUS_MAX once a day. The arcade is not replayed on the server, so this stays small and bounded. */
 export const BONUS_PER_STAR = 5, BONUS_MAX = 10;
 
-/** Best scores only ever go up; outfits are the newest ones the player chose. */
-export function mergeArcade(saved: ArcadeSave, incoming: ArcadeSave): ArcadeSave {
+/** Best scores only ever go up; outfits are the newest ones the player chose. Today's record is kept only when it is dated `today`. */
+export function mergeArcade(saved: ArcadeSave, incoming: ArcadeSave, today?: string): ArcadeSave {
   const best = (a: number[], b: number[]): number[] => a.map((v, i) => Math.max(v, b[i]));
-  return { progress: { solo: best(saved.progress.solo, incoming.progress.solo), coop: best(saved.progress.coop, incoming.progress.coop) }, outfits: incoming.outfits };
+  const days = [saved.day, incoming.day].filter((d): d is KitchenDay => d !== undefined && d.date === today);
+  const day = days.length ? { date: days[0].date, best: days.reduce((a, d) => best(a, d.best), [0, 0, 0]) } : undefined;
+  return { progress: { solo: best(saved.progress.solo, incoming.progress.solo), coop: best(saved.progress.coop, incoming.progress.coop) }, outfits: incoming.outfits, ...(day ? { day } : {}) };
 }

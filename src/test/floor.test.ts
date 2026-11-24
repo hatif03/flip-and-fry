@@ -77,7 +77,7 @@ describe('the hustle chain', () => {
 
 describe('the station move', () => {
   it('is scored from how far through the dish it is: best near the middle', () => {
-    expect([.5, .4, .62].map(moveQuality)).toEqual([3, 3, 3]); expect([.25, .75].map(moveQuality)).toEqual([2, 2]); expect([.05, .95].map(moveQuality)).toEqual([1, 1]);
+    expect([.5, .4, .62].map(r => moveQuality(r))).toEqual([3, 3, 3]); expect([.25, .75].map(r => moveQuality(r))).toEqual([2, 2]); expect([.05, .95].map(r => moveQuality(r))).toEqual([1, 1]);
   });
   it('a well-timed move forgives a slightly late plate, can be made once, and a rough one costs nothing', () => {
     const e = opened(s => { s.staff = s.staff.filter(m => m.role !== 'chef'); s.menu.burger.enabled = false; });

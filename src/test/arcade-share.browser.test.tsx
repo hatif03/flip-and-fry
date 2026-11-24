@@ -8,7 +8,7 @@ import { setArcadeDriver, localDriver } from '@/game/storage';
 import type { Results } from '@/game/types';
 import '@/index.css';
 
-const result: Results = { score: 320, orderPoints: 300, tips: 20, penalties: 0, served: 6, missed: 0, stars: 2, level: 0, mode: 'solo', newBest: true, unlocked: false };
+const result: Results = { score: 320, orderPoints: 300, tips: 20, penalties: 0, served: 6, missed: 0, gained: 0, stars: 2, level: 0, mode: 'solo', newBest: true, unlocked: false };
 beforeEach(async () => { await page.viewport(360, 760); });
 afterEach(() => setArcadeDriver(localDriver));
 

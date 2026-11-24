@@ -6,6 +6,10 @@ import { casUpdate, withinRate } from './store';
 import { PARTY_TIERS, claimTier, fridgeLeave, fridgeTake, fridgeUntake, fridgeUnleave, fridgeView, partyView, unclaimTier } from './block';
 import { loadWorld, saveWorld, worldKey, type World } from './worldstore';
 import { CRATE, CRATE_AT, bumpRound, roundFor, roundView, type TaskKind } from '../../management/round';
+import { totalStars, type ArcadeSave } from '../../game/arcade-save';
+import { gigFor, gigMet } from '../../arcade/gig';
+import { cleanSkills, skillsSchema, spent } from '../../management/skills';
+import { loadArcade } from './arcade';
 
 /** One event for the daily round: progress, and the task's XP once it is finished. */
 function onRound(world: World, now: number, kind: TaskKind, value: number): World {
@@ -29,7 +33,13 @@ function layoutFits(layout: { items: { id: number }[] }, park: RestaurantState):
 }
 
 /** The garden as the screen shows it: grown to the number of plots the level allows, with everything derived from the server's `now`. */
-function view(world: World, park: RestaurantState, now: number, block: WorldView['block']): WorldView {
+/** Skill points and today's gig, from the stored kitchen save: what the screen shows is what the routes below will check. */
+function kitchenView(world: World, arcade: ArcadeSave, date: string): NonNullable<WorldView['kitchen']> {
+  const gig = gigFor(date, arcade.progress, levelFor(world.xp));
+  return { points: totalStars(arcade.progress), gig: { ...gig, best: arcade.day?.date === date ? arcade.day.best[gig.level] ?? 0 : 0, done: world.gigDate === date } };
+}
+
+function view(world: World, park: RestaurantState, now: number, block: WorldView['block'], arcade: ArcadeSave): WorldView {
   const level = levelFor(world.xp), slots = plotsFor(level), date = utcDate(now);
   const plots: PlotView[] = Array.from({ length: slots }, (_, index) => {
     const p = world.plots[index];
@@ -46,7 +56,7 @@ function view(world: World, park: RestaurantState, now: number, block: WorldView
   const jobs = world.jobs.map(j => ({ furnitureId: j.furnitureId, name: CATALOG[park.furniture.find(f => f.id === j.furnitureId)?.kind ?? 'prep'].name, toLevel: j.toLevel, readyAt: j.readyAt, rushCost: rushCost(Math.max(0, j.readyAt - now)) }));
   const workshop = GOODS.map(good => { const r = RECIPES[good], job = world.crafts.find(c => c.good === good);
     return { good, name: r.name, level: r.level, seconds: r.seconds, yield: r.yield, inputs: r.inputs, readyAt: job ? job.readyAt : null, unlocked: level >= r.level, canStart: level >= r.level && !job && r.inputs.every(i => (park.pantry[i.crop] ?? 0) >= i.n) }; });
-  return { type: 'world', round: roundView(world.round, date, level), now, xp: world.xp, level, nextXp: nextLevelAt(world.xp), slots, plots, orders, pantry: park.pantry as Pantry, cash: park.cash, builders: { count: buildersFor(level), jobs, rushUsed: world.rushDate === date }, stations, block, workshop, layouts: world.layouts.map(l => l ? { pieces: l.items.length, fits: layoutFits(l, park) } : null) };
+  return { type: 'world', round: roundView(world.round, date, level), kitchen: kitchenView(world, arcade, date), now, xp: world.xp, level, nextXp: nextLevelAt(world.xp), slots, plots, orders, pantry: park.pantry as Pantry, cash: park.cash, builders: { count: buildersFor(level), jobs, rushUsed: world.rushDate === date }, stations, block, workshop, layouts: world.layouts.map(l => l ? { pieces: l.items.length, fits: layoutFits(l, park) } : null) };
 }
 
 async function blockOf(deps: Deps, uid: string): Promise<WorldView['block']> {
@@ -57,7 +67,7 @@ export async function getWorld(deps: Deps, user: Player): Promise<{ ok: true; va
   const limited = await guard(deps, user.id); if (limited) return limited;
   const first = await loadPark(deps, user); if ('status' in first) return first;
   const park = await settleUpgrades(deps, user, first);
-  return { ok: true, value: view(await loadWorld(deps.store, user.id), park.state, deps.now(), await blockOf(deps, user.id)) };
+  return { ok: true, value: view(await loadWorld(deps.store, user.id), park.state, deps.now(), await blockOf(deps, user.id), (await loadArcade(deps, user)).value) };
 }
 
 /** `pre` runs before the restaurant is written and may refuse; `undo` puts it back if the restaurant then refuses. */
@@ -89,7 +99,7 @@ async function change(deps: Deps, user: Player, rev: number, make: (world: World
   if ('error' in result) await made.undo?.();
   if ('error' in result) return refusal.text ? fail(400, refusal.text) : (() => { const conflict = !!result.conflict || result.error.includes('another tab'); return { ok: false as const, status: conflict ? 409 as const : 400 as const, error: result.error, conflict }; })();
   await saveWorld(deps.store, user.id, made.world, deps.now());
-  return { ok: true, value: { ...view(made.world, finalState ?? loaded.state, now, await blockOf(deps, user.id)), rev: result.value.rev, park: result.value.state } };
+  return { ok: true, value: { ...view(made.world, finalState ?? loaded.state, now, await blockOf(deps, user.id), (await loadArcade(deps, user)).value), rev: result.value.rev, park: result.value.state } };
 }
 
 export const plant = (deps: Deps, user: Player, rev: number, plotIndex: number, crop: CropId) => change(deps, user, rev, (world, park, now) => {
@@ -241,3 +251,26 @@ export const useLayout = (deps: Deps, user: Player, rev: number, slot: number) =
     const error = layoutError(s.furniture, width(s)); return error ? `That arrangement does not work here: ${error}` : null;
   } };
 });
+
+/**
+ * Chef skills (K1): spend the Test Kitchen's stars on the four perks. Only between nights, never more points than the stored kitchen save
+ * holds. Ranks may also go down: the player can move points freely, and a night always replays with the ranks it opened with.
+ */
+export async function setSkills(deps: Deps, user: Player, rev: number, skills: unknown): Promise<{ ok: true; value: WorldResponse } | Fail> {
+  const parsed = skillsSchema.safeParse(skills); if (!parsed.success) return fail(400, 'Those skills do not look right.');
+  const points = totalStars((await loadArcade(deps, user)).value.progress);
+  if (spent(parsed.data) > points) return fail(400, `You have ${points} skill ${points === 1 ? 'point' : 'points'}. Earn more with stars in the Test Kitchen.`);
+  const next = cleanSkills(parsed.data);
+  return change(deps, user, rev, world => ({ world, park: s => { if (next) s.skills = next; else delete s.skills; return null; } }));
+}
+
+/** The catering gig (K2): once a UTC day, when the stored kitchen save shows today's shift reached its first star line in solo. */
+export async function claimGig(deps: Deps, user: Player, rev: number): Promise<{ ok: true; value: WorldResponse } | Fail> {
+  const arcade = (await loadArcade(deps, user)).value;
+  return change(deps, user, rev, (world, _park, now) => {
+    const date = utcDate(now), gig = gigFor(date, arcade.progress, levelFor(world.xp));
+    if (world.gigDate === date) return 'You already catered today. A new gig tomorrow.';
+    if (!gigMet(gig, arcade.day, date)) return `Reach ${gig.target} points on ${gig.name} in the Test Kitchen (solo) first.`;
+    return { world: { ...world, gigDate: date, xp: world.xp + gig.xp }, park: s => { s.cash += gig.cash; s.pantry[gig.gift.crop] = (s.pantry[gig.gift.crop] ?? 0) + gig.gift.n; return null; } };
+  });
+}

@@ -1,5 +1,5 @@
 import { accessPoints, findPath, layoutError, placementError, seatPoint } from './layout';
-import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, HOST_DELAY, ORDER_DELAY, QUEUE_MAX, QUICK_SEAT, QUICK_ORDER, HUSTLE_DECAY, HUSTLE_TIP, HUSTLE_TIP_MAX, COZY_TIP, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
+import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, HOST_DELAY, ORDER_DELAY, QUEUE_MAX, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
 import { headlineEffects, mixSeed, type DailyHeadline, type HeadlineEffects } from './daily-headline';
@@ -11,6 +11,7 @@ import type { CoopListing } from './coop';
 import type { NeighborhoodView, VisitResult } from './social';
 import type { BoardView, LockResponse, TodayResponse, TourId, WorldView } from '../shared/api';
 import { nightRating } from './rating';
+import { skill, type Skills } from './skills';
 
 export const GOALS = [
   { id: 'first-service', title: 'A warm welcome', text: 'Serve your first 5 guests', target: 5, reward: 180, value: (s: RestaurantState) => s.lifetimeServed },
@@ -70,7 +71,7 @@ export interface RemoteSession {
   /** Today's board: official results on this subreddit, from the server's replays. Optional and read-only. */
   board?(shift?: 'lunch' | 'dinner'): Promise<BoardView | { error: string }>;
   /** The rooftop garden, the pantry and the order board, run on the server's clock. Only between services. */
-  world?: { /** The last garden view the session loaded, with the offset from this device's clock to the server's, or null before the first. */ peek?(): { view: WorldView; offset: number } | null; load(): Promise<WorldView | { error: string }>; act(path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate', body: { plot?: number; crop?: string; index?: number }): Promise<WorldView | { error: string }> };
+  world?: { /** The last garden view the session loaded, with the offset from this device's clock to the server's, or null before the first. */ peek?(): { view: WorldView; offset: number } | null; load(): Promise<WorldView | { error: string }>; act(path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'gig' | 'skills', body: { plot?: number; crop?: string; index?: number; skills?: Skills }): Promise<WorldView | { error: string }> };
 }
 export interface StorageAdapter { getItem(key: string): string | null; setItem(key: string, value: string): void; }
 const resetStaff = (staff: Staff): void => { staff.task = 'idle'; staff.guestId = null; staff.stationId = null; staff.timer = 0; staff.route = []; };
@@ -457,7 +458,7 @@ export class RestaurantEngine {
   }
   private settlePrep(guest: Guest): void {
     const h = this.handsOf(guest.id); if (!h) return;
-    h.holding = false; if (h.prep > 0) h.quality = prepQuality(h.prep, guest.dish);
+    h.holding = false; if (h.prep > 0) h.quality = prepQuality(h.prep, guest.dish, skill(this.state, 'knife'));
   }
   /** Whose dish this is, if `by` is given and does not match. */
   private notYours(h: Hands | undefined, by?: number): boolean { return by !== undefined && !!h && h.by !== by; }
@@ -507,7 +508,7 @@ export class RestaurantEngine {
     this.coop.submit(action); return true;
   }
   /** How long the current chain has been kept alive: zero once the chain has lapsed. */
-  hustleLive(): number { const h = this.state.hustle; return this.state.elapsed - h.at <= HUSTLE_DECAY ? h.chain : 0; }
+  hustleLive(): number { const h = this.state.hustle; return this.state.elapsed - h.at <= skill(this.state, 'rhythm') ? h.chain : 0; }
   /** One good move at the pass: the chain grows, and a lapsed one starts again at one. */
   private hustleGood(): void { const h = this.state.hustle; h.chain = this.hustleLive() + 1; h.at = this.state.elapsed; if (h.chain > h.best) h.best = h.chain; if (!this.catchingUp) cue('chain', h.chain); }
   seatFree(table: Furniture, seat: number): boolean { const s = this.state; return !s.dirty.includes(`${table.id}:${seat}`) && !s.guests.some(g => g.tableId === table.id && g.seat === seat && g.stage !== 'leaving'); }
@@ -570,7 +571,7 @@ export class RestaurantEngine {
     if (!guest || !h) return 'There is nothing on the stove to turn.';
     if (this.notYours(h, by)) return 'That is not your dish.';
     if (h.moved) return 'You have already made your move on this dish.';
-    h.moved = moveQuality(guest.cook / DISHES[guest.dish].seconds); if (!this.catchingUp) cue('flip'); if (h.moved === 3) this.hustleGood();
+    h.moved = moveQuality(guest.cook / DISHES[guest.dish].seconds, skill(this.state, 'fire')); if (!this.catchingUp) cue('flip'); if (h.moved === 3) this.hustleGood();
     this.record(this.stamp('move', guestId, h.by)); this.changed(h.moved === 3 ? 'A perfectly timed move.' : h.moved === 2 ? 'A decent move.' : 'A little off. It still cooks.'); return null;
   }
   /** Start the next decision of the night when its time comes: a guest in trouble, an allergy, a supplier at the door. */
@@ -796,7 +797,7 @@ export class RestaurantEngine {
     guest.stage = 'eating'; guest.timer = 10; guest.happy = true;
     if (guest.paid) return;
     const hustle = 1 + Math.min(this.hustleLive(), HUSTLE_TIP_MAX) * HUSTLE_TIP;
-    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? COZY_TIP : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
+    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
     if (guest.regular) this.regularVisit(guest, true); if (guest.visitor) this.settleVisitor(guest.visitor, 'served', tip, guest.waiting, guest.quality);
     s.night.waitSeconds += guest.waiting; const earned = guest.price + tip; s.cash += earned; s.totals.revenue += guest.price; s.totals.tips += tip; s.totals.served++; s.lifetimeServed++; guest.paid = true;
     this.recordIncome(earned, 'service', guest.id, tip); if (!this.catchingUp) cue('coin');

@@ -26,7 +26,7 @@ Run the pass of a rooftop restaurant: cook the orders, earn up to three stars, c
 5. **Between nights**, tend the **Garden** (Reddit only): plant, water and harvest crops on real timers, spend the harvest in your dishes (free ingredients, tips 15% more), fill the order board for cash and XP, turn produce into stock, dough and pickles in the workshop, put your builder on a better stove, give each chef a station, and save three layouts of your room to switch between. Level up for more plots, seeds and a second builder.
 6. Come back tomorrow. A new headline arrives, your streak grows, and the neighbors have been busy.
 
-Between nights you can step into the **Test Kitchen** and cook by hand: three shifts, solo or two chefs, and a **Today's shift** picked by the date. New stars there earn a little research for your restaurant (at most 10 a day), and a result can be posted to the thread with the same confirm step as the restaurant's.
+Between nights you can step into the **Test Kitchen** and cook by hand: three shifts, solo or two chefs, under the same daily headline as the restaurant. Each star you earn there is a **skill point** for your own hands at the pass (Knife, Fire, Rhythm, Charm, set in Team). The date's shift is a neighbor's **catering gig**: reach its target once a day for a little cash, XP and produce. New stars also earn a little research (at most 10 a day), and a result can be posted to the thread with the same confirm step as the restaurant's.
 
 ## The daily headline
 

@@ -1,3 +1,5 @@
+import type { Gig } from '../arcade/gig';
+import type { Skills } from '../management/skills';
 import type { RoundView } from '../management/round';
 import type { NightSummary } from '../management/awards';
 import type { DailyHeadline } from '../management/daily-headline';
@@ -82,6 +84,8 @@ export type StationView = { id: number; kind: string; name: string; level: numbe
 export type WorldView = {
   /** Today's three tasks and the week toward the crate. */
   round?: RoundView;
+  /** The Test Kitchen's side of the restaurant: skill points from its stars, and today's catering gig with today's solo best on it. */
+  kitchen?: { points: number; gig: Gig & { best: number; done: boolean } };
   type: 'world'; now: number; xp: number; level: number; nextXp: number | null; slots: number; plots: PlotView[];
   orders: (Order & { done: boolean; canFill: boolean })[]; pantry: Pantry; cash: number;
   /** The block: the weekly party and the shared fridge. */
@@ -95,7 +99,7 @@ export type WorldView = {
 };
 /** The reply to a change: the new view, plus the restaurant's new revision and state (cash and pantry moved). */
 export type WorldResponse = WorldView & { rev: number; park: RestaurantState };
-export type WorldRequest = { rev: number; plot?: number; crop?: string; index?: number };
+export type WorldRequest = { rev: number; plot?: number; crop?: string; index?: number; skills?: Skills };
 /** Experience from a closed service. */
 export type XpGain = { gained: number; level: number; leveledUp: boolean };
 

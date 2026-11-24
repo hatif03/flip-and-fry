@@ -1,5 +1,6 @@
 import type { Progress } from './types';
 import { cleanOutfits, type ChefOutfits } from './chef-outfit';
+import type { KitchenDay } from '../arcade/gig';
 const KEY = 'kitchen-rush-progress-v1';
 const OUTFIT_KEY = 'kitchen-rush-outfits-v1';
 
@@ -9,6 +10,9 @@ export interface ArcadeDriver {
   saveProgress(progress: Progress): boolean;
   loadOutfits(): ChefOutfits;
   saveOutfits(outfits: ChefOutfits): boolean;
+  /** Today's solo bests for the catering gig. Only the Reddit driver keeps them; the browser game has no gig. */
+  loadDay?(): KitchenDay | undefined;
+  saveDay?(day: KitchenDay): boolean;
 }
 
 /** Invalid or unavailable browser storage never prevents playing. */
@@ -44,3 +48,5 @@ export const loadOutfits = (): ChefOutfits => driver.loadOutfits();
 export const saveOutfits = (outfits: ChefOutfits): boolean => driver.saveOutfits(outfits);
 export const loadProgress = (): Progress => driver.loadProgress();
 export const saveProgress = (progress: Progress): boolean => driver.saveProgress(progress);
+export const loadDay = (): KitchenDay | undefined => driver.loadDay?.();
+export const saveDay = (day: KitchenDay): boolean => driver.saveDay?.(day) ?? false;

@@ -12,6 +12,7 @@ import { ShareScore } from './ShareScore';
 import { RecipeIngredients } from './RecipeIngredients';
 import { ChefWardrobe } from './ChefWardrobe';
 import { MenuBoard } from './MenuBoard';
+import { TWISTS } from '@/game/kitchen-twist';
 import { HighScoreCard } from './HighScoreCard';
 
 interface ScreenProps { state: GameState; go: (path: string) => void; start: (practice?: boolean) => void; }
@@ -46,7 +47,7 @@ export function Briefing({ state, go, start }: ScreenProps) {
   return <main className="relative min-h-[100svh] bg-ink/25 px-5 pb-8 pt-24 backdrop-blur-[2px] md:px-12">
     <button onClick={() => go('/')} className="mb-5 flex min-h-11 items-center gap-2 font-extrabold text-paper"><ArrowLeft className="size-5"/>Back to kitchens</button>
     <div className="mx-auto max-w-5xl space-y-5">
-      <section className="paper flex flex-wrap items-center justify-between gap-5 p-6 md:p-8"><div><div className="mb-1 flex items-center gap-3"><span className="rounded-lg bg-gold/70 px-3 py-2 font-display text-xl">0{state.level+1}</span><h1 className="text-3xl uppercase md:text-5xl">{shift.name}</h1></div><p className="mt-2 text-lg font-bold text-ink/65">{state.mode==='coop' ? 'Two chefs. One busy rooftop.' : 'One chef. A whole lot of possibility.'}</p><div role="note" aria-label="Service pace" className="mt-3 max-w-md space-y-1 text-sm text-ink/75"><p className="font-extrabold">Arrivals every {pace.arrivalSeconds}s · Guests wait {pace.patienceSeconds}s</p><p className="text-xs">Up to {MAX_ACTIVE_ORDERS} open orders. Fast service brings guests sooner.</p><p className="text-xs">Practice has no time limits.</p></div></div><div><p className="mb-3 flex items-center justify-center gap-2 font-display text-3xl"><Timer/>3:00</p><div className="flex gap-5">{targets(state.level,state.mode).map((target,i)=><div key={target} className="text-center"><div className="mb-1 flex justify-center">{Array.from({length:i+1},(_,j)=><Star key={j} className="size-5 fill-gold text-[#bd8b29]"/>)}</div><span className="text-sm font-extrabold">{target} pts</span></div>)}</div></div></section>
+      <section className="paper flex flex-wrap items-center justify-between gap-5 p-6 md:p-8"><div><div className="mb-1 flex items-center gap-3"><span className="rounded-lg bg-gold/70 px-3 py-2 font-display text-xl">0{state.level+1}</span><h1 className="text-3xl uppercase md:text-5xl">{shift.name}</h1></div><p className="mt-2 text-lg font-bold text-ink/65">{state.mode==='coop' ? 'Two chefs. One busy rooftop.' : 'One chef. A whole lot of possibility.'}</p><div role="note" aria-label="Service pace" className="mt-3 max-w-md space-y-1 text-sm text-ink/75"><p className="font-extrabold">Arrivals every {pace.arrivalSeconds}s · Guests wait {pace.patienceSeconds}s</p><p className="text-xs">Up to {MAX_ACTIVE_ORDERS} open orders. Fast service brings guests sooner.</p><p className="text-xs">Practice has no time limits.</p>{state.headline && <p className="rounded-lg bg-gold/40 px-2 py-1 text-xs font-extrabold text-ink">Today: {TWISTS[state.headline].line}</p>}</div></div><div><p className="mb-3 flex items-center justify-center gap-2 font-display text-3xl"><Timer/>3:00</p><div className="flex gap-5">{targets(state.level,state.mode).map((target,i)=><div key={target} className="text-center"><div className="mb-1 flex justify-center">{Array.from({length:i+1},(_,j)=><Star key={j} className="size-5 fill-gold text-[#bd8b29]"/>)}</div><span className="text-sm font-extrabold">{target} pts</span></div>)}</div></div></section>
       <div className="flex justify-end"><ChefWardrobe /></div>
       <section className={cn('grid gap-4',state.mode === 'coop' ? 'md:grid-cols-2' : 'md:grid-cols-[1.1fr_1fr]')} aria-label="Chef controls">
         <ControlCard player={1}/>{state.mode==='coop' ? <ControlCard player={2}/> : <div className="paper flex flex-col justify-center gap-3 p-6"><div className="flex items-center gap-3"><Sparkles className="text-[#bd8b29]"/><h2 className="text-2xl">Find your flow</h2></div><p className="font-bold text-ink/70">Start with a salad. Set ingredients on a counter, bring over a clean plate, and combine them with E.</p><p className="text-sm text-ink/65">A patty grills by itself. Don’t forget it while you chop!</p></div>}
@@ -78,7 +79,7 @@ export function GameHUD({state}:{state:GameState}) {
     <div className="absolute bottom-24 left-4 max-w-[calc(100%-184px)] rounded-lg bg-ink/80 px-3 py-2 text-xs font-bold text-paper xl:hidden"><span className="text-[#ffb28e]">Chef 1</span> · {itemLabel(state.chefs[0].held)}<br/>{engine.prompt(state.chefs[0])}</div>
   </div>;
 }
-export function ResultsScreen({state,go,start,share}:ScreenProps & {share?:(result:NonNullable<GameState['results']>)=>React.ReactNode}) {
+export function ResultsScreen({state,go,start,share,reward}:ScreenProps & {share?:(result:NonNullable<GameState['results']>)=>React.ReactNode; reward?:(result:NonNullable<GameState['results']>)=>React.ReactNode}) {
   const r = state.results; if (!r) return null;
   const thresholds = targets(r.level,r.mode); const next = thresholds.find(n=>n>r.score);
   const canAdvance = r.level<2&&engine.unlocked(r.level+1);
@@ -90,6 +91,7 @@ export function ResultsScreen({state,go,start,share}:ScreenProps & {share?:(resu
       {next ? <div className="text-left"><progress value={Math.max(0,r.score)} max={next} aria-label="Progress to next star"/><p className="mt-2 text-sm font-extrabold">{next-r.score} points to your {r.stars===0?'first':r.stars===1?'second':'third'} star</p></div>:<p className="flex items-center justify-center gap-2 font-bold text-[#a87920]"><Trophy className="size-5"/>Three-star service. Chef’s kiss.</p>}
       {canAdvance&&<div className="mt-3 flex items-center gap-4 border-t-2 border-dashed border-ink/20 pt-3 text-left"><div className="h-12 w-20 overflow-hidden rounded-lg"><KitchenMap level={r.level+1}/></div><div><h3 className="text-lg uppercase">{SHIFTS[r.level+1].name} {r.unlocked?'unlocked':'awaits'}</h3><p className="text-xs font-bold text-ink/60">{SHIFTS[r.level+1].subtitle}</p></div></div>}
     </section>
+    {reward?.(r)}
     {state.progressSaveFailed && <ProgressSaveNotice />}
     <div className="mt-4 flex flex-wrap justify-center gap-3">{canAdvance&&<button className="game-button game-button-primary" onClick={()=>{engine.select(r.level+1,r.mode);go('/briefing');}}><Play className="fill-current size-5"/>Next shift</button>}{share?share(r):<ShareScore result={r}/>}<button className="game-button" onClick={()=>start(false)}><RotateCcw className="size-5"/>Play again</button><button className="game-button" onClick={()=>go('/')}><Home className="size-5"/>Back to rooftop</button></div>
   </main>;
