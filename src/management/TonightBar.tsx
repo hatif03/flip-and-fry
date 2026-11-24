@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { moneyLine, tonight } from './bills';
 import { money } from './format';
 import { skill } from './skills';
+import { goalScale } from './tiers';
 import { HUSTLE_TIP, HUSTLE_TIP_MAX, shiftLength } from './types';
 import { LUNCH_CHAIN, goalText, previewStars } from './stars';
 import { Star, Zap } from 'lucide-react';
@@ -15,7 +16,7 @@ import { Star, Zap } from 'lucide-react';
 export function TonightBar() {
   const s = restaurant.state;
   if (s.phase !== 'service') return null;
-  const goal = restaurant.remote?.today ? goalText(restaurant.remote.today.headline.id, s.history.length + 1, s.shift) : null;
+  const goal = restaurant.remote?.today ? goalText(restaurant.remote.today.headline.id, s.history.length + 1, s.shift, goalScale(s)) : null;
   // The three stars as they stand: a preview from what has happened so far; the server's replay decides.
   const preview = goal ? previewStars(s) : null;
   const { bills, earned, net, covered } = tonight(s), through = Math.min(1, s.elapsed / shiftLength(s)), last = s.elapsed >= shiftLength(s);

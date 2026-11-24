@@ -12,6 +12,7 @@ import type { NeighborhoodView, VisitResult } from './social';
 import type { BoardView, LockResponse, TodayResponse, TourId, WorldView } from '../shared/api';
 import { nightRating } from './rating';
 import { skill, type Skills } from './skills';
+import { tierInfo } from './tiers';
 
 export const GOALS = [
   { id: 'first-service', title: 'A warm welcome', text: 'Serve your first 5 guests', target: 5, reward: 180, value: (s: RestaurantState) => s.lifetimeServed },
@@ -71,7 +72,7 @@ export interface RemoteSession {
   /** Today's board: official results on this subreddit, from the server's replays. Optional and read-only. */
   board?(shift?: 'lunch' | 'dinner'): Promise<BoardView | { error: string }>;
   /** The rooftop garden, the pantry and the order board, run on the server's clock. Only between services. */
-  world?: { /** The last garden view the session loaded, with the offset from this device's clock to the server's, or null before the first. */ peek?(): { view: WorldView; offset: number } | null; load(): Promise<WorldView | { error: string }>; act(path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'gig' | 'skills', body: { plot?: number; crop?: string; index?: number; skills?: Skills }): Promise<WorldView | { error: string }> };
+  world?: { /** The last garden view the session loaded, with the offset from this device's clock to the server's, or null before the first. */ peek?(): { view: WorldView; offset: number } | null; load(): Promise<WorldView | { error: string }>; act(path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'gig' | 'skills' | 'tier', body: { plot?: number; crop?: string; index?: number; skills?: Skills }): Promise<WorldView | { error: string }> };
 }
 export interface StorageAdapter { getItem(key: string): string | null; setItem(key: string, value: string): void; }
 const resetStaff = (staff: Staff): void => { staff.task = 'idle'; staff.guestId = null; staff.stationId = null; staff.timer = 0; staff.route = []; };
@@ -258,9 +259,9 @@ export class RestaurantEngine {
   }
   hire(role: Role): string | null {
     if (this.state.phase !== 'planning') return 'Hire before opening for the day.';
-    if (this.state.staff.length >= 6) return 'Your terrace team is limited to 6 people.';
+    if (this.state.staff.length >= tierInfo(this.state).staff) return `A ${tierInfo(this.state).name.toLowerCase()} has room for ${tierInfo(this.state).staff} people. A bigger restaurant takes more.`;
     if (this.state.cash < 150) return 'Recruitment costs $150.';
-    const names = role === 'chef' ? ['Basil', 'Miso', 'Clover', 'Pepper', 'Sage', 'Olive'] : ['Pip', 'Hazel', 'Maple', 'Coco', 'Fern', 'Juniper'];
+    const names = role === 'chef' ? ['Basil', 'Miso', 'Clover', 'Pepper', 'Sage', 'Olive', 'Thyme', 'Ginger', 'Saffron', 'Nori'] : ['Pip', 'Hazel', 'Maple', 'Coco', 'Fern', 'Juniper', 'Wren', 'Poppy', 'Bramble', 'Kit'];
     const name = names.find(n => !this.state.staff.some(s => s.name === n)) ?? names[0];
     this.state.cash -= 150; this.state.staff.push({ id: this.state.nextId++, name, role, level: 1, ...entrance, yaw: 0, route: [], task: 'idle', guestId: null, stationId: null, timer: 0 });
     this.record({ tick: 0, kind: 'hire', role }); this.changed(`${name} joined your team. Welcome aboard!`); return null;
@@ -740,7 +741,7 @@ export class RestaurantEngine {
     this.applyScheduled();
     const s = this.state; s.clock += dt; s.elapsed += dt;
     const fx = this.fx;
-    if (s.elapsed < this.len && s.elapsed >= s.nextArrival) { this.arrive(); s.nextArrival = s.elapsed + (Math.max(5.5 + Math.min(0, fx.gapDelta), 9.5 - s.reputation * .6 - Math.min(s.day, 10) * .12 - Math.min(COMFORT_GAP_MAX, Math.max(0, comfort(s) - 20) * COMFORT_GAP) + fx.gapDelta) + this.random() * 2) * (1 - discountLift(s)); }
+    if (s.elapsed < this.len && s.elapsed >= s.nextArrival) { this.arrive(); s.nextArrival = s.elapsed + (Math.max(5.5 + Math.min(0, fx.gapDelta), 9.5 - s.reputation * .6 - Math.min(s.day, 10) * .12 - Math.min(COMFORT_GAP_MAX, Math.max(0, comfort(s) - 20) * COMFORT_GAP) + fx.gapDelta) + this.random() * 2) * (1 - discountLift(s)) * tierInfo(s).gap; }
     this.stepIncident();
     // The inspector counts the dirty seats once, at the moment the doors close.
     if (!s.night.closed && s.elapsed >= this.len) { s.night.closed = true; s.night.dirtyAtClose = s.dirty.length; }

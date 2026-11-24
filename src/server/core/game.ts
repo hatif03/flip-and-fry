@@ -11,6 +11,7 @@ import { casUpdate, withinRate, type Store } from './store';
 import { dueJobs, loadWorld, saveWorld } from './worldstore';
 import { addPartyStars } from './block';
 import { tourSeen } from './tour';
+import { goalScale } from '../../management/tiers';
 
 /** Everything here is deterministic and talks only to `Store`, so the rules run unchanged in tests and on Devvit. */
 export type Deps = { store: Store; now: () => number };
@@ -20,7 +21,7 @@ export type Park = { rev: number; state: RestaurantState };
 type StoredOpen = { snapshot: RestaurantState; parkRev: number; openedAt: number };
 
 const DAY = 86400;
-export const TTL = { park: 30 * DAY, run: 30 * DAY, board: 45 * DAY, streak: 400 * DAY, profile: 30 * DAY } as const;
+export const TTL = { park: 30 * DAY, run: 30 * DAY, board: 45 * DAY, streak: 400 * DAY, profile: 30 * DAY, stars: 400 * DAY } as const;
 /** Who was first seen when, and who was active each day: the only inputs to the moderators' retention report. Ids only, no names. */
 export const COHORT_KEY = 'cohort:first', activeKey = (date: string): string => `active:${date}`;
 export const ACTIVE_TTL = 40 * DAY, COHORT_TTL = 150 * DAY;
@@ -39,7 +40,12 @@ export const keys = {
   community: (date: string) => `community:${date}`,
   streak: (uid: string, year: number) => `streak:${uid}:${year}`,
   profile: (uid: string) => `profile:${uid}`,
+  /** Lifetime verified stars (plan v5, P4): only the lock writes it, from the replayed receipt. */
+  stars: (uid: string) => `stars:${uid}`,
 };
+
+/** A player's lifetime verified stars: every star the server's replays have added, lunch and dinner. */
+export async function lifetimeStars(store: Store, uid: string): Promise<number> { const n = Number(await store.get(keys.stars(uid)) ?? 0); return Number.isFinite(n) && n > 0 ? n : 0; }
 
 export function utcDate(ms: number): string { const d = new Date(ms); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; }
 const fail = (status: Fail['status'], error: string, extra: { conflict?: boolean } = {}): Fail => ({ ok: false, status, error, ...extra });
@@ -96,15 +102,17 @@ export async function hasLiveOpen(deps: Deps, uid: string): Promise<boolean> {
  */
 export async function settleUpgrades(deps: Deps, user: Player, park: Park): Promise<Park> {
   const world = await loadWorld(deps.store, user.id), now = deps.now(), due = dueJobs(world, now);
-  if (!due.length) return park;
+  const built = world.project && world.project.readyAt <= now ? world.project : null;
+  if (!due.length && !built) return park;
   if (await hasLiveOpen(deps, user.id)) return park;
   const result = await casUpdate<Park>(deps.store, keys.park(user.id), current => {
     const p = current ?? park, state = structuredClone(p.state);
     for (const job of due) if (state.furniture.some(f => f.id === job.furnitureId)) state.levels[String(job.furnitureId)] = job.toLevel;
+    if (built) state.tier = Math.max(state.tier ?? 0, built.tier);
     return { value: { rev: p.rev, state } };
   }, { ttlSeconds: TTL.park, now: deps.now });
   if ('error' in result) return park;
-  world.jobs = world.jobs.filter(j => !due.includes(j)); await saveWorld(deps.store, user.id, world, now);
+  world.jobs = world.jobs.filter(j => !due.includes(j)); if (built) delete world.project; await saveWorld(deps.store, user.id, world, now);
   return result.value;
 }
 
@@ -196,7 +204,7 @@ export async function lockService(deps: Deps, user: Player, date: string, action
   await deps.store.hDel(keys.opens(date, shift), [user.id]); // one open, one close: the same replay can never be submitted twice
 
   const history = replay.state.history, previousProfit = lastDinnerProfit(history.slice(0, -1));
-  const stars = evaluateStars(replay.report, replay.state.headline!, previousProfit, history.length, shift, replay.state.hustle.best);
+  const stars = evaluateStars(replay.report, replay.state.headline!, previousProfit, history.length, shift, replay.state.hustle.best, goalScale(replay.state));
   const night = nightSummary(replay.state, replay.report);
   const run: StoredRun = { report: replay.report, stars, hash: replay.hash, headline: headline.id, submittedAt: deps.now(), username: user.name, night, name: replay.state.name, style: houseStyle(replay.state), shift };
   const existingRaw = await deps.store.hGet(keys.runs(date, shift), user.id), existing = existingRaw ? (JSON.parse(existingRaw) as StoredRun) : null;
@@ -210,6 +218,9 @@ export async function lockService(deps: Deps, user: Player, date: string, action
     if (stars.stars >= 1) await markPlayed(deps.store, user.id, date);
     // The block party counts every star a verified result adds to what that player already had today for this shift.
     await addPartyStars(deps.store, date, user.id, stars.stars - (existing ? existing.stars.stars : 0));
+    // Lifetime stars get the same gain: a replaced result adds only what it beat, so replaying a day can never farm them.
+    const gain = stars.stars - (existing ? existing.stars.stars : 0);
+    if (gain > 0) { await deps.store.incrBy(keys.stars(user.id), gain); await deps.store.expire(keys.stars(user.id), TTL.stars); }
   }
   await touchProfile(deps, user);
   return { ok: true, value: { type: 'lock', shift, hash: replay.hash, report: replay.report, stars, night, official, replaced, ...(await streakState(deps.store, user.id, today)), week: await weekStars(deps.store, user.id, today), rev: parkResult.value.rev, park: replay.state } };

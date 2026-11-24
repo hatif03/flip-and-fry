@@ -1,3 +1,4 @@
+import { goalScale } from './tiers';
 import { useEffect, useState } from 'react';
 import { Award, ChefHat, Coins, Flame, Heart, Lightbulb, Moon, Route, Sparkles, Star, Trash2 } from 'lucide-react';
 import { headlineTip } from './headline-tips';
@@ -58,7 +59,7 @@ export function ShiftPicker() {
 export function DailyBar() {
   const remote = restaurant.remote;
   if (!remote?.today) return null;
-  const { today, result } = remote, streak = result?.streak ?? today.streak, goal = goalText(today.headline.id, restaurant.state.history.length + (result ? 0 : 1), restaurant.state.shift);
+  const { today, result } = remote, streak = result?.streak ?? today.streak, goal = goalText(today.headline.id, restaurant.state.history.length + (result ? 0 : 1), restaurant.state.shift, goalScale(restaurant.state));
   // From the second night: what to do about today's headline, with the panel that does it (the first night belongs to the guide).
   const tip = restaurant.state.history.length >= 1 && restaurant.state.phase === 'planning' ? headlineTip(today.headline.id, restaurant.state) : null;
   return <aside aria-label="Today" className="pointer-events-auto mx-auto mt-1.5 max-w-[1600px] rounded-xl border border-paper/70 bg-teal/95 px-3 py-1.5 text-paper shadow-[0_3px_0_#0e2a2766] sm:mt-2 sm:rounded-2xl sm:px-4">

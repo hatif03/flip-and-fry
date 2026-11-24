@@ -1,3 +1,4 @@
+import { goalScale, scaled } from './tiers';
 import { DISHES, DISH_IDS, comfort, type DailyChallenge, type Guest, type RestaurantState } from './types';
 
 import { mixSeed as mix } from './daily-headline';
@@ -12,7 +13,8 @@ export function createDailyChallenges(state: RestaurantState): DailyChallenge[] 
   // same menu sees the same three goals today. Without one the original per-player roll is unchanged.
   let seed = state.headline ? mix(state.headline.seed ^ Math.imul(tier + 1, 104729)) : mix(state.seed ^ Math.imul(state.day, 104729));
   const roll = (count: number): number => { seed = mix(seed + 0x9e3779b9); return seed % count; };
-  const make = (kind: DailyChallenge['kind'], target: number, reward: number): DailyChallenge => ({ day: state.day, kind, target, reward, progress: 0, rewarded: false });
+  // A bigger restaurant (tier 3 and up) has larger targets and larger rewards; tiers 1 and 2 are exactly as before.
+  const k = goalScale(state), make = (kind: DailyChallenge['kind'], target: number, reward: number): DailyChallenge => ({ day: state.day, kind, target: scaled(target, k), reward: scaled(reward, k), progress: 0, rewarded: false });
   const available = DISH_IDS.filter(dish => state.menu[dish].enabled && state.furniture.some(f => f.kind === DISHES[dish].station));
   const challenges = [make('special', 6 + tier + roll(3), 65 + tier * 10)];
   const dish = available[roll(Math.max(1, available.length))];

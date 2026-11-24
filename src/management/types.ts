@@ -160,7 +160,7 @@ const menuSchema = z.object(Object.fromEntries(DISH_IDS.map(id => [id, menuItem.
 /** Validated versioned save. Arcade records live under a different key. */
 export const restaurantSchema = z.object({
   version: z.literal(1), name: z.string().min(1).max(28), day: z.number().int().min(1), cash: z.number().finite(), reputation: z.number().min(1).max(5), debt: z.number().nonnegative(), expanded: z.boolean(),
-  furniture: z.array(furnitureSchema).min(1).max(100), staff: z.array(staffSchema).min(2).max(6), guests: z.array(guestSchema).max(24), dirty: z.array(z.string().max(30)).max(40),
+  furniture: z.array(furnitureSchema).min(1).max(100), staff: z.array(staffSchema).min(2).max(10), guests: z.array(guestSchema).max(24), dirty: z.array(z.string().max(30)).max(40),
   menu: menuSchema,
   shift: z.enum(SHIFTS).default('dinner'),
   hustle: hustleSchema.default({ chain: 0, best: 0, at: -100 }),
@@ -168,19 +168,21 @@ export const restaurantSchema = z.object({
   /** Produce from the rooftop garden, spent by dishes that find all they need in stock (see crops.ts). Written by the server's world routes between nights. */
   pantry: z.record(z.string(), z.number().int().nonnegative()).default({}),
   /** Station upgrades, by furniture id (a piece not listed is level 1). Written by the server when a builder finishes a job. */
-  levels: z.record(z.string(), z.number().int().min(1).max(3)).default({}),
+  levels: z.record(z.string(), z.number().int().min(1).max(5)).default({}),
   /** A chef's chosen station, by staff id: a specialist takes that station's tickets first and cooks them faster. Not listed means any. */
   assignments: z.record(z.string(), z.enum(['prep', 'grill', 'pot', 'wok', 'oven'])).default({}),
   /** The owner's chef skills from the Test Kitchen (skills.ts). Absent when none are set, so a save without them is unchanged. */
   skills: skillsSchema.optional(),
+  /** The restaurant's tier from 3 up (tiers.ts), written by the server when a builder finishes the project. Absent below 3. */
+  tier: z.number().int().min(3).max(7).optional(),
   notice: z.number().int().min(0).max(1).default(0), storage: z.array(furnitureKind).max(30).default([]), foreclosure: foreclosureSchema.nullable().default(null),
   phase: z.enum(['planning', 'service', 'report']), elapsed: z.number().finite().nonnegative(), nextArrival: z.number().finite().nonnegative(), clock: z.number().finite().nonnegative(), nextId: z.number().int().positive(), seed: z.number().finite(),
   headline: headlineStateSchema.nullable().default(null), comps: z.number().int().nonnegative().default(0), night: nightSchema.default(freshNight()), best: bestSchema.default({ value: 0, day: 0 }), streaks: streaksSchema.default(freshStreaks()), regulars: z.array(regularSchema).max(MAX_REGULARS).default([]), visitors: z.array(visitorSchema).max(MAX_VISITORS).default([]), research: researchSchema.default({ budget: 0, points: 0 }), hands: z.preprocess(v => v ?? [], z.array(handsSchema).max(2)).default([]), outfit: outfitSchema.default({ hat: 'cream', apron: 'tomato' }), lastActiveAt: z.number().finite().nonnegative().default(0), isPaused: z.boolean().default(false), renovation: z.boolean().default(false),
   dailyChallenges: challengesSchema, lifetimeChallengeBonus: z.number().int().nonnegative().default(0),
   totals: totalsSchema, history: z.array(reportSchema).max(20), lifetimeServed: z.number().int().nonnegative(), claimed: z.array(z.string()).max(10), music: z.boolean(), welcomed: z.boolean(),
 });
-/** Keys the replay hash must not see when unset: `skills` (none chosen) and, inside `history`, a dinner receipt's `lunch` mark. */
-export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'history'>> & { skills?: Skills; history: Report[] };
+/** Keys the replay hash must not see when unset: `skills` (none chosen), `tier` (below 3) and a dinner receipt's `lunch` mark. */
+export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'history'>> & { skills?: Skills; tier?: number; history: Report[] };
 export type CatalogItem = { name: string; description: string; price: number; size: number; category: 'Dining' | 'Kitchen' | 'Atmosphere'; comfort: number };
 export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   table: { name: 'Bistro table', description: 'Two seats. A little room for good company.', price: 180, size: 2, category: 'Dining', comfort: 0 },

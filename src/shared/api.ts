@@ -80,12 +80,15 @@ export type BoardView = { type: 'board'; date: string; shift?: Shift; total: num
 /** An empty plot has `crop: null` and zeros. */
 export type PlotView = { index: number; crop: CropId | null; readyAt: number; plantedAt: number; watered: boolean; ready: boolean; wilted: boolean; yield: number };
 /** A station a builder can upgrade, what it is now, and what the next step costs (or null at the top). */
-export type StationView = { id: number; kind: string; name: string; level: number; next: { toLevel: 2 | 3; cost: number; seconds: number; levelNeeded: number } | null };
+export type StationView = { id: number; kind: string; name: string; level: number; next: { toLevel: number; cost: number; seconds: number; levelNeeded: number } | null };
+/** The restaurant's tier, the next one's needs and the project in progress (plan v5, P7). `stars` are lifetime verified stars. */
+export type TierView = { now: number; stars: number; next: { tier: number; name: string; level: number; stars: number; cost: number; hours: number; opens: string; refusal: string | null } | null; project: { tier: number; readyAt: number } | null };
 export type WorldView = {
   /** Today's three tasks and the week toward the crate. */
   round?: RoundView;
   /** The Test Kitchen's side of the restaurant: skill points from its stars, and today's catering gig with today's solo best on it. */
   kitchen?: { points: number; gig: Gig & { best: number; done: boolean } };
+  tier?: TierView;
   type: 'world'; now: number; xp: number; level: number; nextXp: number | null; slots: number; plots: PlotView[];
   orders: (Order & { done: boolean; canFill: boolean })[]; pantry: Pantry; cash: number;
   /** The block: the weekly party and the shared fridge. */
