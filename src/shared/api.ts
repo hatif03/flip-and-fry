@@ -90,6 +90,8 @@ export type WorldView = {
   /** The Test Kitchen's side of the restaurant: skill points from its stars, and today's catering gig with today's solo best on it. */
   kitchen?: { points: number; gig: Gig & { best: number; done: boolean } };
   tier?: TierView;
+  /** The four-week season track (season.ts). */
+  season?: { id: number; points: number; step: number; steps: number; daysLeft: number; title: string | null; next: { at: number; title: string } | null; trophies: number[] };
   /** The recipe book: perfect plates by dish, with the Test Kitchen's first-star shortcut (mastery.ts). */
   mastery?: Mastery;
   type: 'world'; now: number; xp: number; level: number; nextXp: number | null; slots: number; plots: PlotView[];

@@ -8,7 +8,7 @@ import type { LockResponse, OpenResponse, SaveResponse, StoredRun, TodayResponse
 import { pendingBonus, spendBonus } from './arcade';
 import { pickVisitors } from './presence';
 import { casUpdate, withinRate, type Store } from './store';
-import { dueJobs, loadWorld, saveWorld } from './worldstore';
+import { dueJobs, loadWorld, saveWorld, withSeason } from './worldstore';
 import { addPartyStars } from './block';
 import { tourSeen } from './tour';
 import { goalScale } from '../../management/tiers';
@@ -251,6 +251,8 @@ export async function lockService(deps: Deps, user: Player, date: string, action
     // Lifetime stars get the same gain: a replaced result adds only what it beat, so replaying a day can never farm them.
     const gain = stars.stars - (existing ? existing.stars.stars : 0);
     if (gain > 0) { await deps.store.incrBy(keys.stars(user.id), gain); await deps.store.expire(keys.stars(user.id), TTL.stars); }
+    // The season track moves by the same verified gain.
+    if (gain > 0) { const world = await loadWorld(deps.store, user.id); await saveWorld(deps.store, user.id, withSeason(world, date, gain), deps.now()); }
   }
   await touchProfile(deps, user);
   return { ok: true, value: { type: 'lock', shift, hash: replay.hash, report: replay.report, stars, night, official, replaced, ...(await streakState(deps.store, user.id, today)), week: await weekStars(deps.store, user.id, today), rev: parkResult.value.rev, park: replay.state } };

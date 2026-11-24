@@ -1,0 +1,18 @@
+import { Trophy } from 'lucide-react';
+import { restaurant } from './engine';
+import { POINTS_PER_STEP } from './season';
+
+/** The four-week season track in Goals (plan v5, P21): moved by verified stars and full daily rounds; titles and a trophy, never money. */
+export function SeasonCard() {
+  const season = restaurant.remote?.world?.peek?.()?.view.season;
+  if (!season) return null;
+  const into = season.points % POINTS_PER_STEP, done = season.step >= season.steps;
+  return <section aria-label="Season" className="mt-3 rounded-2xl border border-ink/10 bg-white/40 p-3">
+    <h3 className="flex items-center gap-2 text-lg"><Trophy size={18} aria-hidden className="text-gold" />Season {season.id}<span className="ml-auto text-xs font-extrabold text-ink/55">{season.daysLeft} {season.daysLeft === 1 ? 'day' : 'days'} left</span></h3>
+    <p className="text-[11px] text-ink/60">Every star from your nights is a point, and every full daily round two. {POINTS_PER_STEP} points make a step.</p>
+    <p className="mt-2 flex items-baseline justify-between text-sm font-extrabold"><span>Step {season.step} of {season.steps}</span>{!done && <span className="text-xs tabular-nums text-ink/55">{into}/{POINTS_PER_STEP} to the next</span>}</p>
+    <div role="progressbar" aria-label="Season track" aria-valuemin={0} aria-valuemax={season.steps} aria-valuenow={season.step} className="mt-1 h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-gold" style={{ width: `${season.step / season.steps * 100}%` }} /></div>
+    <p className="mt-2 text-xs text-ink/70">{season.title ? <>Your title: <strong>{season.title}</strong>. </> : null}{season.next ? `Step ${season.next.at}: ${season.next.title}${season.next.at === season.steps ? ' and the season trophy' : ''}.` : 'The season’s trophy is yours.'}</p>
+    {season.trophies.length > 0 && <p className="mt-1 text-[11px] font-bold text-teal">Trophies: {season.trophies.map(id => `Season ${id}`).join(', ')}</p>}
+  </section>;
+}

@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-24 — A four-week season track (plan v5, P21)
+
+**Decision:** seasons of four weeks from Monday 30 November 2026, each a track of 30 steps. Every star a verified result adds is a point (the same gain rule as lifetime stars: a replay adds only what it beat), every full daily round is two, and six points make a step. Titles at steps 10, 20 and 30 ("Season regular", "Season favorite", "Season legend") and a season trophy at 30. A Season card in Goals shows the step, the days left and the next title. A daily player who plays both services finishes the track in about three and a half weeks.
+
+**Why:** plan v5 5.6: a monthly reason to return, alongside the daily round and the weekly crate and block party.
+
+**Refused:** money, XP or anything that changes a night as a season reward (decision 11: cosmetics only); a paid track; a scheduler reset (a record from an earlier season simply reads as zero when the date has moved on, so nothing has to run at midnight).
+
+Devvit or third party: none. Redis: `world:<uid>` gains `season` and `trophies`. Code: `src/management/season.ts`, `SeasonCard.tsx`, `src/server/core/worldstore.ts` (`withSeason`), `world.ts` (round points, `seasonView`), `game.ts` (the lock's gain); test `season.test.ts`.
+
 ## 2026-11-24 — Staff who grow (plan v5, P15)
 
 **Decision:** teammates train past level 3, up to a cap set by the tier (3 on the roof and terrace, 4 at the Bistro, 6, 7, 9 and 10 at Legend). Levels 1 to 3 are still bought with cash. Past 3, every six verified nights a teammate works is a free level (cash training still speeds it up). At levels 4, 7 and 10 the owner picks one of two traits: a chef takes **Quick hands** (cooks 8% faster) or **Light feet** (walks 15% faster); a server takes **Charming** (tables they serve tip 5% more) or **Tidy** (clears 25% faster). Picks stack. Wages keep rising $12 a level, so a strong team is also a cost. In Team, each teammate shows their level stars to the cap, nights toward the next level and the trait choice when one is owed.

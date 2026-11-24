@@ -4,8 +4,9 @@ import { layoutError } from '../../management/layout';
 import type { PlotView, WorldResponse, WorldView, XpGain } from '../../shared/api';
 import { casUpdate, withinRate } from './store';
 import { PARTY_TIERS, claimTier, fridgeLeave, fridgeTake, fridgeUntake, fridgeUnleave, fridgeView, partyView, unclaimTier } from './block';
-import { loadWorld, saveWorld, worldKey, type World } from './worldstore';
+import { loadWorld, saveWorld, withSeason, worldKey, type World } from './worldstore';
 import { CRATE, CRATE_AT, bumpRound, roundFor, roundView, type TaskKind } from '../../management/round';
+import { ROUND_POINTS, SEASON_STEPS, seasonDaysLeft, seasonFor, seasonStep, seasonTitle, nextTitle } from '../../management/season';
 import { totalStars, type ArcadeSave } from '../../game/arcade-save';
 import { gigFor, gigMet } from '../../arcade/gig';
 import { cleanSkills, skillsSchema, spent } from '../../management/skills';
@@ -15,9 +16,12 @@ import { withKitchen, type Mastery } from '../../management/mastery';
 
 /** One event for the daily round: progress, and the task's XP once it is finished. */
 function onRound(world: World, now: number, kind: TaskKind, value: number): World {
-  const b = bumpRound(world.round, utcDate(now), levelFor(world.xp), kind, value);
-  return { ...world, round: b.round, xp: world.xp + b.xp };
+  const date = utcDate(now), before = roundFor(world.round, date, levelFor(world.xp)).full, b = bumpRound(world.round, date, levelFor(world.xp), kind, value);
+  // A round finished today moves the season track too.
+  const next = { ...world, round: b.round, xp: world.xp + b.xp };
+  return b.round.full > before ? withSeason(next, date, ROUND_POINTS) : next;
 }
+
 import { hasLiveOpen, lifetimeStars, loadMastery, loadPark, settleUpgrades, TTL, utcDate, keys, type Deps, type Fail, type Park, type Player } from './game';
 
 /**
@@ -39,6 +43,12 @@ function layoutFits(layout: { items: { id: number }[] }, park: RestaurantState):
 function kitchenView(world: World, arcade: ArcadeSave, date: string): NonNullable<WorldView['kitchen']> {
   const gig = gigFor(date, arcade.progress, levelFor(world.xp));
   return { points: totalStars(arcade.progress), gig: { ...gig, best: arcade.day?.date === date ? arcade.day.best[gig.level] ?? 0 : 0, done: world.gigDate === date } };
+}
+
+/** The season track as the screen shows it. */
+function seasonView(world: World, date: string): NonNullable<WorldView['season']> {
+  const s = seasonFor(world.season, date);
+  return { id: s.id, points: s.points, step: seasonStep(s), steps: SEASON_STEPS, daysLeft: seasonDaysLeft(date), title: seasonTitle(s), next: nextTitle(s), trophies: world.trophies ?? [] };
 }
 
 /** The tier now, what the next one needs, and the project being built. */
@@ -64,7 +74,7 @@ function view(world: World, park: RestaurantState, now: number, block: WorldView
   const jobs = world.jobs.map(j => ({ furnitureId: j.furnitureId, name: CATALOG[park.furniture.find(f => f.id === j.furnitureId)?.kind ?? 'prep'].name, toLevel: j.toLevel, readyAt: j.readyAt, rushCost: rushCost(Math.max(0, j.readyAt - now)) }));
   const workshop = GOODS.map(good => { const r = RECIPES[good], job = world.crafts.find(c => c.good === good);
     return { good, name: r.name, level: r.level, seconds: r.seconds, yield: r.yield, inputs: r.inputs, readyAt: job ? job.readyAt : null, unlocked: level >= r.level, canStart: level >= r.level && !job && r.inputs.every(i => (park.pantry[i.crop] ?? 0) >= i.n) }; });
-  return { type: 'world', round: roundView(world.round, date, level), kitchen: kitchenView(world, arcade, date), tier: tierView(world, park, stars), mastery: withKitchen(mastery, arcade.progress), now, xp: world.xp, level, nextXp: nextLevelAt(world.xp), slots, plots, orders, pantry: park.pantry as Pantry, cash: park.cash, builders: { count: buildersFor(level), jobs: world.project ? [...jobs, { furnitureId: -1, name: `The ${TIERS[world.project.tier - 1].name}`, toLevel: world.project.tier, readyAt: world.project.readyAt, rushCost: 0 }] : jobs, rushUsed: world.rushDate === date }, stations, block, workshop, layouts: world.layouts.map(l => l ? { pieces: l.items.length, fits: layoutFits(l, park) } : null) };
+  return { type: 'world', round: roundView(world.round, date, level), kitchen: kitchenView(world, arcade, date), tier: tierView(world, park, stars), season: seasonView(world, date), mastery: withKitchen(mastery, arcade.progress), now, xp: world.xp, level, nextXp: nextLevelAt(world.xp), slots, plots, orders, pantry: park.pantry as Pantry, cash: park.cash, builders: { count: buildersFor(level), jobs: world.project ? [...jobs, { furnitureId: -1, name: `The ${TIERS[world.project.tier - 1].name}`, toLevel: world.project.tier, readyAt: world.project.readyAt, rushCost: 0 }] : jobs, rushUsed: world.rushDate === date }, stations, block, workshop, layouts: world.layouts.map(l => l ? { pieces: l.items.length, fits: layoutFits(l, park) } : null) };
 }
 
 async function blockOf(deps: Deps, uid: string): Promise<WorldView['block']> {
