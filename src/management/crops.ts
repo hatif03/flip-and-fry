@@ -42,6 +42,8 @@ export const levelFor = (xp: number): number => { let level = 1; for (let i = 1;
 export const nextLevelAt = (xp: number): number | null => { const level = levelFor(xp); return level >= MAX_LEVEL ? null : LEVEL_XP[level]; };
 export const plotsFor = (level: number): number => level >= 5 ? 4 : level >= 3 ? 3 : 2;
 export const BUILDERS_AT_LEVEL_4 = 2;
+/** XP for sending a neighbor the crop they asked the block for (plan v5, P24), once a day. */
+export const HELP_XP = 10;
 
 /** XP a service earns at the lock: stars count most, then guests served and the best hustle chain. */
 export const serviceXp = (stars: number, served: number, chain: number): number => stars * 15 + Math.floor(served / 2) + Math.min(10, Math.floor(chain / 3));

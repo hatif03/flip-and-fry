@@ -3,7 +3,7 @@ import { Droplets, Hammer, Hand, Sprout } from 'lucide-react';
 import { toast } from 'sonner';
 import { cue } from '@/audio/cues';
 import { cn } from '@/lib/utils';
-import { CROPS, CROP_IDS, LEVEL_XP, PREPPED_SPEED, WATER_CUT, type CropId } from './crops';
+import { CROPS, CROP_IDS, HELP_XP, LEVEL_XP, PREPPED_SPEED, WATER_CUT, type CropId } from './crops';
 import { restaurant } from './engine';
 import { money } from './format';
 import type { PlotView, WorldView } from '../shared/api';
@@ -31,7 +31,7 @@ export function Garden() {
   const seen = world?.peek?.();
   useEffect(() => { if (seen && seen.view !== view) apply(seen.view); }, [seen, view, apply]);
   if (!world) return <p className="text-sm text-ink/65">The garden grows on Reddit, where it keeps time while you are away.</p>;
-  const act = async (path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate', body: { plot?: number; crop?: string; index?: number }, done?: string): Promise<void> => {
+  const act = async (path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'ask' | 'give' | 'helped', body: { plot?: number; crop?: string; index?: number; id?: string }, done?: string): Promise<void> => {
     setBusy(true); const r = await world.act(path, body); setBusy(false);
     if ('error' in r) { toast.error(r.error); return; }
     apply(r); if (done) toast.success(done); cue(path === 'harvest' ? 'pop' : path === 'upgrade' || path === 'rush' ? 'hammer' : path === 'deliver' ? 'coin' : 'plop');
@@ -96,6 +96,14 @@ export function Garden() {
         {have.length > 0 && !view.block.fridge.left && <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="text-[11px] font-bold text-ink/55">Leave one:</span>{have.map(c => <button key={c} type="button" disabled={busy || !planning} aria-label={`Leave ${CROPS[c].name.toLowerCase()} in the fridge`} onClick={() => void act('leave', { crop: c }, `${CROPS[c].name} left for a neighbor.`)} className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ink/15 bg-paper px-3 text-xs font-extrabold disabled:opacity-50"><Dot crop={c} />{CROPS[c].name}</button>)}</div>}
         {view.block.fridge.left && <p className="mt-2 text-[11px] font-bold text-teal">You left something today. Thank you.</p>}
       </div>
+      {view.block.help && <div className="mt-2 rounded-2xl border border-ink/10 bg-white/40 p-3">
+        <p className="text-sm font-extrabold">Help requests</p>
+        <p className="text-[11px] text-ink/55">Ask the block for one crop a day. Send one to a neighbor for {HELP_XP} XP.</p>
+        {view.block.help.mine ? <p className="mt-2 flex items-center gap-2 text-xs font-bold">{view.block.help.mine.collected ? `A neighbor sent you ${CROPS[view.block.help.mine.crop].name.toLowerCase()}.` : view.block.help.mine.filled ? <>A neighbor sent {CROPS[view.block.help.mine.crop].name.toLowerCase()}.<button type="button" disabled={busy || !planning} onClick={() => void act('helped', {}, 'Into the pantry.')} className="min-h-11 rounded-xl bg-gold px-3 font-extrabold text-ink disabled:opacity-40">Collect</button></> : `You asked for ${CROPS[view.block.help.mine.crop].name.toLowerCase()}. Waiting for a neighbor.`}</p>
+          : <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="text-[11px] font-bold text-ink/55">Ask for:</span>{CROP_IDS.filter(c => CROPS[c].level <= view.level).map(c => <button key={c} type="button" disabled={busy || !planning} aria-label={`Ask the block for ${CROPS[c].name.toLowerCase()}`} onClick={() => void act('ask', { crop: c }, 'Asked. A neighbor may send one today.')} className="min-h-11 rounded-xl border border-ink/15 bg-white/60 px-2.5 text-xs font-extrabold disabled:opacity-40">{CROPS[c].name}</button>)}</div>}
+        {view.block.help.open.length > 0 && <ul className="mt-2 space-y-1.5">{view.block.help.open.map(r => <li key={r.id} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1">A neighbor needs {CROPS[r.crop].name.toLowerCase()}</span><button type="button" disabled={busy || !planning || view.block.help!.gave || !(view.pantry[r.crop] ?? 0)} aria-label={`Send ${CROPS[r.crop].name.toLowerCase()} to a neighbor`} onClick={() => void act('give', { id: r.id }, 'Sent. Thank you.')} className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-extrabold text-paper disabled:opacity-40">Send</button></li>)}</ul>}
+        {view.block.help.gave && <p className="mt-2 text-[11px] font-bold text-teal">You helped a neighbor today.</p>}
+      </div>}
     </section>
     <section aria-label="The order board">
       <h3 className="mb-1 text-lg">Order board</h3>

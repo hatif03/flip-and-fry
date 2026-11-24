@@ -97,7 +97,7 @@ export type WorldView = {
   type: 'world'; now: number; xp: number; level: number; nextXp: number | null; slots: number; plots: PlotView[];
   orders: (Order & { done: boolean; canFill: boolean })[]; pantry: Pantry; cash: number;
   /** The block: the weekly party and the shared fridge. */
-  block: { party: { week: string; stars: number; mine: number; tiers: { at: number; reward: number; reached: boolean; claimed: boolean; canClaim: boolean }[] }; fridge: { items: Partial<Record<CropId, number>>; left: boolean; took: boolean } };
+  block: { party: { week: string; stars: number; mine: number; tiers: { at: number; reward: number; reached: boolean; claimed: boolean; canClaim: boolean }[] }; fridge: { items: Partial<Record<CropId, number>>; left: boolean; took: boolean }; help?: { mine: { crop: CropId; filled: boolean; collected: boolean } | null; open: { id: string; crop: CropId }[]; gave: boolean } };
   /** Three saved arrangements of the room: how many pieces each holds, and whether it still fits the room as it is now. */
   layouts: ({ pieces: number; fits: boolean } | null)[];
   /** The workshop: what can be made, what it takes, and what is cooking. */

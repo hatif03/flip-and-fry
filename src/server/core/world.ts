@@ -3,7 +3,7 @@ import { CATALOG, stationLevel, width, type RestaurantState } from '../../manage
 import { layoutError } from '../../management/layout';
 import type { PlotView, WorldResponse, WorldView, XpGain } from '../../shared/api';
 import { casUpdate, withinRate } from './store';
-import { PARTY_TIERS, claimTier, fridgeLeave, fridgeTake, fridgeUntake, fridgeUnleave, fridgeView, partyView, unclaimTier } from './block';
+import { HELP_XP, PARTY_TIERS, claimTier, fridgeLeave, fridgeTake, fridgeUntake, fridgeUnleave, fridgeView, helpAsk, helpCollect, helpGive, helpUncollect, helpUngive, helpView, partyView, unclaimTier } from './block';
 import { loadWorld, saveWorld, withSeason, worldKey, type World } from './worldstore';
 import { CRATE, CRATE_AT, bumpRound, roundFor, roundView, type TaskKind } from '../../management/round';
 import { ROUND_POINTS, SEASON_STEPS, seasonDaysLeft, seasonFor, seasonStep, seasonTitle, nextTitle } from '../../management/season';
@@ -78,7 +78,7 @@ function view(world: World, park: RestaurantState, now: number, block: WorldView
 }
 
 async function blockOf(deps: Deps, uid: string): Promise<WorldView['block']> {
-  const date = utcDate(deps.now()); return { party: await partyView(deps.store, date, uid), fridge: await fridgeView(deps.store, date, uid) };
+  const date = utcDate(deps.now()); return { party: await partyView(deps.store, date, uid), fridge: await fridgeView(deps.store, date, uid), help: await helpView(deps.store, date, uid) };
 }
 
 export async function getWorld(deps: Deps, user: Player): Promise<{ ok: true; value: WorldView } | Fail> {
@@ -308,3 +308,24 @@ export async function startTier(deps: Deps, user: Player, rev: number): Promise<
     return { world: { ...world, project: { tier: next.tier, readyAt: now + next.hours * 3600 * 1000 } }, park: s => { const refusal = tierRefusal(s, level, stars); if (refusal) return refusal; s.cash -= next.cost; return null; } };
   });
 }
+
+/** Ask the block for one crop (P24): once a day. */
+export const askHelp = (deps: Deps, user: Player, rev: number, crop: CropId) => change(deps, user, rev, (world, _park, now) => {
+  if (!CROP_IDS.includes(crop)) return 'That is not a crop we know.';
+  return { world, pre: async () => (await helpAsk(deps.store, utcDate(now), user.id, crop)) ? null : 'You already asked today.' };
+});
+
+/** Send a neighbor the crop they asked for: one from your pantry, once a day, for XP. */
+export const giveHelp = (deps: Deps, user: Player, rev: number, token: string) => change(deps, user, rev, (world, _park, now) => {
+  const date = utcDate(now); let filled: { asker: string; crop: CropId } | null = null;
+  return { world: { ...world, xp: world.xp + HELP_XP }, pre: async () => { const r = await helpGive(deps.store, date, user.id, token); if (typeof r === 'string') return r; filled = r; return null; },
+    undo: async () => { if (filled) await helpUngive(deps.store, date, user.id, filled.asker); },
+    park: s => { const crop = filled?.crop; if (!crop || (s.pantry[crop] ?? 0) < 1) return 'You have none of that to send.'; s.pantry[crop] = (s.pantry[crop] ?? 0) - 1; if (!s.pantry[crop]) delete s.pantry[crop]; return null; } };
+});
+
+/** Collect what a neighbor sent into your own pantry. */
+export const collectHelp = (deps: Deps, user: Player, rev: number) => change(deps, user, rev, (world, _park, now) => {
+  const date = utcDate(now); let crop: CropId | null = null;
+  return { world, pre: async () => { const r = await helpCollect(deps.store, date, user.id); if (!(CROP_IDS as readonly string[]).includes(r)) return r; crop = r as CropId; return null; },
+    undo: () => helpUncollect(deps.store, date, user.id), park: s => { if (crop) s.pantry[crop] = (s.pantry[crop] ?? 0) + 1; return null; } };
+});

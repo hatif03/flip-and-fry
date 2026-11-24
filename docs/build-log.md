@@ -4,6 +4,17 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-24 — Help requests on the block (plan v5, P24)
+
+**Decision:** a player can ask the block for one crop a day. Other players see "A neighbor needs tomatoes" in the Garden's block section and can send one from their own pantry, once a day, for 10 XP. The asker collects it into their pantry. This is the kind version of Clash of Clans' donations and sits next to the shared fridge.
+
+**How it stays safe:** requests are shown by an opaque token, never by who asked (the same no-names rule as the fridge). Each step is once a day (`hSetNX`), a request is filled once, a refused send is undone, nothing is taken from anyone who did not choose to give, and every step goes through the world routes, so it is refused with the doors open.
+
+**Refused:** names on requests (the street shows names only for open doors); more than one ask or send a day (it would become a trading channel).
+
+Devvit or third party: none. Redis: `help:<date>`, `help:<date>:filled`, `help:<date>:gave`, `help:<date>:got` (3 days). Routes `POST /api/world/ask`, `/give`, `/helped`.
+Code: `src/server/core/block.ts` (help functions), `world.ts` (`askHelp`, `giveHelp`, `collectHelp`), `Garden.tsx`; test `help-requests.test.ts`.
+
 ## 2026-11-24 — A four-week season track (plan v5, P21)
 
 **Decision:** seasons of four weeks from Monday 30 November 2026, each a track of 30 steps. Every star a verified result adds is a point (the same gain rule as lifetime stars: a replay adds only what it beat), every full daily round is two, and six points make a step. Titles at steps 10, 20 and 30 ("Season regular", "Season favorite", "Season legend") and a season trophy at 30. A Season card in Goals shows the step, the days left and the next title. A daily player who plays both services finishes the track in about three and a half weeks.
