@@ -4,6 +4,18 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-29 — The chef skills work in the Test Kitchen too (plan v5, X5)
+
+**Decision:** the four skill ranks the owner buys with kitchen stars are also tools in the kitchen: Knife makes chopping 8% quicker a rank, Fire is a pair of tongs (a cooked patty burns 2 s later a rank, and the fire waits as long), Rhythm adds 1 to each combo step's tip a rank, Charm makes tips 5% bigger a rank. The briefing lists them.
+
+**Why:** plan v5 X5: the skill points loop both ways, so the kitchen rewards the restaurant and the restaurant rewards the kitchen.
+
+**How it stays safe:** the kitchen is not replayed and never reaches a board, star or streak (decision 12); rank 0 is exactly the kitchen as it was.
+
+**Changed from the plan:** "a timer ring on every order" is not added: the order cards already carry a patience bar.
+
+Devvit or third party: none. Code: `src/game/kitchen-twist.ts` (`Tools`), `src/game/engine.ts`, `TestKitchen.tsx`, `Index.tsx`, `KitchenUI.tsx`; test in `kitchen-joined.test.ts`.
+
 ## 2026-11-29 — Your garden in the Test Kitchen (plan v5, K6)
 
 **Decision:** when the restaurant's pantry holds lettuce and tomatoes, every dish served in a timed Test Kitchen shift scores 10% more, and the briefing says so. The pantry is read, never used up. Practice is unchanged.

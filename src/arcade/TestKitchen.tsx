@@ -9,6 +9,7 @@ import { DailyShiftCard } from './DailyShiftCard';
 import { isTouchDevice, TouchControls } from './TouchControls';
 import { createDailyHeadline } from '@/management/daily-headline';
 import type { Results } from '@/game/types';
+import { NO_TOOLS, type Tools } from '@/game/kitchen-twist';
 
 /** Today's catering gig as the restaurant's world sees it (Reddit only). */
 export type GigOffer = { level: number; target: number; cash: number; done: boolean };
@@ -18,10 +19,10 @@ export type GigOffer = { level: number; target: number; cash: number; done: bool
  * It replaces the rooftop view while it is open, so only one WebGL context is alive. Scores and outfits are kept by the storage
  * driver (the server on Reddit, the browser elsewhere); nothing here can touch the restaurant's money or its score.
  */
-export default function TestKitchen({ onExit, touch = isTouchDevice(), date = new Date().toISOString().slice(0, 10), gig, reward, garden = [] }: { onExit: () => void; touch?: boolean; date?: string; gig?: GigOffer; reward?: (result: Results) => ReactNode; garden?: string[] }) {
+export default function TestKitchen({ onExit, touch = isTouchDevice(), date = new Date().toISOString().slice(0, 10), gig, reward, garden = [], tools = NO_TOOLS }: { onExit: () => void; touch?: boolean; date?: string; gig?: GigOffer; reward?: (result: Results) => ReactNode; garden?: string[]; tools?: Tools }) {
   const state = useSyncExternalStore(engine.subscribe, engine.getSnapshot), today = date;
   useEffect(() => {
-    engine.setPhase('menu'); engine.setDay(today, createDailyHeadline(today).id); engine.garden = garden;
+    engine.setPhase('menu'); engine.setDay(today, createDailyHeadline(today).id); engine.garden = garden; engine.tools = tools;
     const audio = new KitchenAudio();
     return () => { audio.dispose(); engine.setPhase('menu'); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

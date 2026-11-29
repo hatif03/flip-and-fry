@@ -1,6 +1,6 @@
 import { CHEF_DASH_SPEED, CHEF_WALK_SPEED, DASH_COOLDOWN_SECONDS, DASH_DURATION_SECONDS, GRILL_COOK_SECONDS, LABELS, makeStations, MAX_ACTIVE_ORDERS, recipeFor, RECIPES, SHIFTS, starsFor } from './config';
 import { loadDay, loadOutfits, loadProgress, saveDay, saveOutfits, saveProgress } from './storage';
-import { NO_TWIST, TWISTS, gardenBonus, type Twist } from './kitchen-twist';
+import { NO_TOOLS, NO_TWIST, TWISTS, burnAt, chopSeconds, gardenBonus, type Tools, type Twist } from './kitchen-twist';
 import { recordDay } from '../arcade/gig';
 import type { HeadlineId } from '../management/daily-headline';
 import { DEFAULT_OUTFIT, isOutfitColor, type ChefOutfit, type ChefOutfits, type OutfitPart } from './chef-outfit';
@@ -34,6 +34,8 @@ export class KitchenEngine {
   twist: Twist = NO_TWIST;
   /** Garden produce the restaurant has in its pantry (K6), by kitchen ingredient name. Set by the kitchen screen on Reddit. */
   garden: string[] = [];
+  /** The owner's chef skill ranks as kitchen tools (X5). Set by the kitchen screen on Reddit. */
+  tools: Tools = NO_TOOLS;
   constructor() {
     this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay() };
     this.snapshot = { ...this.state };
@@ -194,7 +196,7 @@ export class KitchenEngine {
       const order = s.orders[index];
       s.combo = Math.min(5, s.combo + 1);
       const points = Math.round(RECIPES[recipe].points * (recipe === 'burger' ? this.twist.burger : 1) * (s.practice ? 1 : gardenBonus(this.garden)));
-      const tip = Math.round((Math.round(20 * order.remaining / order.duration) + (s.combo - 1) * 5) * this.twist.tip);
+      const tip = Math.round((Math.round(20 * order.remaining / order.duration) + (s.combo - 1) * (5 + this.tools.rhythm)) * this.twist.tip * (1 + .05 * this.tools.charm));
       s.orderPoints += points; s.tips += tip; s.score = s.orderPoints + s.tips - s.penalties; s.served++;
       if (s.phase === 'playing' && !s.paused && (chef.id === 0 || s.mode === 'coop')) {
         if (this.serviceRewards.length >= MAX_SERVICE_REWARDS) this.serviceRewards.shift();
@@ -241,7 +243,7 @@ export class KitchenEngine {
     if (!chopping && !washing) return;
     chef.working = true;
     const previousCuts = completedCuts(station.progress);
-    station.progress = Math.min(1, station.progress + dt / (chopping ? CHOP_SECONDS : 2.5));
+    station.progress = Math.min(1, station.progress + dt / (chopping ? chopSeconds(CHOP_SECONDS, this.tools) : 2.5));
     // Contact boundaries belong to the board, not a global audio clock. Co-op
     // retains its additive work rate without duplicating a shared-board impact.
     if (chopping && isVegetable(station.item)) {
@@ -305,13 +307,13 @@ export class KitchenEngine {
       if (station.kind !== 'grill' || !station.item || station.item.kind !== 'patty' || station.fire > 0) continue;
       station.heat += dt;
       if (station.heat >= GRILL_COOK_SECONDS && station.item.state === 'raw') { station.item.state = 'cooked'; this.say('Patty ready! Take it off the grill.'); }
-      if (station.heat >= 15 && station.item.state === 'cooked') {
+      if (station.heat >= burnAt(this.tools) && station.item.state === 'cooked') {
         station.item.state = 'burnt'; this.say('Patty burnt — discard it before a fire starts!');
         const cook = this.grillCooks.get(station.item);
         if (cook !== undefined) this.react(cook, 'disappointed');
         this.grillCooks.delete(station.item);
       }
-      if (station.heat >= 21) { station.fire = 1; this.sound('fire'); this.say('Watch the grill! Grab the extinguisher.'); }
+      if (station.heat >= burnAt(this.tools) + 6) { station.fire = 1; this.sound('fire'); this.say('Watch the grill! Grab the extinguisher.'); }
     }
     s.returns = s.returns.map(t => t - dt).filter(t => { if (t <= 0) { s.dirty++; return false; } return true; });
     if (!s.practice) {

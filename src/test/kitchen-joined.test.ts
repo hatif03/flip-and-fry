@@ -7,7 +7,7 @@ import { DISHES, MOVE_AT, createRestaurant, moveQuality, prepQuality, idealPrep,
 import { SKILLS, cleanSkills, skill, spent, type Skills } from '@/management/skills';
 import { KitchenEngine } from '@/game/engine';
 import { RECIPES } from '@/game/config';
-import { TWISTS } from '@/game/kitchen-twist';
+import { NO_TOOLS, TWISTS, burnAt, chopSeconds, toolLine } from '@/game/kitchen-twist';
 import { mergeArcade, emptyArcade, type ArcadeSave } from '@/game/arcade-save';
 import { gigFor, recordDay } from '@/arcade/gig';
 import { saveArcade } from '@/server/core/arcade';
@@ -158,5 +158,17 @@ describe('your produce in the kitchen (K6)', () => {
     game.garden = ['tomato']; game.start(); serve('salad'); expect(game.state.orderPoints).toBe(50);
     game.garden = ['lettuce', 'tomato']; game.start(); serve('salad'); expect(game.state.orderPoints).toBe(55);
     game.start(true); serve('salad'); expect(game.state.orderPoints).toBe(50);
+  });
+});
+
+describe('tools from the skills in the kitchen (X5)', () => {
+  it('a sharper knife chops sooner, tongs let a patty wait longer, charm and rhythm raise tips; rank 0 is unchanged', () => {
+    expect(chopSeconds(1.8, NO_TOOLS)).toBe(1.8); expect(chopSeconds(1.8, { ...NO_TOOLS, knife: 3 })).toBeCloseTo(1.8 * .76);
+    expect(burnAt(NO_TOOLS)).toBe(15); expect(burnAt({ ...NO_TOOLS, fire: 2 })).toBe(19);
+    expect(toolLine(NO_TOOLS)).toBeNull(); expect(toolLine({ ...NO_TOOLS, knife: 2 })).toMatch(/sharper knife \(2\)/);
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+    const game = new KitchenEngine(), serve = (): void => { const chef = game.state.chefs[0]; chef.held = { kind: 'plate', parts: [...RECIPES.salad.parts] }; game.interact(chef, game.state.stations.find(s => s.kind === 'serve')!); };
+    game.start(); serve(); expect(game.state.tips).toBe(20);
+    game.tools = { ...NO_TOOLS, charm: 2 }; game.start(); serve(); expect(game.state.tips).toBe(22);
   });
 });

@@ -9,6 +9,19 @@ export type Twist = { walk: number; arrival: number; patience: number; tip: numb
  * Your produce in the kitchen (plan v5, K6): a recipe whose garden parts (lettuce, tomato) are all in the restaurant's pantry scores 10%
  * more. The pantry is read, never used up. The kitchen is not replayed, so this is a small bonus on its own score only.
  */
+/**
+ * Tools from the chef skills (plan v5, X5): the ranks bought with kitchen stars help in the kitchen too. Knife: chopping is 8% quicker a
+ * rank. Fire (tongs): a cooked patty burns 2 s later a rank. Rhythm: each combo step adds 1 more to a tip a rank. Charm: tips 5% bigger a
+ * rank. Rank 0 is the kitchen as it was.
+ */
+export type Tools = { knife: number; fire: number; rhythm: number; charm: number };
+export const NO_TOOLS: Tools = { knife: 0, fire: 0, rhythm: 0, charm: 0 };
+export const chopSeconds = (base: number, t: Tools): number => base * (1 - .08 * t.knife);
+export const burnAt = (t: Tools): number => 15 + 2 * t.fire;
+export const toolLine = (t: Tools): string | null => {
+  const parts = [t.knife && `a sharper knife (${t.knife})`, t.fire && `tongs (${t.fire})`, t.rhythm && `rhythm (${t.rhythm})`, t.charm && `charm (${t.charm})`].filter(Boolean);
+  return parts.length ? `Your skills in the kitchen: ${parts.join(', ')}.` : null;
+};
 export const GARDEN_PARTS = ['lettuce', 'tomato'] as const, GARDEN_BONUS = 1.1;
 export const gardenBonus = (garden: readonly string[]): number => GARDEN_PARTS.every(p => garden.includes(p)) ? GARDEN_BONUS : 1;
 export const NO_TWIST: Twist = { walk: 1, arrival: 1, patience: 1, tip: 1, burger: 1, miss: 20, dirty: 0, line: '' };
