@@ -8,7 +8,7 @@ import type { LockResponse, OpenResponse, SaveResponse, StoredRun, TodayResponse
 import { pendingBonus, spendBonus } from './arcade';
 import { pickVisitors } from './presence';
 import { casUpdate, withinRate, type Store } from './store';
-import { dueJobs, loadWorld, saveWorld, withSeason } from './worldstore';
+import { dueJobs, loadWorld, saveWorld, withAward, withSeason } from './worldstore';
 import { updateShowcase } from './showcase';
 import { addFestival } from './festival';
 import { addPartyStars } from './block';
@@ -255,7 +255,9 @@ export async function lockService(deps: Deps, user: Player, date: string, action
     const gain = stars.stars - (existing ? existing.stars.stars : 0);
     if (gain > 0) { await deps.store.incrBy(keys.stars(user.id), gain); await deps.store.expire(keys.stars(user.id), TTL.stars); }
     // The season track moves by the same verified gain.
-    if (gain > 0) { const world = await loadWorld(deps.store, user.id); await saveWorld(deps.store, user.id, withSeason(world, date, gain), deps.now()); }
+    // And a good award type earned for the first time goes on the trophy shelf (P19).
+    const world = await loadWorld(deps.store, user.id), next = withAward(gain > 0 ? withSeason(world, date, gain) : world, night.award.id);
+    if (next !== world) await saveWorld(deps.store, user.id, next, deps.now());
     await updateShowcase(deps.store, user.id, replay.state, date);
   }
   await touchProfile(deps, user);

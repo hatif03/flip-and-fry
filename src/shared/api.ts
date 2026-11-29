@@ -93,6 +93,8 @@ export type WorldView = {
   tier?: TierView;
   /** Food festival weeks finished. */
   festivals?: number;
+  /** Good award types earned on verified nights (the trophy shelf, P19). */
+  awards?: string[];
   /** The four-week season track (season.ts). */
   season?: { id: number; points: number; step: number; steps: number; daysLeft: number; title: string | null; next: { at: number; title: string } | null; trophies: number[] };
   /** The recipe book: perfect plates by dish, with the Test Kitchen's first-star shortcut (mastery.ts). */

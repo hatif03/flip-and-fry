@@ -13,6 +13,9 @@ import { ChefView } from './Chef';
 import { ActionEffects } from './ActionEffects';
 import { Diners } from './Diners';
 import { ServiceRewards } from './ServiceRewards';
+import { Box } from './Primitives';
+import { Food } from './Food';
+import type { Ingredient } from '@/game/types';
 
 export let activeInput:KitchenInput|null=null;
 /** The live input bridge, or null until the canvas has mounted. A function, so a caller never holds a stale binding. */
@@ -45,11 +48,22 @@ function Confetti({active}:{active:boolean}) {
  useFrame(({clock})=>{if(!active||!ref.current)return;for(let i=0;i<40;i++){dummy.position.set(Math.sin(i*43)*7,6-((clock.elapsedTime*.6+i*.17)%6),Math.cos(i*23)*4);dummy.rotation.set(clock.elapsedTime+i,i,clock.elapsedTime*.5);dummy.scale.set(.08,.03,.13);dummy.updateMatrix();ref.current.setMatrixAt(i,dummy.matrix);}ref.current.instanceMatrix.needsUpdate=true;});
  return <instancedMesh ref={ref} args={[undefined,undefined,40]} visible={active&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches}><boxGeometry/><meshStandardMaterial/></instancedMesh>;
 }
+/** K6: the restaurant's garden produce in the Test Kitchen: a crate in the front corner, beside the lettuce and tomato. Decor only. */
+function GardenCrate({ parts }: { parts: readonly string[] }) {
+ const food = parts.filter((p): p is Ingredient => p === 'lettuce' || p === 'tomato');
+ if (!food.length) return null;
+ return <group name="garden-crate" position={[-6.4, 0, 3.2]}>
+  <Box position={[0, .35, 0]} size={[1.1, .7, .9]} color="#a8744a" /><Box position={[0, .72, 0]} size={[1.16, .06, .96]} color="#73513d" />
+  {[-.28, .28].map(z => <Box key={z} position={[0, .35, z * 1.62]} size={[1.14, .1, .02]} color="#73513d" />)}
+  {food.flatMap((kind, k) => [-.22, .22].map((dz, i) => <group key={`${kind}${i}`} position={[food.length > 1 ? (k ? .24 : -.24) : (i ? .2 : -.2), .86, food.length > 1 ? dz : 0]} scale={.8}><Food item={{ kind, state: 'raw' }} /></group>))}
+  <Box position={[.5, 1.1, .4]} size={[.03, .8, .03]} color="#224F4A" /><Box position={[.5, 1.42, .4]} size={[.36, .2, .03]} color="#5aac98" />
+ </group>;
+}
 export default function KitchenScene({state}:{state:GameState}) {
  const [lost,setLost]=useState<boolean>(false);const playing=state.phase==='playing';
  return <GraphicsBoundary><Canvas orthographic shadows dpr={[1,1.5]} camera={{position:[0,18,18],zoom:45,near:.1,far:160}} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}} onCreated={({gl})=>{gl.localClippingEnabled=true;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.1;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();setLost(true);engine.pause(true);});}}>
  <Sky/><fog attach="fog" args={['#e4b395',35,85]}/><ambientLight intensity={.65} color="#ffecdb"/><hemisphereLight args={['#ffe6c5','#576a49',1.1]}/><directionalLight position={[-8,15,-9]} intensity={2.5} color="#ffd499" castShadow shadow-mapSize={[2048,2048]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-radius={3} shadow-normalBias={.035} shadow-bias={-.00015}/><directionalLight position={[4,8,12]} intensity={.6} color="#b9d8e0"/>
- <CameraAndSimulation phase={state.phase}/><Rooftop/>{state.stations.map(st=><StationView key={`${state.level}-${st.id}`} station={st} playing={playing}/>)}<ChefView id={0} playing={playing}/>{(!playing||state.mode==='coop')&&<ChefView id={1} playing={playing}/>}
+ <CameraAndSimulation phase={state.phase}/><Rooftop/>{state.stations.map(st=><StationView key={`${state.level}-${st.id}`} station={st} playing={playing}/>)}<GardenCrate parts={engine.garden}/><ChefView id={0} playing={playing}/>{(!playing||state.mode==='coop')&&<ChefView id={1} playing={playing}/>}
  <ActionEffects/><ServiceRewards/><Diners phase={state.phase}/>
  <Confetti active={state.phase==='results'&&(state.results?.stars??0)>0}/>
  </Canvas><LoadingModels/>{lost&&<div className="absolute inset-0 z-40 flex items-center justify-center bg-ink/80"><div className="paper max-w-sm p-6 text-center"><h2 className="text-2xl">Graphics paused</h2><p className="my-4">The browser reset its graphics connection. Reload to reopen the rooftop.</p><button className="game-button mx-auto" onClick={()=>window.location.reload()}>Reload kitchen</button></div></div>}</GraphicsBoundary>;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SET_BONUS, completeSets } from './decor-sets';
 import { headlineEffects, headlineId } from './daily-headline';
 import { skillsSchema, type Skills } from './skills';
 import { traitSchema, type Traits } from './staff';
@@ -9,7 +10,7 @@ type Validated<T> = T extends (infer U)[] ? Validated<U>[] : T extends object ? 
 /** The two services of a day (see SHIFT_SECONDS). */
 export const SHIFTS = ['lunch', 'dinner'] as const;
 export type Shift = typeof SHIFTS[number];
-export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench']);
+export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy']);
 export type FurnitureKind = z.infer<typeof furnitureKind>;
 /** Every dish the kitchen can cook. The schemas, the menu, the guest orders and the challenges all derive from this one list. */
 export const DISH_IDS = ['salad', 'burger', 'bruschetta', 'soup', 'flatbread', 'skewers', 'steak', 'fries', 'ramen', 'dumplings', 'stirfry', 'friedrice'] as const;
@@ -133,7 +134,7 @@ export const isCozy = (furniture: readonly Furniture[], table: Furniture): boole
 /** The station move: one tap while a dish cooks, best near the middle of its cooking time. */
 export const MOVE_AT = .5, MOVE_PERFECT = .15, MOVE_GOOD = .3;
 export const moveQuality = (ratio: number, perfect = MOVE_PERFECT): 1 | 2 | 3 => { const off = Math.abs(ratio - MOVE_AT); return off <= perfect ? 3 : off <= MOVE_GOOD ? 2 : 1; };
-export const STATION_MOVE: Record<FurnitureKind, string> = { prep: 'Chop', grill: 'Flip', pot: 'Stir', wok: 'Toss', oven: 'Turn', table: '', plant: '', divider: '', lamp: '', bench: '' };
+export const STATION_MOVE: Partial<Record<FurnitureKind, string>> = { prep: 'Chop', grill: 'Flip', pot: 'Stir', wok: 'Toss', oven: 'Turn' };
 
 /**
  * One decision at a time while the doors are open, from the date: a guest with a complaint, a guest with an allergy, a supplier at the
@@ -206,6 +207,19 @@ export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   plant: { name: 'Olive planter', description: '+6 atmosphere. Happier guests leave better tips.', price: 65, size: 1, category: 'Atmosphere', comfort: 6 },
   divider: { name: 'Garden screen', description: '+4 atmosphere. Shape a cozy dining nook.', price: 80, size: 1, category: 'Atmosphere', comfort: 4 },
   lamp: { name: 'Warm lantern', description: '+8 atmosphere. A little golden-hour magic.', price: 110, size: 1, category: 'Atmosphere', comfort: 8 },
+  // Decor sets (decor-sets.ts): a complete set adds 10 more.
+  trellis: { name: 'Rose trellis', description: '+8 atmosphere. Completes the Garden set.', price: 150, size: 1, category: 'Atmosphere', comfort: 8 },
+  paperLanterns: { name: 'Paper lanterns', description: '+8 atmosphere. Part of the Lantern set.', price: 190, size: 1, category: 'Atmosphere', comfort: 8 },
+  candles: { name: 'Candle stand', description: '+6 atmosphere. Part of the Lantern set.', price: 170, size: 1, category: 'Atmosphere', comfort: 6 },
+  lanternArch: { name: 'Lantern arch', description: '+10 atmosphere. Part of the Lantern set.', price: 240, size: 1, category: 'Atmosphere', comfort: 10 },
+  jukebox: { name: 'Jukebox', description: '+10 atmosphere. Part of the Retro set.', price: 320, size: 1, category: 'Atmosphere', comfort: 10 },
+  neonSign: { name: 'Neon cup sign', description: '+8 atmosphere. Part of the Retro set.', price: 280, size: 1, category: 'Atmosphere', comfort: 8 },
+  retroClock: { name: 'Station clock', description: '+6 atmosphere. Part of the Retro set.', price: 220, size: 1, category: 'Atmosphere', comfort: 6 },
+  phoneBooth: { name: 'Phone booth', description: '+8 atmosphere. Part of the Retro set.', price: 300, size: 1, category: 'Atmosphere', comfort: 8 },
+  parasol: { name: 'Beach parasol', description: '+8 atmosphere. Part of the Seaside set.', price: 300, size: 1, category: 'Atmosphere', comfort: 8 },
+  surfboard: { name: 'Surfboard', description: '+6 atmosphere. Part of the Seaside set.', price: 260, size: 1, category: 'Atmosphere', comfort: 6 },
+  shellPlanter: { name: 'Shell planter', description: '+8 atmosphere. Part of the Seaside set.', price: 240, size: 1, category: 'Atmosphere', comfort: 8 },
+  lifebuoy: { name: 'Lifebuoy stand', description: '+6 atmosphere. Part of the Seaside set.', price: 200, size: 1, category: 'Atmosphere', comfort: 6 },
 };
 export const researched = (state: Pick<RestaurantState, 'research'>, id: ResearchId): boolean => state.research.points >= RESEARCH.find(r => r.id === id)!.at;
 /** What a piece costs to put in the room: a piece from storage (after a foreclosure) is 60% of its price, anything else the full price. */
@@ -248,8 +262,8 @@ export const width = (state: Pick<RestaurantState, 'expanded'>): number => state
 export const entrance: Point = { x: 4, z: 9 };
 export const freshTotals = (): Totals => ({ revenue: 0, ingredients: 0, served: 0, missed: 0, tips: 0 });
 export const staffWage = (staff: Staff): number => (staff.role === 'chef' ? 34 : 26) + (staff.level - 1) * 12;
-/** Atmosphere: the furniture's, plus two for each regular's portrait on the wall (none in a restaurant without an album, so unchanged). */
-export const comfort = (state: RestaurantState): number => Math.min(100, state.furniture.reduce((total, item) => total + CATALOG[item.kind].comfort, 20) + (state.album ? state.album.length * 2 : 0));
+/** Atmosphere: the furniture's, plus two for each regular's portrait on the wall (none in a restaurant without an album, so unchanged), plus ten for each complete decor set (none before the set pieces existed, so unchanged). */
+export const comfort = (state: RestaurantState): number => Math.min(100, state.furniture.reduce((total, item) => total + CATALOG[item.kind].comfort, 20) + (state.album ? state.album.length * 2 : 0) + completeSets(state.furniture) * SET_BONUS);
 /** Shared service deadline, including the restaurant's existing atmosphere bonus. */
 export const guestPatienceSeconds = (state: RestaurantState): number => (48 + comfort(state) * .18) * headlineEffects(state.headline).patience;
 /** Ingredient cost for one dish tonight; the supplier headline raises the grill dishes. */

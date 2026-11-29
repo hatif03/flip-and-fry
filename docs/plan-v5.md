@@ -536,8 +536,8 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | P15 | **Staff growth**: levels to 10, experience from worked nights, traits | L | P6 | R1, R5 | Done | Engine tests per trait; experience comes only from the receipt |
 | P16 | **Recipe book**: per-dish perfect plates in the receipt, mastery 0 to 3, signature dishes | M | P6 | R6 | Done | Receipt field replays identically; mastery tests; the K4 shortcut is capped |
 | P17 | **Regulars' album** with portraits on the wall | M | none | R6 | Done | A finished story adds the decor piece once |
-| P18 | **Decor sets** and the set bonus | M | P6 | R5 | Planned | Engine test for the bonus; shop shows set progress |
-| P19 | **Trophy shelf** in the room and on visits | S | none | R3 | Planned | Screenshot; trophies read only verified results |
+| P18 | **Decor sets** and the set bonus | M | P6 | R5 | Review | Engine test for the bonus; shop shows set progress |
+| P19 | **Trophy shelf** in the room and on visits | S | none | R3 | Review | Screenshot; trophies read only verified results |
 | P20 | **Food festival** each week | M | P3 | R6 | Done | Server test: counts only verified serves of the featured dish |
 | P21 | **Season track** (four weeks, cosmetic only) | M | P4 | R6 | Done | Server tests: moved only by verified stars and rounds; rewards granted once; reset by the scheduler and lazily on first request |
 | P22 | **Block level** and street decorations | M | none | R7 | Done | Server test for block XP from party tiers; decorations in the city view |
@@ -687,3 +687,4 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-29 | K5 | Done: "Lend a hand" on a cooking workshop batch: 30 minutes off per star in today's solo kitchen record (max 3), once a day for each good, against the stored kitchen save. Changed: no separate 60-second mini-shift; the day's ordinary record counts. |
 | 2026-11-29 | X3 | Done: date-seeded kitchen orders (two kitchens on one date get the same orders) and Endless (no clock, faster orders, three misses end it, a best only; no stars, points or rewards). |
 | 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |
+| 2026-11-30 | P17, P18, P19, P20, P22, K6 | Built, waiting for the author's screenshot approval: portraits on the left wall, the trophy shelf (the lock now records good award types in `world.awards`), festival pennants, street decorations by block level, the garden crate in the Test Kitchen, and four decor sets with a +10 atmosphere set bonus and set progress in the shop. |

@@ -1,4 +1,5 @@
 import { accessPoints, findPath, layoutError, placementError, seatPoint } from './layout';
+import { pieceTier } from './decor-sets';
 import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, HOST_DELAY, ORDER_DELAY, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
@@ -12,7 +13,7 @@ import type { NeighborhoodView, VisitResult } from './social';
 import type { BoardView, LockResponse, ShowcaseView, TodayResponse, TourId, WorldView } from '../shared/api';
 import { nightRating } from './rating';
 import { skill, type Skills } from './skills';
-import { PRIVATE_PATIENCE, PRIVATE_TABLES, PRIVATE_TIP, hasRoom, queueMax, tierInfo } from './tiers';
+import { PRIVATE_PATIENCE, PRIVATE_TABLES, PRIVATE_TIP, TIERS, hasRoom, queueMax, tierInfo, tierOf } from './tiers';
 import { SIGNATURE_TIP } from './mastery';
 import { STORY_VISITS } from './album';
 import { TRAITS, cleanRate, cookFactor, staffLevelCap, traitCount, traitsOwed, walkSpeed, type TraitId } from './staff';
@@ -247,6 +248,7 @@ export class RestaurantEngine {
     if (existing && existing.kind !== item.kind) return 'Move the selected furniture without changing its type.';
     const gate = RESEARCH_GATE[item.kind];
     if (!existing && gate && !researched(this.state, gate)) { const study = RESEARCH.find(r => r.id === gate)!; return `Research the ${study.title.toLowerCase()} first: ${study.at} points, you have ${this.state.research.points}.`; }
+    if (!existing && pieceTier(item.kind) > tierOf(this.state)) return `The ${CATALOG[item.kind].name.toLowerCase()} opens at tier ${pieceTier(item.kind)}, ${TIERS[pieceTier(item.kind) - 1].name}.`;
     const stored = !existing && this.state.storage.includes(item.kind), price = buyPrice(this.state, item.kind);
     if (!existing && this.state.cash < price) return 'Not enough cash. Serve a day or sell something you no longer need.';
     const error = placementError(this.state, item); if (error) return error;

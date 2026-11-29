@@ -31,7 +31,7 @@ export const HELP: HelpSection[] = [
     'A star a day grows your 🔥 streak. Every 7 days you earn a freeze that covers one missed day.',
   ] },
   { id: 'between', title: 'Between nights', Icon: Hammer, lines: [
-    'Build: tables, decor and kitchen equipment. New equipment opens new dishes.',
+    'Build: tables, decor and kitchen equipment. New equipment opens new dishes. Decor comes in sets of four (Garden, then Lantern, Retro and Seaside as your restaurant grows): a complete set adds 10 atmosphere.',
     'Menu: switch dishes on and set prices. Far above the fair price, guests walk away. Its recipe book counts your perfect plates: a dish you master becomes a signature that tips more.',
     'Team: hire and train chefs and servers. Past level 3 they also grow from the nights they work, and pick a trait at levels 4, 7 and 10.',
     'Garden: grow ingredients on real timers. Dishes made from them cost nothing and tip more.',
@@ -41,6 +41,7 @@ export const HELP: HelpSection[] = [
     'Its daily shift is a neighbor’s catering gig: reach its target once a day for cash, XP and produce. The kitchen also has today’s headline.',
     'Each week has a festival dish: serve 15 of it for XP and a badge. Every party tier the block reaches raises the block level, which makes the party gifts bigger.',
     'Seasons last four weeks: every star from your nights and every full daily round moves you along a 30-step track toward titles and a trophy.',
+    'Your trophy shelf on the back wall shows finished seasons, good night awards, signature dishes and festival weeks. Finished regulars hang their portraits on the left wall.',
     'Tap your cash for the books: the week’s takings and every night’s receipt.',
     'Wages and rent are paid at closing. Night after night at a loss, the bank takes a few pieces into storage. It never takes the restaurant.',
   ] },

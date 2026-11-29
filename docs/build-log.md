@@ -4,6 +4,20 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Portraits, trophies, festival pennants, street decorations, the garden crate and decor sets (plan v5, P17, P19, P20, P22, K6, P18)
+
+**Decision:** (1) A finished regular's pixel portrait hangs on the left wall (the +2 atmosphere was already in the album). (2) A trophy shelf on the back wall: a cup per finished season, a cup from tier 3, a medal per good night award (Best food, Warmest room, Sharp prices), a star per signature dish, a plate per festival week, eight at most (`trophies.ts`). (3) Pennants on the string lights once a festival week is finished, a colour per festival up to four. (4) The street dresses up with the block level: lamp banners from level 2, flower pots from 3, bunting between lamps from 4. (5) A crate of your lettuce and tomatoes in the Test Kitchen's front corner when the pantry has them. (6) Decor sets: Garden (open from the start: planter, screen, bench and a new rose trellis), Lantern (tier 3), Retro (tier 5) and Seaside (tier 6), four pieces each, twelve new pieces in all; a complete set adds 10 atmosphere (`decor-sets.ts`). The shop shows set progress and lists a set's pieces only when it is open or one tier away.
+
+**Why:** plan v5 5.5 and 5.8: things to collect and things to show off, visible in the room.
+
+**How it stays safe:** trophies read only verified data: the lock records each good award type the first time a verified night earns it (`world.awards`, written only by the lock); seasons, festivals and the block level were already server-written. Decor sets change the night only through atmosphere, and no saved park can hold a complete set before the new pieces exist, so old nights, goldens and bots replay unchanged. A set piece is refused below its tier by the engine, so the server's replay refuses it too.
+
+**Refused:** sets opened by seasons (the plan mentions it): a season lives on the server, not in the replayed park, so the engine could not check it; tiers do the same job. Awards like an untidy close or a confusing layout as trophies (they are warnings, not prizes).
+
+**Review:** waiting for the author's screenshot approval (review page items R5 to R9).
+
+Devvit or third party: none. Redis: the existing `world:<uid>` value gains an optional `awards` list. Code: `src/management/RoomDressing.tsx`, `trophies.ts`, `decor-sets.ts`, `FurnitureView.tsx` (set pieces), `InteriorsPanel.tsx`, `src/scene/KitchenScene.tsx` (garden crate), `src/server/core/game.ts` and `worldstore.ts` (`withAward`); tests `room-dressing.test.ts`, `decor-sets.test.ts`.
+
 ## 2026-11-30 — Host stand, the pass and the growing building (plan v5, F1, F2, P26)
 
 **Decision:** three scene-only pieces, drawn by `src/management/RoomDressing.tsx`. (1) A host stand and a door mat at the entrance, beside the walkway where the queue forms. (2) Every cooking station has a steel shelf and a bell on its cook's side; a finished dish (guest stage `ready`) waits there until a server picks it up. Before, a ready dish was invisible until it was carried. (3) The restaurant's own building rises behind the terrace, one storey per tier (Café to Legend), stepping back above the second storey; an awning, lanterns, a rooftop sign, lit windows, a water tower and a lit crown arrive with the tiers. It hides while the camera looks from behind.

@@ -1,52 +1,123 @@
 // Authoring-time only: before/after screenshots for the author to approve scene changes. Not part of the game or the upload.
-// Usage: node tools/review-shot.mjs <tag> [outdir] [--tier=N] [--level=N]
+
+// Usage: node tools/review-shot.mjs <tag> [outdir] [--tier=N] [--level=N] [--dressed=<block level>] [--only=rooftop,front,service,pass,city,phone]
+
 //   -> {outdir}/{tag}-{rooftop|front|service|pass|city|phone}.png
+
 import { chromium } from 'playwright';
+
 import { spawn } from 'node:child_process';
+
 import { mkdir, writeFile } from 'node:fs/promises';
 
+
+
 const args = process.argv.slice(2), flag = name => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
+
 const [tag = 'review', out = 'tools/pixel/out/review'] = args.filter(a => !a.startsWith('--'));
-const PORT = 5197, tier = Number(flag('tier') ?? 0), level = Number(flag('level') ?? 0), only = flag('only')?.split(',');
+
+const PORT = 5197, tier = Number(flag('tier') ?? 0), level = Number(flag('level') ?? 0), dressed = Number(flag('dressed') ?? 0), sets = args.includes('--sets'), only = flag('only')?.split(',');
+
 await mkdir(out, { recursive: true });
+
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
-const setup = async ({ tier, level }) => {
-  const { restaurant } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/management/engine.ts')));
+
+const setup = async ({ tier, level, dressed, sets }) => {
+  const find = path => performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith(path));
+  const { restaurant } = await import(find('/src/management/engine.ts'));
   restaurant.reset(); restaurant.welcome(); restaurant.state.cash = 4000;
   if (tier) { restaurant.state.tier = tier; restaurant.state.expanded = tier >= 2; }
-  if (level) window.__reviewLevel = level;
+  if (dressed) {
+    // A well-played restaurant, as the server would report it: finished stories, awards, a festival, a season, a lively block.
+    const { REGULAR_NAMES, SPECIES } = await import(find('/src/management/types.ts'));
+    restaurant.state.album = REGULAR_NAMES.slice(0, 6).map((name, i) => ({ name, species: SPECIES[i % SPECIES.length] }));
+    restaurant.state.signatures = ['salad'];
+    const t = Date.now(), view = { type: 'world', now: t, xp: 900, level: level || 8, nextXp: 1150, slots: 2, cash: 4000, pantry: { tomato: 2, lettuce: 3 }, workshop: [], builders: { count: 2, rushUsed: false, jobs: [] }, stations: [], plots: [], orders: [], layouts: [null, null, null],
+      awards: ['food', 'warm', 'prices'], festivals: 3, season: { id: 1, points: 180, step: 30, steps: 30, daysLeft: 3, title: 'Legend of the block', next: null, trophies: [1] },
+      block: { party: { week: '2026-11-30', stars: 17, mine: 3, tiers: [] }, fridge: { items: {}, left: false, took: false }, level: { level: dressed, xp: 12, next: 15 } } };
+    restaurant.remote = { open: async () => restaurant.open(), today: null, result: null, dismissResult() {}, world: { peek: () => ({ view, offset: 0 }), load: async () => view, act: async () => view } };
+  }
+  if (sets) {
+    // Every decor set complete, on free tiles of a 14-wide room (the entrance tile stays clear).
+    const at = [['divider', 0, 8], ['bench', 1, 8], ['trellis', 2, 8], ['paperLanterns', 5, 8], ['candles', 6, 8], ['lanternArch', 7, 8], ['jukebox', 9, 8], ['neonSign', 10, 8], ['retroClock', 11, 8], ['phoneBooth', 12, 8], ['parasol', 11, 4], ['surfboard', 12, 4], ['shellPlanter', 13, 4], ['lifebuoy', 13, 6]];
+    restaurant.state.furniture.push(...at.map(([kind, x, z], i) => ({ id: 200 + i, kind, x, z, rotation: 0 })));
+  }
   restaurant.notify();
 };
 let browser;
+
 try {
+
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}`)).ok) break; } catch { /* starting */ } await new Promise(r => setTimeout(r, 250)); }
+
   browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+
   const want = name => !only || only.includes(name);
+
   for (const [size, viewport, dpr] of [['desktop', { width: 1440, height: 810 }, 2], ['phone', { width: 360, height: 760 }, 2]]) {
+
     if (size === 'phone' && !want('phone')) continue;
+
     const page = await browser.newPage({ viewport, deviceScaleFactor: dpr, hasTouch: size === 'phone' });
+
     page.setDefaultTimeout(30000); page.on('pageerror', e => console.log('pageerror', e.message.slice(0, 300))); page.on('console', m => { if (m.type() === 'error') console.log('console', m.text().slice(0, 300)); });
+
     await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'domcontentloaded' });
+
     await page.getByRole('button', { name: /Open restaurant/ }).waitFor();
-    await page.evaluate(setup, { tier, level });
-    await page.getByText('Setting the tables…').waitFor({ state: 'detached', timeout: 60000 }).catch(() => undefined);
+
+    await page.evaluate(setup, { tier, level, dressed, sets });
+
+    await page.getByText('Setting the tablesâ€¦').waitFor({ state: 'detached', timeout: 60000 }).catch(() => undefined);
+
     await page.waitForTimeout(3500);
-    const shot = async (name, clip) => writeFile(`${out}/${tag}-${name}.png`, await page.screenshot({ type: 'png', clip }));
+
+    const shot = async (name, clip) => writeFile(`${out}/${tag}-${name}.png`, await page.screenshot({ type: 'png', clip, timeout: 120000 }));
+
     if (size === 'phone') { await shot('phone'); await page.close(); continue; }
+
     if (want('rooftop')) await shot('rooftop');
+
     const FRONT = { x: 470, y: 380, width: 480, height: 270 }, KITCHEN = { x: 560, y: 200, width: 480, height: 270 };
+
     if (want('front')) await shot('front', FRONT);
+
     if (want('service') || want('pass')) {
+
       console.log('open:', await page.evaluate(async () => { const { restaurant } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/management/engine.ts'))); window.__r = restaurant; const e = restaurant.open(); restaurant.setSpeed(3); return e ?? restaurant.state.phase; }));
+
       console.log('ready at', await page.evaluate(() => { const r = window.__r, s = r.state; for (let i = 0; i < 3000 && s.phase === 'service'; i++) { r.update(.1); if (s.guests.some(g => g.stage === 'ready') && s.guests.filter(g => g.stage === 'queued').length >= 2) break; } r.pause(true); return [s.clock, s.guests.map(g => g.stage).join()]; }));
+
       await page.waitForTimeout(800);
+
       if (want('service')) await shot('service');
+
       if (want('pass')) { await shot('pass', KITCHEN); await shot('queue', FRONT); }
+
       await page.evaluate(async () => { const { restaurant } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/management/engine.ts'))); restaurant.reset(); restaurant.welcome(); restaurant.notify(); });
-      await page.evaluate(setup, { tier, level }); await page.getByRole('button', { name: 'Reset view' }).click(); await page.waitForTimeout(1500);
+
+      await page.evaluate(setup, { tier, level, dressed, sets }); await page.getByRole('button', { name: 'Reset view' }).click(); await page.waitForTimeout(1500);
+
+    }
+
+    if (want('shop')) {
+      await page.getByRole('button', { name: 'Build', exact: true }).click(); await page.waitForTimeout(900);
+      await page.getByRole('button', { name: 'Decor', exact: true }).click(); await page.waitForTimeout(900); await shot('shop');
+      await page.getByRole('button', { name: 'Close panel' }).click(); await page.waitForTimeout(500);
+    }
+    if (want('kitchen')) {
+      await page.getByRole('button', { name: /Test Kitchen/ }).first().click(); await page.waitForTimeout(4000);
+      await page.evaluate(async () => { const { engine } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/game/engine.ts'))); engine.garden = ['lettuce', 'tomato']; engine.setPhase('menu'); });
+      await page.waitForTimeout(3000); await shot('kitchen');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(500);
     }
     if (want('city')) { await page.getByRole('button', { name: 'Neighborhood view' }).click(); await page.waitForTimeout(2500); await shot('city'); }
+
     await page.close();
+
   }
+
   console.log('saved', tag);
+
 } finally { await browser?.close(); server.kill(); }
+

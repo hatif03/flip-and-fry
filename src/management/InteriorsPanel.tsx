@@ -6,10 +6,21 @@ import { useLayouts } from './useLayouts';
 import { buyPrice, RESEARCH, RESEARCH_GATE, researched, CATALOG, DISHES, DISH_IDS, capacity, comfort, type FurnitureKind, type RestaurantState } from './types';
 import { FurnitureArt, Notice, SmallButton, type Action } from './Panels';
 import { money } from './format';
+import { DECOR_SETS, SET_BONUS, pieceTier, setProgress } from './decor-sets';
+import { TIERS, tierOf } from './tiers';
 
 const categories = ['All', 'Dining', 'Decor', 'Kitchen'] as const;
 type Category = typeof categories[number];
-const catalogOrder: FurnitureKind[] = ['table', 'plant', 'lamp', 'divider', 'bench', 'prep', 'grill', 'pot', 'wok', 'oven'];
+const catalogOrder: FurnitureKind[] = ['table', 'plant', 'lamp', 'divider', 'bench', ...DECOR_SETS.flatMap(s => s.pieces.filter(k => !['plant', 'lamp', 'divider', 'bench'].includes(k))), 'prep', 'grill', 'pot', 'wok', 'oven'];
+/** A set's pieces show in the shop once the set is open or the next tier would open it, so a new player's shop stays short. */
+const shown = (kind: FurnitureKind, tier: number): boolean => pieceTier(kind) <= tier + 1;
+
+/** Decor sets (P18): progress on each open set, and the bonus a complete one adds. */
+function SetProgress({ state }: { state: RestaurantState }) {
+  const tier = tierOf(state), open = DECOR_SETS.filter(s => s.tier <= tier + 1);
+  return <section aria-label="Decor sets" className="mb-3 rounded-2xl border border-ink/10 bg-white/40 p-3"><h3 className="text-lg">Decor sets</h3><p className="mb-2 text-[11px] text-ink/60">All four pieces of a set in the room: +{SET_BONUS} atmosphere more.</p>
+    <ul className="space-y-1">{open.map(s => { const n = setProgress(state.furniture, s), done = n === s.pieces.length; return <li key={s.id} className="flex items-center justify-between gap-2 text-xs font-extrabold"><span>{s.name}{s.tier > tier && <span className="ml-1 font-normal text-ink/55">opens at tier {s.tier}, {TIERS[s.tier - 1].name}</span>}</span><span className={cn('tabular-nums', done ? 'text-teal' : 'text-ink/60')}>{done ? <><Check className="inline" size={14} aria-hidden /> +{SET_BONUS}</> : `${n}/${s.pieces.length}`}</span></li>; })}</ul></section>;
+}
 /** The dishes a station unlocks, named from the dish table so a new dish never needs a new line here. */
 const kitchenDishes = (kind: FurnitureKind): string => DISH_IDS.filter(d => DISHES[d].station === kind).map(d => DISHES[d].name.toLowerCase()).join(', ');
 const matchesCategory = (kind: FurnitureKind, category: Category): boolean => category === 'All' || CATALOG[kind].category === (category === 'Decor' ? 'Atmosphere' : category);
@@ -52,13 +63,14 @@ export function InteriorsPanel({ state, choose, inspect, action }: {
     <div role="group" aria-label="Furniture categories" className="mb-3 grid grid-cols-4 gap-1">{categories.map(cat => <button type="button" key={cat} aria-pressed={category === cat} onClick={() => setCategory(cat)} className={cn('min-h-11 rounded-full px-1 text-xs font-extrabold', category === cat ? 'bg-teal text-paper' : 'text-ink/65 hover:bg-ink/5')}>{cat}</button>)}</div>
     {view === 'shop' ? <>
       <p className="mb-3 hidden text-xs leading-relaxed text-ink/65 lg:block">Choose a piece, preview it on the grid, then Confirm to buy. Nothing is charged until it fits.</p>
-      <div className="space-y-3">{catalogOrder.filter(kind => matchesCategory(kind, category)).map(kind => {
+      {category !== 'Kitchen' && category !== 'Dining' && <SetProgress state={state} />}
+      <div className="space-y-3">{catalogOrder.filter(kind => matchesCategory(kind, category) && shown(kind, tierOf(state))).map(kind => {
         const item = CATALOG[kind], count = state.furniture.filter(f => f.kind === kind).length, price = buyPrice(state, kind), stored = state.storage.includes(kind), affordable = state.cash >= price;
-        const gate = RESEARCH_GATE[kind], locked = Boolean(gate && !researched(state, gate)), study = gate ? RESEARCH.find(r => r.id === gate) : undefined;
+        const gate = RESEARCH_GATE[kind], tierLocked = pieceTier(kind) > tierOf(state), locked = Boolean(gate && !researched(state, gate)) || tierLocked, study = gate ? RESEARCH.find(r => r.id === gate) : undefined;
         const benefit = kind === 'table' ? 'Table + 2 chairs included' : item.comfort > 0 ? `+${Math.min(item.comfort, 100 - comfort(state))} atmosphere${comfort(state) === 100 ? ' · at maximum' : ''}` : `Cooks ${kitchenDishes(kind)}`;
         return <button type="button" key={kind} data-tour={kind === 'table' ? 'shop-table' : undefined} aria-label={`Preview ${item.name} · ${money(price)}`} disabled={!editable || !affordable || locked} onClick={() => choose(kind)} className="group relative w-full rounded-2xl border border-ink/10 bg-white/40 p-3 text-left transition hover:border-teal/50 hover:bg-white/60 active:scale-[.99] disabled:cursor-not-allowed disabled:hover:border-ink/10 motion-reduce:transition-none">
           <div className="flex items-center gap-3"><div className="w-16 shrink-0"><FurnitureArt kind={kind} /></div><div className="min-w-0 flex-1">{kind === 'table' && affordable && state.history.length <= 3 && <span className="absolute right-2 top-2 rounded bg-gold px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-ink">Best first buy</span>}<h3 className="font-display text-lg leading-tight">{item.name}</h3><p className="mt-1 text-[11px] font-bold text-teal">{benefit}</p><p className="mt-1 flex items-center gap-1 text-[10px] text-ink/60"><Grid2X2 size={12} aria-hidden="true" />{item.size} × {item.size} tiles · {count} placed</p></div></div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/10 pt-2"><span className="font-display text-xl tabular-nums text-teal">{money(price)}{stored && <span className="ml-1.5 align-middle font-body text-[10px] font-extrabold uppercase tracking-wide text-tomato">from storage</span>}</span><span className={cn('flex items-center gap-1 text-[11px] font-extrabold', !affordable ? 'text-tomato' : editable ? 'text-teal' : 'text-ink/55')}>{locked && study ? `Research ${study.title.toLowerCase()}: ${state.research.points}/${study.at}` : !affordable ? `Need ${money(item.price - state.cash)} more` : editable ? <>Preview & place <ArrowRight size={14} aria-hidden="true" /></> : 'After renovation'}</span></div>
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/10 pt-2"><span className="font-display text-xl tabular-nums text-teal">{money(price)}{stored && <span className="ml-1.5 align-middle font-body text-[10px] font-extrabold uppercase tracking-wide text-tomato">from storage</span>}</span><span className={cn('flex items-center gap-1 text-[11px] font-extrabold', !affordable ? 'text-tomato' : editable ? 'text-teal' : 'text-ink/55')}>{tierLocked ? `Opens at tier ${pieceTier(kind)}, ${TIERS[pieceTier(kind) - 1].name}` : locked && study ? `Research ${study.title.toLowerCase()}: ${state.research.points}/${study.at}` : !affordable ? `Need ${money(item.price - state.cash)} more` : editable ? <>Preview & place <ArrowRight size={14} aria-hidden="true" /></> : 'After renovation'}</span></div>
         </button>;
       })}</div>
       <p className="mt-3 text-[11px] leading-relaxed text-ink/60">Decor improves patience and tips, up to 100 atmosphere. Chairs come with each table and need a clear aisle.</p>
