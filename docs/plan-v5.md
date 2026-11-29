@@ -501,8 +501,8 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 
 | ID | Item | Size | Needs | Fixes | Status | Done when |
 |---|---|---|---|---|---|---|
-| F1 | **Host stand and door mat** at the entrance (L1) | S | none | D12 | Planned | Screenshot; the frame-time check holds (`FrameWatch`) |
-| F2 | **Pass counter with a bell**; ready dishes sit there (L3) | M | none | D12 | Planned | Screenshot; the dish disappears when served |
+| F1 | **Host stand and door mat** at the entrance (L1) | S | none | D12 | Done | Screenshot; the frame-time check holds (`FrameWatch`) |
+| F2 | **Pass counter with a bell**; ready dishes sit there (L3) | M | none | D12 | Done | Screenshot; the dish disappears when served |
 | F3 | **Tighter service framing on phones** (L5) | S | none | D12 | Done | Phone screenshots before and after in the Log |
 | F4 | **Cosy aura** in Build and on nights 1 to 3 (L4) | S | none | D3 | Done | Screenshot; the aura matches `isCozy` (unit test on the tile set) |
 
@@ -544,7 +544,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | P23 | **Street showcase** | S | P6 | R7 | Done | Verified only; names only for open doors |
 | P24 | **Help requests** (ask the block for a crop) | S | none | R7 | Done | Server tests: once a day each way, never negative, XP to the giver |
 | P25 | **Profile card** on visits and kitchen posts | S | P4 | R3 | Done | Browser test; nothing private shown |
-| P26 | **Skyline by tier** (replaces P2's level rule) | S | P6, P2 | R3 | Planned | Screenshots per tier |
+| P26 | **Skyline by tier** (replaces P2's level rule) | S | P6, P2 | R3 | Done | Screenshots per tier |
 | P27 | **Economy table**: every source and sink with its cap in `design-decisions.md` | S | P5 | R5 | Done | A test reads the caps from code and the table matches |
 
 ### K. The Test Kitchen feeds the restaurant (Part 3, road 1: bounded; from plan v4)
@@ -686,3 +686,4 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-29 | X5 | Done: the skill ranks are kitchen tools (Knife chops 8% quicker a rank, Fire's tongs delay burning 2 s a rank, Rhythm adds 1 per combo step a rank, Charm +5% tips a rank); listed on the briefing. No timer ring: order cards already show patience. |
 | 2026-11-29 | K5 | Done: "Lend a hand" on a cooking workshop batch: 30 minutes off per star in today's solo kitchen record (max 3), once a day for each good, against the stored kitchen save. Changed: no separate 60-second mini-shift; the day's ordinary record counts. |
 | 2026-11-29 | X3 | Done: date-seeded kitchen orders (two kitchens on one date get the same orders) and Endless (no clock, faster orders, three misses end it, a best only; no stars, points or rewards). |
+| 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |

@@ -4,6 +4,20 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Host stand, the pass and the growing building (plan v5, F1, F2, P26)
+
+**Decision:** three scene-only pieces, drawn by `src/management/RoomDressing.tsx`. (1) A host stand and a door mat at the entrance, beside the walkway where the queue forms. (2) Every cooking station has a steel shelf and a bell on its cook's side; a finished dish (guest stage `ready`) waits there until a server picks it up. Before, a ready dish was invisible until it was carried. (3) The restaurant's own building rises behind the terrace, one storey per tier (Café to Legend), stepping back above the second storey; an awning, lanterns, a rooftop sign, lit windows, a water tower and a lit crown arrive with the tiers. It hides while the camera looks from behind.
+
+**Why:** plan v5 4.11 (L1, L3) signposts the room for new players; 5.8 "show it off": the tier should be visible from the street.
+
+**Refused:** a single pass counter in the kitchen corner (players move stations anywhere, so a fixed counter would collide with their layout); a furniture item for the host stand (it would cost a tile and change saved parks). Nothing here is state, so the goldens, bots and replays are unchanged.
+
+**Review:** the author approves scene pieces from screenshots (`tools/review-shot.mjs`, published to a private review page). The author approved all three on 2026-11-30.
+
+**Also fixed:** `npm run dev` rendered a blank page on Vite 8 ("Invalid hook call": the optimizer split React into two chunks). `vite.config.ts` now pre-bundles React and dedupes it, the same settings the browser tests already used.
+
+Devvit or third party: none. Code: `src/management/RoomDressing.tsx`, `RestaurantScene.tsx`, `vite.config.ts`, `tools/review-shot.mjs`; test `src/test/room-dressing.test.ts`.
+
 ## 2026-11-29 — Daily kitchen orders and an endless mode (plan v5, X3)
 
 **Decision:** (1) On a set date the Test Kitchen's orders follow the date, so every player gets the same orders that day: a shared daily challenge on top of the day's shift and headline. (2) **Endless**, a third button on the briefing: no clock, orders come a little faster with every one served (down to half the gap), and the run ends when three orders have timed out. It keeps only a best ("Best run"), in the same kitchen save as the shift bests.

@@ -13,7 +13,10 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [react()],
+  // Vite 8's optimizer otherwise splits React into two chunks and the dev page renders blank ("Invalid hook call").
+  optimizeDeps: { include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime'] },
   resolve: {
+    dedupe: ['react', 'react-dom'],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
