@@ -66,6 +66,7 @@ Every payout outside a night's own receipt, with its cap. A night's takings, wag
 | Block party gifts | $100 / $200 / $300 at 12 / 40 / 100 community stars, +10% a block level up to +50% | once per tier a week, only with a star that week | `claimParty` |
 | Food festival | 25 XP at 15 serves of the week's dish | once a week | the lock, first result of a service only |
 | Help request sent | 10 XP | once a UTC day | `giveHelp` |
+| Hands-on batch | 30 minutes off a workshop batch for each Test Kitchen star today, at most 3 | once a UTC day for each good | `handsOn`, checked against the stored kitchen save |
 | Test Kitchen research | 5 research a new star | 10 a UTC day | `saveArcade` |
 | Season track | titles and a trophy, never money | 30 steps a season | the lock and full rounds |
 | Overtime (sink) | $2 a minute left, at least $10 | once a UTC day | `rush` |

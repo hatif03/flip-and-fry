@@ -25,6 +25,13 @@ export function gigFor(date: string, progress: Progress, worldLevel: number): Gi
 /** Whether today's kitchen record meets the gig. */
 export const gigMet = (gig: Gig, day: KitchenDay | undefined, date: string): boolean => day?.date === date && (day.best[gig.level] ?? 0) >= gig.target;
 
+/**
+ * Hands-on batch (plan v5, K5): each star today's solo kitchen record holds (its best stars on any one shift, at most three) takes
+ * HANDS_MINUTES off one workshop batch, once a day for each good. Checked by the server against the stored kitchen save.
+ */
+export const HANDS_MINUTES = 30;
+export const handsStars = (day: KitchenDay | undefined, date: string): number => day?.date === date ? Math.min(3, Math.max(0, ...day.best.map((score, level) => starsFor(score, level, 'solo')))) : 0;
+
 /** A new solo result folded into today's record (a new date starts it again). */
 export function recordDay(day: KitchenDay | undefined, date: string, level: number, score: number): KitchenDay {
   const best = day?.date === date ? [...day.best] : [0, 0, 0];

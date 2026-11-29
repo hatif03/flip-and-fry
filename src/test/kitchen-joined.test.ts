@@ -9,11 +9,11 @@ import { KitchenEngine } from '@/game/engine';
 import { RECIPES } from '@/game/config';
 import { NO_TOOLS, TWISTS, burnAt, chopSeconds, toolLine } from '@/game/kitchen-twist';
 import { mergeArcade, emptyArcade, type ArcadeSave } from '@/game/arcade-save';
-import { gigFor, recordDay } from '@/arcade/gig';
+import { HANDS_MINUTES, gigFor, handsStars, recordDay } from '@/arcade/gig';
 import { saveArcade } from '@/server/core/arcade';
 import { loadPark, openService, type Deps, type Player } from '@/server/core/game';
-import { claimGig, getWorld, setSkills } from '@/server/core/world';
-import { loadWorld } from '@/server/core/worldstore';
+import { claimGig, getWorld, handsOn, setSkills } from '@/server/core/world';
+import { loadWorld, saveWorld } from '@/server/core/worldstore';
 import { FakeStore } from './fake-store';
 
 /** A lunch where the owner seats, orders, cooks and moves late in the box (ratio .665: perfect only with Fire 2 or more). */
@@ -170,5 +170,18 @@ describe('tools from the skills in the kitchen (X5)', () => {
     const game = new KitchenEngine(), serve = (): void => { const chef = game.state.chefs[0]; chef.held = { kind: 'plate', parts: [...RECIPES.salad.parts] }; game.interact(chef, game.state.stations.find(s => s.kind === 'serve')!); };
     game.start(); serve(); expect(game.state.tips).toBe(20);
     game.tools = { ...NO_TOOLS, charm: 2 }; game.start(); serve(); expect(game.state.tips).toBe(22);
+  });
+});
+
+describe('hands-on batch (K5)', () => {
+  it('today’s kitchen stars take time off a cooking batch, once a day for each good', async () => {
+    const w = await loadWorld(store, alice.id); w.xp = 200; w.crafts = [{ good: 'stock', readyAt: store.now + 2 * 3600_000 }]; await saveWorld(store, alice.id, w, store.now);
+    expect('error' in await handsOn(deps, alice, await rev(), 'stock')).toBe(true); // no kitchen star today
+    good(await saveArcade(deps, alice, kitchen([0, 0, 0], { date: today(), best: [300, 0, 0] }))); // two stars on Golden Hour
+    expect(handsStars({ date: today(), best: [300, 0, 0] }, today())).toBe(2);
+    good(await handsOn(deps, alice, await rev(), 'stock'));
+    expect((await loadWorld(store, alice.id)).crafts[0].readyAt).toBe(store.now + 2 * 3600_000 - 2 * HANDS_MINUTES * 60_000);
+    expect('error' in await handsOn(deps, alice, await rev(), 'stock')).toBe(true); // once a day for that good
+    expect('error' in await handsOn(deps, alice, await rev(), 'dough')).toBe(true); // nothing cooking there
   });
 });

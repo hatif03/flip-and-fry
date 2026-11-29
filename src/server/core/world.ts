@@ -8,7 +8,7 @@ import { loadWorld, saveWorld, withSeason, worldKey, type World } from './worlds
 import { CRATE, CRATE_AT, bumpRound, roundFor, roundView, type TaskKind } from '../../management/round';
 import { ROUND_POINTS, SEASON_STEPS, seasonDaysLeft, seasonFor, seasonStep, seasonTitle, nextTitle } from '../../management/season';
 import { totalStars, type ArcadeSave } from '../../game/arcade-save';
-import { gigFor, gigMet } from '../../arcade/gig';
+import { HANDS_MINUTES, gigFor, gigMet, handsStars } from '../../arcade/gig';
 import { cleanSkills, skillsSchema, spent } from '../../management/skills';
 import { loadArcade } from './arcade';
 import { festivalView } from './festival';
@@ -74,7 +74,7 @@ function view(world: World, park: RestaurantState, now: number, block: WorldView
   });
   const jobs = world.jobs.map(j => ({ furnitureId: j.furnitureId, name: CATALOG[park.furniture.find(f => f.id === j.furnitureId)?.kind ?? 'prep'].name, toLevel: j.toLevel, readyAt: j.readyAt, rushCost: rushCost(Math.max(0, j.readyAt - now)) }));
   const workshop = GOODS.map(good => { const r = RECIPES[good], job = world.crafts.find(c => c.good === good);
-    return { good, name: r.name, level: r.level, seconds: r.seconds, yield: r.yield, inputs: r.inputs, readyAt: job ? job.readyAt : null, unlocked: level >= r.level, canStart: level >= r.level && !job && r.inputs.every(i => (park.pantry[i.crop] ?? 0) >= i.n) }; });
+    return { good, name: r.name, level: r.level, seconds: r.seconds, yield: r.yield, inputs: r.inputs, readyAt: job ? job.readyAt : null, unlocked: level >= r.level, canStart: level >= r.level && !job && r.inputs.every(i => (park.pantry[i.crop] ?? 0) >= i.n), handsUsed: world.hands?.date === date && world.hands.goods.includes(good) }; });
   return { type: 'world', round: roundView(world.round, date, level), kitchen: kitchenView(world, arcade, date), tier: tierView(world, park, stars), season: seasonView(world, date), festivals: world.festivals?.length ?? 0, mastery: withKitchen(mastery, arcade.progress), now, xp: world.xp, level, nextXp: nextLevelAt(world.xp), slots, plots, orders, pantry: park.pantry as Pantry, cash: park.cash, builders: { count: buildersFor(level), jobs: world.project ? [...jobs, { furnitureId: -1, name: `The ${TIERS[world.project.tier - 1].name}`, toLevel: world.project.tier, readyAt: world.project.readyAt, rushCost: 0 }] : jobs, rushUsed: world.rushDate === date }, stations, block, workshop, layouts: world.layouts.map(l => l ? { pieces: l.items.length, fits: layoutFits(l, park) } : null) };
 }
 
@@ -331,3 +331,17 @@ export const collectHelp = (deps: Deps, user: Player, rev: number) => change(dep
   return { world, pre: async () => { const r = await helpCollect(deps.store, date, user.id); if (!(CROP_IDS as readonly string[]).includes(r)) return r; crop = r as CropId; return null; },
     undo: () => helpUncollect(deps.store, date, user.id), park: s => { if (crop) s.pantry[crop] = (s.pantry[crop] ?? 0) + 1; return null; } };
 });
+
+/** Hands-on batch (K5): today's kitchen stars take time off a batch that is cooking, once a day for each good. */
+export async function handsOn(deps: Deps, user: Player, rev: number, good: string): Promise<{ ok: true; value: WorldResponse } | Fail> {
+  const arcade = (await loadArcade(deps, user)).value;
+  return change(deps, user, rev, (world, _park, now) => {
+    const date = utcDate(now), job = world.crafts.find(c => c.good === good), stars = handsStars(arcade.day, date);
+    if (!job) return 'There is nothing cooking there.';
+    if (now >= job.readyAt) return 'It is ready: collect it.';
+    if (world.hands?.date === date && world.hands.goods.includes(good)) return 'You already lent a hand with that today.';
+    if (!stars) return 'Earn a star in the Test Kitchen today (solo), then lend a hand.';
+    const crafts = world.crafts.map(c => c === job ? { ...c, readyAt: Math.max(now, c.readyAt - stars * HANDS_MINUTES * 60_000) } : c);
+    return { world: { ...world, crafts, hands: { date, goods: [...(world.hands?.date === date ? world.hands.goods : []), good] } } };
+  });
+}

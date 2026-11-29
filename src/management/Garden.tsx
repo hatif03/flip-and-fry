@@ -3,6 +3,7 @@ import { Droplets, Hammer, Hand, Sprout } from 'lucide-react';
 import { toast } from 'sonner';
 import { cue } from '@/audio/cues';
 import { cn } from '@/lib/utils';
+import { HANDS_MINUTES } from '@/arcade/gig';
 import { CROPS, CROP_IDS, HELP_XP, LEVEL_XP, PREPPED_SPEED, WATER_CUT, type CropId } from './crops';
 import { restaurant } from './engine';
 import { money } from './format';
@@ -31,7 +32,7 @@ export function Garden() {
   const seen = world?.peek?.();
   useEffect(() => { if (seen && seen.view !== view) apply(seen.view); }, [seen, view, apply]);
   if (!world) return <p className="text-sm text-ink/65">The garden grows on Reddit, where it keeps time while you are away.</p>;
-  const act = async (path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'ask' | 'give' | 'helped', body: { plot?: number; crop?: string; index?: number; id?: string }, done?: string): Promise<void> => {
+  const act = async (path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'ask' | 'give' | 'helped' | 'hands', body: { plot?: number; crop?: string; index?: number; id?: string }, done?: string): Promise<void> => {
     setBusy(true); const r = await world.act(path, body); setBusy(false);
     if ('error' in r) { toast.error(r.error); return; }
     apply(r); if (done) toast.success(done); cue(path === 'harvest' ? 'pop' : path === 'upgrade' || path === 'rush' ? 'hammer' : path === 'deliver' ? 'coin' : 'plop');
@@ -65,6 +66,7 @@ export function Garden() {
           <p className="mt-1 flex flex-wrap gap-1.5">{w.inputs.map(i => <span key={i.crop} className="flex items-center gap-1 rounded-full bg-ink/5 px-2 py-0.5 text-[11px] font-bold"><Dot crop={i.crop} />{i.n} {CROPS[i.crop].name.toLowerCase()} <span className={cn('tabular-nums', (view.pantry[i.crop] ?? 0) >= i.n ? 'text-teal' : 'text-tomato')}>({view.pantry[i.crop] ?? 0})</span></span>)}</p>
           {left !== null && left <= 0 ? <button type="button" disabled={busy || !planning} onClick={() => void act('collect', { crop: w.good }, `${w.name} collected.`)} className="mt-2 min-h-[44px] w-full rounded-xl bg-teal px-3 text-sm font-extrabold text-paper motion-safe:animate-pulse disabled:opacity-40">Collect ×{w.yield}</button>
             : <button type="button" disabled={busy || !planning || !w.canStart} onClick={() => void act('craft', { crop: w.good }, `${w.name} is on.`)} className="mt-2 min-h-[44px] w-full rounded-xl bg-ink/8 px-3 text-sm font-extrabold disabled:opacity-40">{left !== null ? 'Cooking' : w.unlocked ? (w.canStart ? 'Start a batch' : 'Need more produce') : `Opens at level ${w.level}`}</button>}
+          {left !== null && left > 0 && view.kitchen && !w.handsUsed && <button type="button" disabled={busy || !planning} onClick={() => void act('hands', { crop: w.good }, 'Your hands sped it up.')} className="mt-1.5 min-h-11 w-full rounded-xl border border-gold bg-gold/15 px-3 text-xs font-extrabold disabled:opacity-40">Lend a hand: {HANDS_MINUTES} min off for each Test Kitchen star today</button>}
         </li>; })}</ul>
     </section>
     <section aria-label="The builder">

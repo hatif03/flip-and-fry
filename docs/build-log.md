@@ -4,6 +4,18 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-29 — A hands-on batch for the workshop (plan v5, K5)
+
+**Decision:** a workshop batch that is cooking offers "Lend a hand": each star in today's solo Test Kitchen record (the best on any one shift, at most three) takes 30 minutes off it, once a day for each good.
+
+**Why:** plan v5 6.4: the kitchen feeds the restaurant's morning routine, not only its nights.
+
+**Changed from the plan:** no separate 60-second mini-shift. Today's ordinary kitchen record counts, so there is one kitchen mode to learn and the server already stores that record for the catering gig.
+
+**How it stays safe:** checked against the stored kitchen save for today only, once a day for each good (`world.hands`), through the world routes (refused with the doors open), and it only shortens a timer.
+
+Devvit or third party: none. Route `POST /api/world/hands`. Code: `src/arcade/gig.ts` (`handsStars`), `src/server/core/world.ts` (`handsOn`), `Garden.tsx`; tests in `kitchen-joined.test.ts`, `economy.test.ts`.
+
 ## 2026-11-29 — The chef skills work in the Test Kitchen too (plan v5, X5)
 
 **Decision:** the four skill ranks the owner buys with kitchen stars are also tools in the kitchen: Knife makes chopping 8% quicker a rank, Fire is a pair of tongs (a cooked patty burns 2 s later a rank, and the fire waits as long), Rhythm adds 1 to each combo step's tip a rank, Charm makes tips 5% bigger a rank. The briefing lists them.

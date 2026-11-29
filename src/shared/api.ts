@@ -104,7 +104,7 @@ export type WorldView = {
   /** Three saved arrangements of the room: how many pieces each holds, and whether it still fits the room as it is now. */
   layouts: ({ pieces: number; fits: boolean } | null)[];
   /** The workshop: what can be made, what it takes, and what is cooking. */
-  workshop: { good: string; name: string; level: number; seconds: number; yield: number; inputs: { crop: CropId; n: number }[]; readyAt: number | null; canStart: boolean; unlocked: boolean }[];
+  workshop: { good: string; name: string; level: number; seconds: number; yield: number; inputs: { crop: CropId; n: number }[]; readyAt: number | null; canStart: boolean; unlocked: boolean; /** A hands-on batch was used on it today (K5). */ handsUsed?: boolean }[];
   builders: { count: number; jobs: { furnitureId: number; name: string; toLevel: number; readyAt: number; rushCost: number }[]; rushUsed: boolean };
   stations: StationView[];
 };

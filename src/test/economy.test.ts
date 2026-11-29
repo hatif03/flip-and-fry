@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIG_CASH, GIG_GIFT, GIG_XP } from '@/arcade/gig';
+import { GIG_CASH, GIG_GIFT, GIG_XP, HANDS_MINUTES } from '@/arcade/gig';
 import { CRATE, CRATE_AT } from '@/management/round';
 import { PARTY_TIERS } from '@/server/core/block';
 import { HELP_XP, UPGRADE_STEPS, rushCost } from '@/management/crops';
@@ -19,6 +19,7 @@ describe('the economy table', () => {
     expect(row('Weekly crate')).toContain(`${usd(CRATE.cash)}, ${CRATE.xp} XP`); expect(row('Weekly crate')).toContain(`after ${CRATE_AT} full daily rounds`);
     expect(row('Block party gifts')).toContain(PARTY_TIERS.map(t => usd(t.reward)).join(' / ')); expect(row('Block party gifts')).toContain(PARTY_TIERS.map(t => t.at).join(' / '));
     expect(row('Help request sent')).toContain(`${HELP_XP} XP`);
+    expect(row('Hands-on batch')).toContain(`${HANDS_MINUTES} minutes off`);
     expect(row('Block party gifts')).toContain(`+${Math.round(BLOCK_BONUS * 100)}% a block level up to +${Math.round(BLOCK_BONUS_MAX * 100)}%`);
     expect(row('Food festival')).toContain(`${FESTIVAL_XP} XP at ${FESTIVAL_GOAL} serves`);
     expect(row('Test Kitchen research')).toContain(`${BONUS_PER_STAR} research a new star`); expect(row('Test Kitchen research')).toContain(`${BONUS_MAX} a UTC day`);
