@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-29 — Your garden in the Test Kitchen (plan v5, K6)
+
+**Decision:** when the restaurant's pantry holds lettuce and tomatoes, every dish served in a timed Test Kitchen shift scores 10% more, and the briefing says so. The pantry is read, never used up. Practice is unchanged.
+
+**Why:** plan v5 6.4: the kitchen and the restaurant are one game; what you grow upstairs matters downstairs.
+
+**Changed from the plan:** no crates of produce drawn in the kitchen yet (3D placement that needs a visual check); the bonus and the briefing line carry it.
+
+Devvit or third party: none. Code: `src/game/kitchen-twist.ts` (`gardenBonus`), `src/game/engine.ts`, `src/arcade/TestKitchen.tsx`, `src/pages/Index.tsx`, `KitchenUI.tsx`; test in `kitchen-joined.test.ts`.
+
 ## 2026-11-29 — The guide's funnel in the journeys (plan v5, H1)
 
 **Decision:** each guide step a player reaches is sent once as a journeys interaction (`tour`, with the step's allowlisted id). Read in order (welcome, lunch, card, build, done, and skip) it shows where new owners stop. `docs/testing.md` says how to read it in a playtest.

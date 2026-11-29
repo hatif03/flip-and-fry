@@ -1,6 +1,6 @@
 import { CHEF_DASH_SPEED, CHEF_WALK_SPEED, DASH_COOLDOWN_SECONDS, DASH_DURATION_SECONDS, GRILL_COOK_SECONDS, LABELS, makeStations, MAX_ACTIVE_ORDERS, recipeFor, RECIPES, SHIFTS, starsFor } from './config';
 import { loadDay, loadOutfits, loadProgress, saveDay, saveOutfits, saveProgress } from './storage';
-import { NO_TWIST, TWISTS, type Twist } from './kitchen-twist';
+import { NO_TWIST, TWISTS, gardenBonus, type Twist } from './kitchen-twist';
 import { recordDay } from '../arcade/gig';
 import type { HeadlineId } from '../management/daily-headline';
 import { DEFAULT_OUTFIT, isOutfitColor, type ChefOutfit, type ChefOutfits, type OutfitPart } from './chef-outfit';
@@ -32,6 +32,8 @@ export class KitchenEngine {
   private snapshot: GameState;
   /** Today's headline twist for the shift being played (none in practice). */
   twist: Twist = NO_TWIST;
+  /** Garden produce the restaurant has in its pantry (K6), by kitchen ingredient name. Set by the kitchen screen on Reddit. */
+  garden: string[] = [];
   constructor() {
     this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay() };
     this.snapshot = { ...this.state };
@@ -191,7 +193,7 @@ export class KitchenEngine {
       if (index < 0 || !recipe) { this.say(recipe ? 'No matching order. Keep the dish for the next guest.' : 'Finish a recipe on a clean plate before serving.'); return; }
       const order = s.orders[index];
       s.combo = Math.min(5, s.combo + 1);
-      const points = Math.round(RECIPES[recipe].points * (recipe === 'burger' ? this.twist.burger : 1));
+      const points = Math.round(RECIPES[recipe].points * (recipe === 'burger' ? this.twist.burger : 1) * (s.practice ? 1 : gardenBonus(this.garden)));
       const tip = Math.round((Math.round(20 * order.remaining / order.duration) + (s.combo - 1) * 5) * this.twist.tip);
       s.orderPoints += points; s.tips += tip; s.score = s.orderPoints + s.tips - s.penalties; s.served++;
       if (s.phase === 'playing' && !s.paused && (chef.id === 0 || s.mode === 'coop')) {

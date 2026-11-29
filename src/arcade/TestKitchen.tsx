@@ -18,12 +18,13 @@ export type GigOffer = { level: number; target: number; cash: number; done: bool
  * It replaces the rooftop view while it is open, so only one WebGL context is alive. Scores and outfits are kept by the storage
  * driver (the server on Reddit, the browser elsewhere); nothing here can touch the restaurant's money or its score.
  */
-export default function TestKitchen({ onExit, touch = isTouchDevice(), date = new Date().toISOString().slice(0, 10), gig, reward }: { onExit: () => void; touch?: boolean; date?: string; gig?: GigOffer; reward?: (result: Results) => ReactNode }) {
+export default function TestKitchen({ onExit, touch = isTouchDevice(), date = new Date().toISOString().slice(0, 10), gig, reward, garden = [] }: { onExit: () => void; touch?: boolean; date?: string; gig?: GigOffer; reward?: (result: Results) => ReactNode; garden?: string[] }) {
   const state = useSyncExternalStore(engine.subscribe, engine.getSnapshot), today = date;
   useEffect(() => {
-    engine.setPhase('menu'); engine.setDay(today, createDailyHeadline(today).id);
+    engine.setPhase('menu'); engine.setDay(today, createDailyHeadline(today).id); engine.garden = garden;
     const audio = new KitchenAudio();
     return () => { audio.dispose(); engine.setPhase('menu'); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today]);
   const go = (path: string): void => engine.setPhase(path === '/briefing' ? 'briefing' : 'menu');
   const start = (practice = false): void => engine.start(practice);

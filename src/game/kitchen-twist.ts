@@ -5,6 +5,12 @@ import type { HeadlineId } from '../management/daily-headline';
  * a timed shift (never in practice), and the briefing says what. The kitchen is not replayed, so these are plain numbers on its own rules.
  */
 export type Twist = { walk: number; arrival: number; patience: number; tip: number; burger: number; miss: number; dirty: number; line: string };
+/**
+ * Your produce in the kitchen (plan v5, K6): a recipe whose garden parts (lettuce, tomato) are all in the restaurant's pantry scores 10%
+ * more. The pantry is read, never used up. The kitchen is not replayed, so this is a small bonus on its own score only.
+ */
+export const GARDEN_PARTS = ['lettuce', 'tomato'] as const, GARDEN_BONUS = 1.1;
+export const gardenBonus = (garden: readonly string[]): number => GARDEN_PARTS.every(p => garden.includes(p)) ? GARDEN_BONUS : 1;
 export const NO_TWIST: Twist = { walk: 1, arrival: 1, patience: 1, tip: 1, burger: 1, miss: 20, dirty: 0, line: '' };
 export const TWISTS: Record<HeadlineId, Twist> = {
   quiet: { ...NO_TWIST, patience: 1.15, line: 'A quiet street: every order waits 15% longer.' },

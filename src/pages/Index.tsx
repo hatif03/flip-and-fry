@@ -12,7 +12,7 @@ export default function Index() {
   if (view === 'kitchen') {
     // On Reddit the kitchen knows the day's catering gig and reports what a shift gave the restaurant.
     const world = restaurant.remote?.world, gig = world?.peek?.()?.view.kitchen?.gig;
-    return <Suspense fallback={<div role="status" className="fixed inset-0 grid place-items-center bg-teal font-display text-xl text-paper">Heating the grill…</div>}><TestKitchen onExit={() => { setView('rooftop'); void world?.load(); }} gig={gig} reward={world ? result => <KitchenReward result={result} /> : undefined} /></Suspense>;
+    return <Suspense fallback={<div role="status" className="fixed inset-0 grid place-items-center bg-teal font-display text-xl text-paper">Heating the grill…</div>}><TestKitchen onExit={() => { setView('rooftop'); void world?.load(); }} gig={gig} reward={world ? result => <KitchenReward result={result} /> : undefined} garden={world ? ['lettuce', 'tomato'].filter(c => (restaurant.state.pantry[c] ?? 0) > 0) : []} /></Suspense>;
   }
   return <ManagementGame onTestKitchen={() => setView('kitchen')} />;
 }

@@ -150,3 +150,13 @@ describe('today’s headline in the kitchen (K3)', () => {
     expect(game.state.day).toEqual({ date: '2026-12-09', best: [250, 0, 0] }); expect(game.state.results?.gained).toBe(1);
   });
 });
+
+describe('your produce in the kitchen (K6)', () => {
+  it('lettuce and tomatoes in the pantry add 10% to every dish, and practice is unchanged', () => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+    const game = new KitchenEngine(), serve = (recipe: 'salad' | 'burger'): void => { const chef = game.state.chefs[0]; chef.held = { kind: 'plate', parts: [...RECIPES[recipe].parts] }; game.interact(chef, game.state.stations.find(s => s.kind === 'serve')!); };
+    game.garden = ['tomato']; game.start(); serve('salad'); expect(game.state.orderPoints).toBe(50);
+    game.garden = ['lettuce', 'tomato']; game.start(); serve('salad'); expect(game.state.orderPoints).toBe(55);
+    game.start(true); serve('salad'); expect(game.state.orderPoints).toBe(50);
+  });
+});
