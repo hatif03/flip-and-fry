@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-29 — Daily kitchen orders and an endless mode (plan v5, X3)
+
+**Decision:** (1) On a set date the Test Kitchen's orders follow the date, so every player gets the same orders that day: a shared daily challenge on top of the day's shift and headline. (2) **Endless**, a third button on the briefing: no clock, orders come a little faster with every one served (down to half the gap), and the run ends when three orders have timed out. It keeps only a best ("Best run"), in the same kitchen save as the shift bests.
+
+**Why:** plan v5 X3: a reason to replay the kitchen that is not the same three shifts.
+
+**How it stays safe:** an endless run earns no stars, skill points, research, gig or round progress; it is not a shift score (decision 12 still holds: no kitchen result reaches the restaurant's stars, streak or boards). Its best is bounded by the save schema and only goes up.
+
+Devvit or third party: none. Redis: the existing `arcade:<uid>` value gains an optional `endless` best. Code: `src/game/engine.ts` (`orderSeed`, endless), `arcade-save.ts`, `storage.ts`, `client/arcade-sync.ts`, `KitchenUI.tsx`; tests in `kitchen-joined.test.ts`.
+
 ## 2026-11-29 — A hands-on batch for the workshop (plan v5, K5)
 
 **Decision:** a workshop batch that is cooking offers "Lend a hand": each star in today's solo Test Kitchen record (the best on any one shift, at most three) takes 30 minutes off it, once a day for each good.

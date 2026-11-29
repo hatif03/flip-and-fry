@@ -1,5 +1,11 @@
 import { CHEF_DASH_SPEED, CHEF_WALK_SPEED, DASH_COOLDOWN_SECONDS, DASH_DURATION_SECONDS, GRILL_COOK_SECONDS, LABELS, makeStations, MAX_ACTIVE_ORDERS, recipeFor, RECIPES, SHIFTS, starsFor } from './config';
-import { loadDay, loadOutfits, loadProgress, saveDay, saveOutfits, saveProgress } from './storage';
+import { loadDay, loadEndless, loadOutfits, loadProgress, saveDay, saveEndless, saveOutfits, saveProgress } from './storage';
+import { ENDLESS_MAX } from './arcade-save';
+
+/** Endless mode (plan v5, X3): orders keep coming, a little faster with every one served, until this many have timed out. */
+export const ENDLESS_MISSES = 3;
+/** On a set date the orders follow the date, so everyone gets the same ones that day (a shared daily challenge). */
+export function orderSeed(date: string, n: number): number { let h = 0x811c9dc5; for (const c of `${date}#${n}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h; }
 import { NO_TOOLS, NO_TWIST, TWISTS, burnAt, chopSeconds, gardenBonus, type Tools, type Twist } from './kitchen-twist';
 import { recordDay } from '../arcade/gig';
 import type { HeadlineId } from '../management/daily-headline';
@@ -37,7 +43,7 @@ export class KitchenEngine {
   /** The owner's chef skill ranks as kitchen tools (X5). Set by the kitchen screen on Reddit. */
   tools: Tools = NO_TOOLS;
   constructor() {
-    this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay() };
+    this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay(), endless: false, endlessBest: loadEndless() };
     this.snapshot = { ...this.state };
   }
   private makeChefs(): Chef[] { return [0, 1].map(id => ({ id, x: id === 0 ? -3.5 : 3.5, z: 1.1, facing: 0, held: null, near: null, moving: false, working: false, dash: 0, cooldown: 0 })); }
@@ -78,21 +84,22 @@ export class KitchenEngine {
     this.notify();
   }
   pause(value: boolean): void { if (this.state.phase !== 'playing') return; this.state.paused = value; this.notify(); }
-  start(practice = false): void {
+  start(practice = false, endless = false): void {
     this.dining.reset();
     this.chefHops.clear();
     this.resetEmotions();
     this.actionEffects = []; this.serviceRewards = [];
     const { level, mode, progress, sound, music } = this.state;
     this.twist = practice || !this.state.headline ? NO_TWIST : TWISTS[this.state.headline];
-    Object.assign(this.state, { phase: 'playing', practice, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(level), chefs: this.makeChefs(), plates: mode === 'solo' ? 4 : 6, dirty: 0, returns: [], nextOrder: SHIFTS[level].service[mode].arrivalSeconds * this.twist.arrival, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress, sound, music });
+    Object.assign(this.state, { phase: 'playing', practice, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(level), chefs: this.makeChefs(), plates: mode === 'solo' ? 4 : 6, dirty: 0, returns: [], nextOrder: SHIFTS[level].service[mode].arrivalSeconds * this.twist.arrival, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress, sound, music, endless: endless && !practice });
     this.addOrder('salad'); if (!practice) this.addOrder('burger');
     this.notify();
   }
   private addOrder(recipe?: 'salad' | 'burger'): void {
     const s = this.state;
     const duration = SHIFTS[s.level].service[s.mode].patienceSeconds * this.twist.patience;
-    s.orders.push({ id: s.nextId++, recipe: recipe ?? (s.nextId % 3 === 0 ? 'burger' : 'salad'), remaining: duration, duration });
+    const pick = s.date ? orderSeed(s.date, s.nextId) % 3 === 0 : s.nextId % 3 === 0;
+    s.orders.push({ id: s.nextId++, recipe: recipe ?? (pick ? 'burger' : 'salad'), remaining: duration, duration });
     this.dining.order(s.orders[s.orders.length - 1], s.elapsed);
   }
   say(message: string, kind: GameState['messageKind'] = 'info'): void { this.state.message = message; this.state.messageKind = kind; this.state.messageTime = 3; }
@@ -267,7 +274,7 @@ export class KitchenEngine {
     this.serviceRewards = this.serviceRewards.filter(reward => s.elapsed - reward.startedAt < SERVICE_REWARD_SECONDS);
     for (const [id, cue] of this.chefEmotions) if (s.elapsed >= cue.startedAt + EMOTION_SECONDS[cue.kind]) this.chefEmotions.delete(id);
     for (const [id, cue] of this.chefHops) if (s.elapsed >= cue.startedAt + CHEF_HOP_SECONDS) this.chefHops.delete(id);
-    if (!s.practice) s.time = Math.max(0, s.time - dt);
+    if (!s.practice && !s.endless) s.time = Math.max(0, s.time - dt);
     s.messageTime = Math.max(0, s.messageTime - dt);
     for (const chef of s.chefs.slice(0, s.mode === 'solo' ? 1 : 2)) {
       const input = inputs[chef.id] ?? EMPTY_INPUT;
@@ -324,8 +331,8 @@ export class KitchenEngine {
       if (expired) { s.missed += expired; s.penalties += expired * this.twist.miss; s.score = s.orderPoints + s.tips - s.penalties; s.combo = 0; this.sound('miss'); this.say('An order timed out. Fresh start — keep cooking!'); }
       s.orders = s.orders.filter(order => order.remaining > 0);
       s.nextOrder -= dt;
-      if ((s.nextOrder <= 0 || s.orders.length === 0) && s.orders.length < MAX_ACTIVE_ORDERS) { this.addOrder(); s.nextOrder = SHIFTS[s.level].service[s.mode].arrivalSeconds * this.twist.arrival; }
-      if (s.time <= 0) this.finish();
+      if ((s.nextOrder <= 0 || s.orders.length === 0) && s.orders.length < MAX_ACTIVE_ORDERS) { this.addOrder(); s.nextOrder = SHIFTS[s.level].service[s.mode].arrivalSeconds * this.twist.arrival * (s.endless ? Math.max(.5, 1 - .02 * s.served) : 1); }
+      if (s.time <= 0 || s.endless && s.missed >= ENDLESS_MISSES) this.finish();
     }
     if (s.phase === 'playing') this.dining.update(dt, s.elapsed, s.orders);
     this.lastNotify += dt;
@@ -335,6 +342,12 @@ export class KitchenEngine {
     const s = this.state;
     if (s.practice || s.phase !== 'playing') return;
     if (this.twist.dirty && s.dirty) { s.penalties += this.twist.dirty * s.dirty; s.score = s.orderPoints + s.tips - s.penalties; }
+    if (s.endless) {
+      const newBest = s.score > s.endlessBest; if (newBest) { s.endlessBest = Math.min(ENDLESS_MAX, s.score); saveEndless(s.endlessBest); }
+      s.results = { score: s.score, orderPoints: s.orderPoints, tips: s.tips, penalties: s.penalties, served: s.served, missed: s.missed, stars: 0, gained: 0, level: s.level, mode: s.mode, newBest, unlocked: false, endless: true, endlessBest: s.endlessBest };
+      this.actionEffects = []; this.serviceRewards = []; this.chefHops.clear(); this.resetEmotions(); this.dining.reset();
+      s.phase = 'results'; s.paused = false; this.notify(); return;
+    }
     const stars = starsFor(s.score, s.level, s.mode), before = starsFor(s.progress[s.mode][s.level], s.level, s.mode);
     const newBest = s.score > s.progress[s.mode][s.level];
     const wasUnlocked = s.level < 2 && this.unlocked(s.level + 1);

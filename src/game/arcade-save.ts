@@ -15,8 +15,10 @@ const scores = z.array(z.number().int().min(0).max(ARCADE_MAX_SCORE)).length(3);
 const outfit = z.object({ hat: z.enum(colorIds), apron: z.enum(colorIds) });
 /** Today's solo bests, for the catering gig (src/arcade/gig.ts). The server keeps it only for its own today. */
 const day = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), best: scores });
-export const arcadeSaveSchema = z.object({ progress: z.object({ solo: scores, coop: scores }), outfits: z.tuple([outfit, outfit]), day: day.optional() });
-export type ArcadeSave = { progress: Progress; outfits: ChefOutfits; day?: KitchenDay };
+/** The best endless run (plan v5, X3): only ever goes up. Not a shift score, so it earns no stars, research or gig. */
+export const ENDLESS_MAX = 50000;
+export const arcadeSaveSchema = z.object({ progress: z.object({ solo: scores, coop: scores }), outfits: z.tuple([outfit, outfit]), day: day.optional(), endless: z.number().int().min(0).max(ENDLESS_MAX).optional() });
+export type ArcadeSave = { progress: Progress; outfits: ChefOutfits; day?: KitchenDay; endless?: number };
 
 export const emptyArcade = (): ArcadeSave => ({ progress: { solo: [0, 0, 0], coop: [0, 0, 0] }, outfits: [{ hat: 'cream', apron: 'cream' }, { hat: 'cream', apron: 'cream' }] });
 
@@ -30,5 +32,6 @@ export function mergeArcade(saved: ArcadeSave, incoming: ArcadeSave, today?: str
   const best = (a: number[], b: number[]): number[] => a.map((v, i) => Math.max(v, b[i]));
   const days = [saved.day, incoming.day].filter((d): d is KitchenDay => d !== undefined && d.date === today);
   const day = days.length ? { date: days[0].date, best: days.reduce((a, d) => best(a, d.best), [0, 0, 0]) } : undefined;
-  return { progress: { solo: best(saved.progress.solo, incoming.progress.solo), coop: best(saved.progress.coop, incoming.progress.coop) }, outfits: incoming.outfits, ...(day ? { day } : {}) };
+  const endless = Math.max(saved.endless ?? 0, incoming.endless ?? 0);
+  return { progress: { solo: best(saved.progress.solo, incoming.progress.solo), coop: best(saved.progress.coop, incoming.progress.coop) }, outfits: incoming.outfits, ...(day ? { day } : {}), ...(endless ? { endless } : {}) };
 }

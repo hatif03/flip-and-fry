@@ -5,7 +5,7 @@ import { createDailyHeadline } from '@/management/daily-headline';
 import { runService, stateHash } from '@/management/replay';
 import { DISHES, MOVE_AT, createRestaurant, moveQuality, prepQuality, idealPrep, type RestaurantState } from '@/management/types';
 import { SKILLS, cleanSkills, skill, spent, type Skills } from '@/management/skills';
-import { KitchenEngine } from '@/game/engine';
+import { ENDLESS_MISSES, KitchenEngine } from '@/game/engine';
 import { RECIPES } from '@/game/config';
 import { NO_TOOLS, TWISTS, burnAt, chopSeconds, toolLine } from '@/game/kitchen-twist';
 import { mergeArcade, emptyArcade, type ArcadeSave } from '@/game/arcade-save';
@@ -183,5 +183,23 @@ describe('hands-on batch (K5)', () => {
     expect((await loadWorld(store, alice.id)).crafts[0].readyAt).toBe(store.now + 2 * 3600_000 - 2 * HANDS_MINUTES * 60_000);
     expect('error' in await handsOn(deps, alice, await rev(), 'stock')).toBe(true); // once a day for that good
     expect('error' in await handsOn(deps, alice, await rev(), 'dough')).toBe(true); // nothing cooking there
+  });
+});
+
+describe('the daily orders and endless mode (X3)', () => {
+  beforeEach(() => { vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined }); });
+  const orders = (date: string): string[] => { const g = new KitchenEngine(); g.setDay(date, null); g.start(); for (let i = 0; i < 12; i++) (g as unknown as { addOrder(): void }).addOrder(); return g.state.orders.map(o => o.recipe); };
+  it('two kitchens on the same date get the same orders, and another date can differ', () => {
+    expect(orders('2026-12-09')).toEqual(orders('2026-12-09'));
+    expect(['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'].some(d => orders(d).join() !== orders('2026-12-09').join())).toBe(true);
+  });
+  it('an endless run has no clock, ends after three missed orders, and keeps only a best', () => {
+    const g = new KitchenEngine(); g.start(false, true);
+    for (let i = 0; i < 200; i++) g.update(.05, []);
+    expect(g.state.time).toBe(180); expect(g.state.phase).toBe('playing');
+    let guard = 0; while (g.state.phase === 'playing' && guard++ < 100000) { g.state.orders.forEach(o => { o.remaining = .01; }); g.update(.05, []); }
+    expect(g.state.missed).toBeGreaterThanOrEqual(ENDLESS_MISSES); expect(g.state.results?.endless).toBe(true); expect(g.state.results?.stars).toBe(0);
+    expect(g.state.progress.solo).toEqual([0, 0, 0]); // an endless run is not a shift score
+    expect(mergeArcade({ ...emptyArcade(), endless: 900 }, { ...emptyArcade(), endless: 400 }).endless).toBe(900);
   });
 });

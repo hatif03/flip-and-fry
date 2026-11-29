@@ -566,7 +566,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 |---|---|---|---|---|---|
 | X1 | **More recipes and stations** on the restaurant's station bodies: soup (stock pot: hold to stir), flatbread (oven: timed like the grill), fries (fryer: lift on the beep), stir-fry (wok: toss rhythm); then ramen and dumplings | L | none | Planned | Each recipe has a station, a rule, points, a test and a practice step; the lazy chunk stays in budget |
 | X2 | **Nine shifts, not three** (three tiers of three), with themed shifts (Garden Party, Critic's Night, Rain Rush, Banquet); star lines set by scripted bots | M | X1 | Planned | A test fails if a star line is unreachable |
-| X3 | **Seeded daily challenge and an endless mode** (until three orders time out) | M | none | Planned | Two clients on the same date get the same orders |
+| X3 | **Seeded daily challenge and an endless mode** (until three orders time out) | M | none | Done | Two clients on the same date get the same orders |
 | X4 | **Hazards and events**: a spill, a power flicker, a VIP order, a delivery crate, a rush of three tickets | M | none | Planned | Each has a cue, a counter and a test |
 | X5 | **Tools from the skills**: a faster knife, tongs, a timer ring on every order | S | K1 | Done | Each visible in the HUD and tested |
 | X6 | **Better practice**: per recipe, a coach line from real state, a "show me" ghost | M | X1, B2 | Planned | A new player serves within 60 seconds in a scripted browser run |
@@ -685,3 +685,4 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-29 | K6 | Done: lettuce and tomatoes in the pantry give +10% on every timed kitchen dish; the pantry is not consumed; the briefing says it. No crates drawn yet (needs a visual check). |
 | 2026-11-29 | X5 | Done: the skill ranks are kitchen tools (Knife chops 8% quicker a rank, Fire's tongs delay burning 2 s a rank, Rhythm adds 1 per combo step a rank, Charm +5% tips a rank); listed on the briefing. No timer ring: order cards already show patience. |
 | 2026-11-29 | K5 | Done: "Lend a hand" on a cooking workshop batch: 30 minutes off per star in today's solo kitchen record (max 3), once a day for each good, against the stored kitchen save. Changed: no separate 60-second mini-shift; the day's ordinary record counts. |
+| 2026-11-29 | X3 | Done: date-seeded kitchen orders (two kitchens on one date get the same orders) and Endless (no clock, faster orders, three misses end it, a best only; no stars, points or rewards). |

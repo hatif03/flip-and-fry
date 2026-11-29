@@ -33,6 +33,7 @@ export async function connectArcade(http: Http, wait = 600, onBonus: (points: nu
     saveProgress(progress) { cache = { ...cache, progress }; queue(); return true; },
     saveOutfits(outfits) { cache = { ...cache, outfits }; queue(); return true; },
     loadDay: () => cache.day, saveDay(day) { cache = { ...cache, day }; queue(); return true; },
+    loadEndless: () => cache.endless ?? 0, saveEndless(endless) { cache = { ...cache, endless }; queue(); return true; },
   });
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) void flush(); });
   return { flush };

@@ -13,10 +13,16 @@ export interface ArcadeDriver {
   /** Today's solo bests for the catering gig. Only the Reddit driver keeps them; the browser game has no gig. */
   loadDay?(): KitchenDay | undefined;
   saveDay?(day: KitchenDay): boolean;
+  /** The best endless run. */
+  loadEndless?(): number;
+  saveEndless?(score: number): boolean;
 }
 
 /** Invalid or unavailable browser storage never prevents playing. */
+const ENDLESS_KEY = 'kitchen-rush-endless-v1';
 export const localDriver: ArcadeDriver = {
+  loadEndless() { try { const n = Number(localStorage.getItem(ENDLESS_KEY) ?? 0); return Number.isSafeInteger(n) && n > 0 ? n : 0; } catch { return 0; } },
+  saveEndless(score) { try { localStorage.setItem(ENDLESS_KEY, String(score)); return true; } catch { return false; } },
   loadOutfits() {
     try { return cleanOutfits(JSON.parse(localStorage.getItem(OUTFIT_KEY) ?? 'null')); }
     catch { return cleanOutfits(null); }
@@ -50,3 +56,5 @@ export const loadProgress = (): Progress => driver.loadProgress();
 export const saveProgress = (progress: Progress): boolean => driver.saveProgress(progress);
 export const loadDay = (): KitchenDay | undefined => driver.loadDay?.();
 export const saveDay = (day: KitchenDay): boolean => driver.saveDay?.(day) ?? false;
+export const loadEndless = (): number => driver.loadEndless?.() ?? 0;
+export const saveEndless = (score: number): boolean => driver.saveEndless?.(score) ?? false;
