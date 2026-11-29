@@ -520,7 +520,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | ID | Item | Size | Needs | Fixes | Status | Done when |
 |---|---|---|---|---|---|---|
 | P1 | **Road ahead**, first version: the next three goals from what exists (5.9) | S | N1 | R4 | Done | Unit test for `roadAhead(state, world)` on a new, a day-5 and a day-12 player; phone screenshot |
-| P2 | **Skyline by player level** (cosmetic): a storey, sign and lights at levels 3, 6 and 9 | M | none | R3 | Planned | Screenshots at three levels; the frame-time check holds |
+| P2 | **Skyline by player level** (cosmetic): a storey, sign and lights at levels 3, 6 and 9 | M | none | R3 | Done | Screenshots at three levels; the frame-time check holds |
 | P3 | **Daily round**: three tasks a day from what is unlocked, XP each, a weekly crate after seven (world state, server-checked) | M | none | R6 | Done | Server tests with a faked clock: tasks by date and level, paid once, crate once a week; browser test shows the round |
 | P4 | **Lifetime verified stars** on the server, counted by the lock | S | none | R4 | Done | Server test: a replaced result adds only its gain; a forged client number changes nothing |
 | P5 | **Progression simulator** (5.10), first with today's rules to measure the current ceiling | L | P4 | R1, R5 | Done | The test runs 70 dates in under a minute and prints the unlock calendar; the numbers are copied into the Log |

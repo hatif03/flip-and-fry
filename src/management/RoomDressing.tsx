@@ -47,6 +47,8 @@ export function PassLedges({ state }: { state: RestaurantState }) {
 /** P26: the restaurant's own building behind the terrace, one storey per tier above the first. Stage 0 is today's open rooftop. */
 export const SKYLINE_MAX = 6;
 export const skylineStage = (tier: number): number => Math.max(0, Math.min(SKYLINE_MAX, tier - 1));
+/** P2, before tiers exist: the same building grows with the player level, a storey at levels 3, 6 and 9. */
+export const levelStage = (level: number): number => level >= 9 ? 3 : level >= 6 ? 2 : level >= 3 ? 1 : 0;
 const STOREY = 1.45, BASE = 1.3, Z = -1.75, DEPTH = 1.3;
 /** Storeys above the second step back a tile on each side, down to four tiles, so a tall restaurant reads as a tower, not a wall. */
 const storeyCells = (columns: number, k: number): number => Math.max(4, columns - 2 * Math.max(0, k - 1));
