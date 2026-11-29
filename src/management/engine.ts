@@ -12,8 +12,9 @@ import type { NeighborhoodView, VisitResult } from './social';
 import type { BoardView, LockResponse, ShowcaseView, TodayResponse, TourId, WorldView } from '../shared/api';
 import { nightRating } from './rating';
 import { skill, type Skills } from './skills';
-import { hasRoom, queueMax, tierInfo } from './tiers';
+import { PRIVATE_PATIENCE, PRIVATE_TABLES, PRIVATE_TIP, hasRoom, queueMax, tierInfo } from './tiers';
 import { SIGNATURE_TIP } from './mastery';
+import { STORY_VISITS } from './album';
 import { TRAITS, cleanRate, cookFactor, staffLevelCap, traitCount, traitsOwed, walkSpeed, type TraitId } from './staff';
 
 export const GOALS = [
@@ -257,7 +258,8 @@ export class RestaurantEngine {
     if (this.state.phase !== 'planning') return 'Wait until closing to sell furniture.';
     const item = this.state.furniture.find(f => f.id === id); if (!item) return 'Select a piece of furniture first.';
     if (this.state.furniture.length === 1) return 'Keep at least one piece of furniture.';
-    this.state.furniture = this.state.furniture.filter(f => f.id !== id); this.state.streaks.nailed = 0; this.state.cash += Math.floor(CATALOG[item.kind].price * .7);
+    this.state.furniture = this.state.furniture.filter(f => f.id !== id); this.state.streaks.nailed = 0;
+    if (this.state.privateTables?.includes(id)) { const left = this.state.privateTables.filter(t => t !== id); if (left.length) this.state.privateTables = left; else delete this.state.privateTables; } this.state.cash += Math.floor(CATALOG[item.kind].price * .7);
     this.recordIncome(Math.floor(CATALOG[item.kind].price * .7), 'sale');
     this.relocateStaff(); this.record({ tick: 0, kind: 'sell', id }); this.changed('Sold for 70% of the original price.'); return null;
   }
@@ -286,6 +288,19 @@ export class RestaurantEngine {
     this.state.traits = { ...this.state.traits, [String(id)]: [...(this.state.traits?.[String(id)] ?? []), trait] };
     this.record({ tick: 0, kind: 'trait', id, trait }); this.changed(`${staff.name}: ${TRAITS[trait].name}.`); return null;
   }
+  /** Mark a table as one of the private room's VIP tables (Fine dining and up), or unmark it. */
+  setPrivate(id: number, on: boolean): string | null {
+    const s = this.state, table = s.furniture.find(f => f.id === id && f.kind === 'table');
+    if (s.phase !== 'planning' || !table) return 'Choose VIP tables between service days.';
+    if (!hasRoom(s, 'private')) return 'The private room comes with Fine dining.';
+    const now = s.privateTables ?? [];
+    if (on && !now.includes(id) && now.length >= PRIVATE_TABLES) return `The private room holds ${PRIVATE_TABLES} tables.`;
+    const next = on ? [...new Set([...now, id])] : now.filter(t => t !== id);
+    if (next.length) s.privateTables = next; else delete s.privateTables;
+    this.record({ tick: 0, kind: 'private', id, on }); this.changed(on ? 'A VIP table: important guests seated here tip and wait more.' : 'An ordinary table again.'); return null;
+  }
+  /** A VIP seated at one of the private room's tables. */
+  private inPrivate(guest: Guest): boolean { const s = this.state; return guest.special && Boolean(s.privateTables?.includes(guest.tableId)) && hasRoom(s, 'private'); }
   dismiss(id: number): string | null {
     const member = this.state.staff.find(s => s.id === id);
     if (!member || this.state.phase !== 'planning') return 'Manage your team before opening.';
@@ -530,8 +545,11 @@ export class RestaurantEngine {
   private hustleGood(): void { const h = this.state.hustle; h.chain = this.hustleLive() + 1; h.at = this.state.elapsed; if (h.chain > h.best) h.best = h.chain; if (!this.catchingUp) cue('chain', h.chain); }
   seatFree(table: Furniture, seat: number): boolean { const s = this.state; return !s.dirty.includes(`${table.id}:${seat}`) && !s.guests.some(g => g.tableId === table.id && g.seat === seat && g.stage !== 'leaving'); }
   /** The first free seat, in the order the tables were built: where the team seats a party. */
-  private firstFreeSeat(): { table: Furniture; seat: number } | undefined {
-    for (const table of this.state.furniture.filter(f => f.kind === 'table')) for (let seat = 0; seat < 2; seat++) if (this.seatFree(table, seat)) return { table, seat };
+  private firstFreeSeat(guest?: Guest): { table: Furniture; seat: number } | undefined {
+    // With a private room the team seats a VIP at a VIP table first, and everyone else elsewhere first. Without one, the order is as it was.
+    const all = this.state.furniture.filter(f => f.kind === 'table'), vip = this.state.privateTables;
+    const tables = vip?.length && hasRoom(this.state, 'private') ? [...all].sort((a, b) => (Number(vip.includes(b.id)) - Number(vip.includes(a.id))) * (guest?.special ? 1 : -1)) : all;
+    for (const table of tables) for (let seat = 0; seat < 2; seat++) if (this.seatFree(table, seat)) return { table, seat };
     return undefined;
   }
   private seatGuest(guest: Guest, table: Furniture, seat: number): string | null {
@@ -541,7 +559,7 @@ export class RestaurantEngine {
     return null;
   }
   /** After HOST_DELAY seconds at the door the team seats the party at the first free seat. */
-  private autoSeat(guest: Guest): void { const free = this.firstFreeSeat(); if (free) this.seatGuest(guest, free.table, free.seat); }
+  private autoSeat(guest: Guest): void { const free = this.firstFreeSeat(guest); if (free) this.seatGuest(guest, free.table, free.seat); }
   /** Seat the party at the door at a table of your choice. A table with something cosy near it tips ten percent more. */
   seat(guestId: number, tableId: number, seat: number): string | null {
     if (this.interceptFloor({ tick: this.tickCount(), kind: 'seat', guestId, tableId, seat })) return null;
@@ -707,7 +725,7 @@ export class RestaurantEngine {
   private recruit(): void {
     const s = this.state; if (s.regulars.length >= MAX_REGULARS || s.regulars.length >= Math.floor((s.history.length - 1) / 2)) return;
     const dishes = DISH_IDS.filter(dish => s.menu[dish].enabled), pick = mixSeed(Math.imul(s.day, 7919) ^ Math.imul(s.regulars.length + 1, 104729));
-    const free = REGULAR_NAMES.filter(name => !s.regulars.some(r => r.name === name)); if (!dishes.length || !free.length) return;
+    const free = REGULAR_NAMES.filter(name => !s.regulars.some(r => r.name === name) && !s.album?.some(a => a.name === name)); if (!dishes.length || !free.length) return;
     const name = free[pick % free.length];
     s.regulars.push({ name, species: SPECIES[(pick >>> 8) % SPECIES.length], dish: dishes[(pick >>> 16) % dishes.length], visits: 0, streak: 0 });
     this.event = `${name} liked it here and will be back as a regular.`;
@@ -770,7 +788,7 @@ export class RestaurantEngine {
         if (guest.stage === 'queued' && guest.waiting > guestPatienceSeconds(s) * (hasRoom(s, 'lounge') ? 2 : 1)) this.leave(guest, false);
       } else if (guest.stage === 'seated') {
         guest.waiting += dt; guest.timer += dt; if (guest.timer >= ORDER_DELAY) { guest.stage = 'waiting'; guest.timer = 0; }
-        if (guest.waiting > guestPatienceSeconds(s)) this.leave(guest, false);
+        if (guest.waiting > guestPatienceSeconds(s) * (this.inPrivate(guest) ? PRIVATE_PATIENCE : 1)) this.leave(guest, false);
       } else if (guest.stage === 'leaving') walk(guest, dt, 1.8 * fx.walk);
       else if (guest.stage === 'eating') {
         guest.timer -= dt;
@@ -778,7 +796,7 @@ export class RestaurantEngine {
       } else if (['waiting', 'cooking', 'ready', 'delivering'].includes(guest.stage)) {
         guest.waiting += dt;
         if (guest.owner) { const hands = this.handsOf(guest.id); if (hands?.holding) hands.prep += dt; guest.cook += dt; if (guest.cook > DISHES[guest.dish].seconds * COOK_BURN) { this.failCook(guest, 'The dish burnt while you were away from it.'); continue; } }
-        if (guest.waiting > guestPatienceSeconds(s)) this.leave(guest, false);
+        if (guest.waiting > guestPatienceSeconds(s) * (this.inPrivate(guest) ? PRIVATE_PATIENCE : 1)) this.leave(guest, false);
       }
     }
     s.guests = s.guests.filter(g => g.stage !== 'leaving' || g.route.length > 0);
@@ -814,7 +832,7 @@ export class RestaurantEngine {
     guest.stage = 'eating'; guest.timer = 10; guest.happy = true;
     if (guest.paid) return;
     const hustle = 1 + Math.min(this.hustleLive(), HUSTLE_TIP_MAX) * HUSTLE_TIP;
-    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (s.signatures?.includes(guest.dish) ? SIGNATURE_TIP : 1) * (by ? 1 + .05 * traitCount(s, by, 'charming') : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
+    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (s.signatures?.includes(guest.dish) ? SIGNATURE_TIP : 1) * (by ? 1 + .05 * traitCount(s, by, 'charming') : 1) * (this.inPrivate(guest) ? PRIVATE_TIP : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
     if (guest.regular) this.regularVisit(guest, true); if (guest.visitor) this.settleVisitor(guest.visitor, 'served', tip, guest.waiting, guest.quality);
     this.cooked.served[guest.dish] = (this.cooked.served[guest.dish] ?? 0) + 1; // every dish served tonight, for the food festival (not in the hash)
     s.night.waitSeconds += guest.waiting; const earned = guest.price + tip; s.cash += earned; s.totals.revenue += guest.price; s.totals.tips += tip; s.totals.served++; s.lifetimeServed++; guest.paid = true;
@@ -878,6 +896,10 @@ export class RestaurantEngine {
     const profit = s.totals.revenue + s.totals.tips - s.totals.ingredients - wages - rent - debtPayment - research;
     const honest = DISH_IDS.filter(dish => s.menu[dish].enabled).every(dish => Math.abs(s.menu[dish].price - DISHES[dish].fair) <= HONEST_BAND);
     s.streaks.nailed++; s.streaks.honest = honest && profit > 0 ? s.streaks.honest + 1 : 0; s.streaks.losses = profit < 0 ? s.streaks.losses + 1 : 0;
+    // The story's end (album.ts): a regular whose fifth visit or later went well hangs on the wall, and their seat frees up. At closing, so the
+    // night's arrival slots never shift.
+    const told = s.regulars.filter(r => r.visits >= STORY_VISITS && r.streak > 0);
+    if (told.length) { s.album = [...(s.album ?? []), ...told.map(r => ({ name: r.name, species: r.species }))]; s.regulars = s.regulars.filter(r => !told.includes(r)); }
     s.history.push({ ...s.totals, headline: h ? h.id : null, challenges: s.dailyChallenges.map(c => ({ ...c })), day: s.day, wages, rent, debtPayment, research, profit, rating, ...(s.shift === 'lunch' ? { lunch: true as const } : {}) }); s.history = s.history.slice(-20);
     for (const g of s.guests) if (g.visitor && !g.paid) this.settleVisitor(g.visitor, 'left', 0, g.waiting, 0);
     this.recruit(); s.visitors = []; this.settleBank(profit);

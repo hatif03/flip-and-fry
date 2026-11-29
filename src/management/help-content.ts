@@ -49,7 +49,7 @@ export const HELP: HelpSection[] = [
     '👍 Reputation, out of 5: how often guests come.',
     '🔥 Streak: days in a row with at least one star.',
     '⚡ Combo: quick moves in a row. It raises tips.',
-    '👑 VIP: an important guest. Some challenges count them.',
+    '👑 VIP: an important guest. Some challenges count them. At Fine dining, ♛ marks a VIP table where they tip and wait more.',
     '✦ Cosy table: decor within two tiles. It tips more.',
     'The bar over a guest is their patience: teal is fine, gold is getting impatient, red is about to leave.',
   ] },

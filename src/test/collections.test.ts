@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { floorPolicy, playWithHelper } from '@/management/bots';
 import { createDailyHeadline } from '@/management/daily-headline';
-import { runService } from '@/management/replay';
+import { applyPlanning, runService } from '@/management/replay';
 import { MASTERY_AT, masteryLevel, signaturesOf, withKitchen } from '@/management/mastery';
 import { hasRoom, queueMax } from '@/management/tiers';
-import { createRestaurant, type RestaurantState } from '@/management/types';
+import { SPECIES, comfort, createRestaurant, type RestaurantState } from '@/management/types';
+import { PORTRAIT_COMFORT, nextBeat, storyOf } from '@/management/album';
 import { getToday, keys, loadMastery, lockService, openService, type Deps, type Player } from '@/server/core/game';
 import { getWorld } from '@/server/core/world';
 import { saveArcade } from '@/server/core/arcade';
@@ -70,5 +71,37 @@ describe('the recipe book on the server', () => {
     await saveArcade(deps, alice, { ...emptyArcade(), progress: { solo: [300, 0, 0], coop: [0, 0, 0] } });
     expect(good(await getWorld(deps, alice)).mastery?.salad).toBe(MASTERY_AT[0]);
     expect(await loadMastery(store, alice.id)).toEqual({}); // a view, not a write
+  });
+});
+
+describe('the private room (P12)', () => {
+  const fine = (): RestaurantState => ({ ...createRestaurant(), expanded: true, tier: 5 });
+  it('comes with Fine dining, holds two tables, and forgets a table that is sold', () => {
+    expect('error' in applyPlanning(at(4), [{ tick: 0, kind: 'private', id: 3, on: true }])).toBe(true);
+    const two = applyPlanning(fine(), [{ tick: 0, kind: 'private', id: 3, on: true }, { tick: 0, kind: 'private', id: 4, on: true }]);
+    if ('error' in two) throw new Error(two.error); expect(two.state.privateTables).toEqual([3, 4]);
+    expect('error' in applyPlanning(two.state, [{ tick: 0, kind: 'private', id: 5, on: true }])).toBe(true);
+    const sold = applyPlanning(two.state, [{ tick: 0, kind: 'sell', id: 3 }, { tick: 0, kind: 'private', id: 4, on: false }]);
+    if ('error' in sold) throw new Error(sold.error); expect('privateTables' in sold.state).toBe(false);
+  });
+  it('on a critic night (every guest a VIP) VIP tables tip more, and the night replays to one hash', () => {
+    const date = '2026-12-11', headline = createDailyHeadline(date); expect(headline.id).toBe('critic');
+    const vip: RestaurantState = { ...fine(), privateTables: [3, 4] };
+    const a = runService(fine(), [], headline), b = runService(vip, [], headline), c = runService(vip, [], headline);
+    if ('error' in a || 'error' in b || 'error' in c) throw new Error('replay failed');
+    expect(b.report.tips).toBeGreaterThan(a.report.tips); expect(c.hash).toBe(b.hash);
+  });
+});
+
+describe('the regulars’ album (P17)', () => {
+  it('a story has five beats, and a told regular goes on the wall at closing for +2 atmosphere', () => {
+    const r = { name: 'Maple' as const, species: SPECIES[0], dish: 'salad' as const, visits: 4, streak: 4 };
+    expect(storyOf(r)).toHaveLength(4); expect(nextBeat(r)).toMatch(/portrait/); expect(nextBeat({ ...r, visits: 5 })).toBeNull();
+    const first = runService(createRestaurant(), [], createDailyHeadline('2026-12-08')); if ('error' in first) throw new Error(first.error);
+    const start: RestaurantState = { ...first.state, regulars: [{ ...r, visits: 5 }] };
+    expect(comfort({ ...start, album: [{ name: 'Basil', species: SPECIES[1] }] })).toBe(comfort(start) + PORTRAIT_COMFORT);
+    const night = runService(start, [], createDailyHeadline('2026-12-09')); if ('error' in night) throw new Error(night.error);
+    expect(night.state.album?.map(a => a.name)).toEqual(['Maple']); expect(night.state.regulars.some(x => x.name === 'Maple')).toBe(false);
+    expect('album' in (runService(createRestaurant(), [], createDailyHeadline('2026-12-09')) as { state: RestaurantState }).state).toBe(false);
   });
 });

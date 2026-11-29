@@ -530,12 +530,12 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | P9 | **Lounge** (tier 3) | M | P6 | R1 | Done | Engine test: longer queue and slower patience loss; bots recalibrated if needed |
 | P10 | **Drinks bar and bartender** (tier 4) with the Pour job | L | P6 | R1 | Planned | Engine and replay tests; the bartender fallback; pass row and phone screenshot |
 | P11 | **Takeaway window** (tier 4) with the Box it job | L | P6 | R1 | Planned | Same as P10 |
-| P12 | **Private room** (tier 5) | M | P6 | R1 | Planned | Engine test for VIP tips and patience there |
+| P12 | **Private room** (tier 5) | M | P6 | R1 | Done | Engine test for VIP tips and patience there |
 | P13 | **Second floor** (tier 6) | L | P6 | R1, R3 | Planned | Pathing tests across the stairs; camera and Build work on both floors; phone frame-time check |
 | P14 | **Chef's table** weekly banquet shift (tier 7) | M | P6 | R6 | Planned | Its own keys and board, like lunch; replay test |
 | P15 | **Staff growth**: levels to 10, experience from worked nights, traits | L | P6 | R1, R5 | Done | Engine tests per trait; experience comes only from the receipt |
 | P16 | **Recipe book**: per-dish perfect plates in the receipt, mastery 0 to 3, signature dishes | M | P6 | R6 | Done | Receipt field replays identically; mastery tests; the K4 shortcut is capped |
-| P17 | **Regulars' album** with portraits on the wall | M | none | R6 | Planned | A finished story adds the decor piece once |
+| P17 | **Regulars' album** with portraits on the wall | M | none | R6 | Done | A finished story adds the decor piece once |
 | P18 | **Decor sets** and the set bonus | M | P6 | R5 | Planned | Engine test for the bonus; shop shows set progress |
 | P19 | **Trophy shelf** in the room and on visits | S | none | R3 | Planned | Screenshot; trophies read only verified results |
 | P20 | **Food festival** each week | M | P3 | R6 | Done | Server test: counts only verified serves of the featured dish |
@@ -680,3 +680,4 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-24 | P27 | Done: "The economy between nights" in `design-decisions.md`: every payout outside a night's receipt (gig, crate, party gifts, help XP, kitchen research, season) and the sinks (overtime, tier projects, station upgrades) with caps; `economy.test.ts` reads the constants and fails if the table disagrees. |
 | 2026-11-24 | P23, P25 | Done: the street showcase (top ten by tier, then season points; written only by the lock; named only for open doors) and your card (tier, lifetime stars, best dinner, signatures, season, trophies) in the Street panel. The card is not yet on visits or kitchen posts. |
 | 2026-11-29 | P20, P22 | Done: a weekly festival dish (15 serves from the first verified result of each service pay 25 XP once and a badge; the block's total shown) and a block level (one XP per party tier reached, a level every three, +10% party gifts a level to +50%). Left out: the festival decor piece and the street decorations in the city view (models that need a visual check). |
+| 2026-11-29 | P12, P17 | Done: the private room at Fine dining (two VIP tables marked in Build; VIPs there tip and wait 50% more; the team and the pass put VIPs there first) and the regulars' album (a five-line story per regular; a happy fifth visit hangs their portrait at closing for +2 atmosphere and frees their seat). Optional keys: goldens and bots unchanged. The portrait is not a placed decor piece yet (needs a model). |

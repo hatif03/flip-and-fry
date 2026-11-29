@@ -4,6 +4,18 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-29 — The private room and the regulars' album (plan v5, P12 and P17)
+
+**Decision:** (1) **The private room** (P12) comes with Fine dining: the owner marks up to two tables as VIP tables (select a table in Build, tap ♛). A VIP seated at one tips 50% more and waits 50% longer. The team seats VIPs there first and everyone else elsewhere first; the pass's seat buttons put a VIP table first for a VIP and mark it ♛, as does the table's plate. (2) **The regulars' album** (P17): each regular has a five-visit story, one line a visit, shown in Goals under Your regulars. At the closing after a happy fifth visit (or the first happy one after it) their portrait goes on the wall ("On your wall" in Goals): +2 atmosphere for good, and their seat frees up for a new regular. Twelve names, twelve portraits.
+
+**Why:** plan v5 5.3 and 5.5: a room that changes how the night is played, and a collection that comes from coming back.
+
+**How it stays safe:** both are optional keys (`privateTables`, `album`), absent in every save that has neither, and every rule is multiplied in only when they are present, so the goldens and the bots are unchanged. Portraits are hung at closing, never mid-night, so the regulars' fixed arrival slots do not shift during a service. The VIP tables are a planning action (`private`), replayed like any other; a sold table leaves the list.
+
+**Changed from the plan:** the portrait is a +2 atmosphere bonus and a picture in Goals, not a decor piece placed in the room (a placed portrait needs a model and a visual check).
+
+Devvit or third party: none. Code: `src/management/tiers.ts` (`ROOMS.private`), `album.ts`, `engine.ts` (`setPrivate`, `inPrivate`, seating, closing), `types.ts` (`comfort`), `actions.ts`, `replay.ts`, `Pass.tsx`, `RestaurantLabels.tsx`, `ManagementGame.tsx`, `Panels.tsx`; tests in `collections.test.ts`.
+
 ## 2026-11-29 — The food festival and the block level (plan v5, P20 and P22)
 
 **Decision:** (1) **The food festival** (P20): each week features one dish every new restaurant can cook (burger, salad, bruschetta, skewers, steak in turn). Serving 15 of it from your nights that week pays 25 XP once and adds a festival badge to your card; Goals shows a festival card with your serves and the block's total, and says when the dish is not on your menu. (2) **The block level** (P22): one counter for the community, raised by one for every weekly party tier the block reaches; every three is a level, and each level adds 10% to the party gifts, up to +50%. The Garden's block section shows it.

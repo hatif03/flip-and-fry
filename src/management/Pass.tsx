@@ -90,7 +90,7 @@ const bigButton = 'flex min-h-[44px] items-center justify-center rounded-xl bg-t
 /** One floor job on one line: what it is and how long until the team does it, then the button. */
 function FloorRow({ job: j }: { job: Job }) {
   const s = restaurant.state, g = j.guest, value = g ? Math.max(0, 1 - g.waiting / guestPatienceSeconds(s)) : .7;
-  const tables = s.furniture.filter(f => f.kind === 'table').map((table, i) => ({ table, n: i + 1, seat: [0, 1].find(k => restaurant.seatFree(table, k)), cozy: isCozy(s.furniture, table) })).filter(t => t.seat !== undefined).sort((a, b) => Number(b.cozy) - Number(a.cozy));
+  const tables = s.furniture.filter(f => f.kind === 'table').map((table, i) => ({ table, n: i + 1, seat: [0, 1].find(k => restaurant.seatFree(table, k)), cozy: isCozy(s.furniture, table), vip: Boolean(s.privateTables?.includes(table.id)) })).filter(t => t.seat !== undefined).sort((a, b) => (g?.special ? Number(b.vip) - Number(a.vip) : 0) || Number(b.cozy) - Number(a.cozy));
   const title = j.kind === 'seat' ? `${who(g!)} at the door` : j.kind === 'order' ? `Table ${tableNumber(g!.tableId)}: order` : j.kind === 'serve' ? `${DISHES[g!.dish].name} is ready` : `Table ${tableNumber(j.tableId!)} is dirty`;
   const secs = j.kind === 'seat' ? Math.ceil(HOST_DELAY - g!.waiting) : j.kind === 'order' ? Math.ceil(ORDER_DELAY - g!.timer) : null;
   return <div className={rowClass(value < .3)}>
@@ -98,7 +98,7 @@ function FloorRow({ job: j }: { job: Job }) {
       <p className="truncate text-sm font-extrabold leading-tight">{title}{g?.special && <Vip />}{secs !== null && <span className="ml-1.5 text-[10px] font-bold text-ink/50">team in {Math.max(0, secs)}s</span>}</p>
       <PatienceBar value={value} />
     </div>
-    {j.kind === 'seat' ? <div className="flex shrink-0 gap-1">{tables.length ? tables.slice(0, 2).map(t => <button key={t.table.id} type="button" data-tour="seat" aria-label={`Seat ${who(g!)} at table ${t.n}${t.cozy ? ', a cosy table' : ''}`} className={cn(bigButton, 'min-w-11 whitespace-nowrap px-2')} onClick={() => tell(restaurant.seat(g!.id, t.table.id, t.seat!))}>Table {t.n}{t.cozy ? <span aria-hidden className="ml-1 text-gold">✦</span> : ''}</button>) : <span className="text-[11px] font-bold text-ink/55">No free table</span>}</div>
+    {j.kind === 'seat' ? <div className="flex shrink-0 gap-1">{tables.length ? tables.slice(0, 2).map(t => <button key={t.table.id} type="button" data-tour="seat" aria-label={`Seat ${who(g!)} at table ${t.n}${t.cozy ? ', a cosy table' : ''}${t.vip ? ', a VIP table' : ''}`} className={cn(bigButton, 'min-w-11 whitespace-nowrap px-2')} onClick={() => tell(restaurant.seat(g!.id, t.table.id, t.seat!))}>Table {t.n}{t.cozy ? <span aria-hidden className="ml-1 text-gold">✦</span> : ''}{t.vip ? <span aria-hidden className="ml-0.5 text-gold">♛</span> : ''}</button>) : <span className="text-[11px] font-bold text-ink/55">No free table</span>}</div>
       : <button type="button" data-tour={j.kind} className={cn(bigButton, 'min-w-[4.25rem] shrink-0')} onClick={() => tell(j.kind === 'order' ? restaurant.order(g!.id) : j.kind === 'serve' ? restaurant.serve(g!.id) : restaurant.clear(j.tableId!, j.seat!))}>{j.kind === 'order' ? 'Take order' : j.kind === 'serve' ? 'Serve' : 'Clear'}</button>}
   </div>;
 }

@@ -180,6 +180,10 @@ export const restaurantSchema = z.object({
   signatures: z.array(z.enum(DISH_IDS)).max(DISH_IDS.length).optional(),
   /** Traits picked at staff levels 4, 7 and 10, by staff id (staff.ts). Absent when none. */
   traits: traitSchema.optional(),
+  /** VIP tables in the private room (Fine dining and up), by furniture id. Absent when none. */
+  privateTables: z.array(z.number().int()).max(2).optional(),
+  /** Regulars whose story is finished: their portraits on the wall (album.ts). Absent when empty. */
+  album: z.array(z.object({ name: z.enum(REGULAR_NAMES), species: z.enum(SPECIES) })).max(REGULAR_NAMES.length).optional(),
   /** Verified nights worked toward the next level, for staff past level 3, by staff id. Written only by the lock. Absent when none. */
   staffNights: z.record(z.string(), z.number().int().nonnegative()).optional(),
   notice: z.number().int().min(0).max(1).default(0), storage: z.array(furnitureKind).max(30).default([]), foreclosure: foreclosureSchema.nullable().default(null),
@@ -189,7 +193,7 @@ export const restaurantSchema = z.object({
   totals: totalsSchema, history: z.array(reportSchema).max(20), lifetimeServed: z.number().int().nonnegative(), claimed: z.array(z.string()).max(10), music: z.boolean(), welcomed: z.boolean(),
 });
 /** Keys the replay hash must not see when unset: `skills` (none chosen), `tier` (below 3) and a dinner receipt's `lunch` mark. */
-export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'signatures' | 'traits' | 'staffNights' | 'history'>> & { skills?: Skills; tier?: number; signatures?: Dish[]; traits?: Traits; staffNights?: Record<string, number>; history: Report[] };
+export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'signatures' | 'traits' | 'staffNights' | 'privateTables' | 'album' | 'history'>> & { skills?: Skills; tier?: number; signatures?: Dish[]; traits?: Traits; staffNights?: Record<string, number>; privateTables?: number[]; album?: { name: typeof REGULAR_NAMES[number]; species: typeof SPECIES[number] }[]; history: Report[] };
 export type CatalogItem = { name: string; description: string; price: number; size: number; category: 'Dining' | 'Kitchen' | 'Atmosphere'; comfort: number };
 export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   table: { name: 'Bistro table', description: 'Two seats. A little room for good company.', price: 180, size: 2, category: 'Dining', comfort: 0 },
@@ -244,7 +248,8 @@ export const width = (state: Pick<RestaurantState, 'expanded'>): number => state
 export const entrance: Point = { x: 4, z: 9 };
 export const freshTotals = (): Totals => ({ revenue: 0, ingredients: 0, served: 0, missed: 0, tips: 0 });
 export const staffWage = (staff: Staff): number => (staff.role === 'chef' ? 34 : 26) + (staff.level - 1) * 12;
-export const comfort = (state: RestaurantState): number => Math.min(100, state.furniture.reduce((total, item) => total + CATALOG[item.kind].comfort, 20));
+/** Atmosphere: the furniture's, plus two for each regular's portrait on the wall (none in a restaurant without an album, so unchanged). */
+export const comfort = (state: RestaurantState): number => Math.min(100, state.furniture.reduce((total, item) => total + CATALOG[item.kind].comfort, 20) + (state.album ? state.album.length * 2 : 0));
 /** Shared service deadline, including the restaurant's existing atmosphere bonus. */
 export const guestPatienceSeconds = (state: RestaurantState): number => (48 + comfort(state) * .18) * headlineEffects(state.headline).patience;
 /** Ingredient cost for one dish tonight; the supplier headline raises the grill dishes. */

@@ -32,7 +32,7 @@ export function RestaurantLabels({ state, labels, receipts = [], paused = false,
       const id = `furniture-${table.id}`, cozy = isCozy(state.furniture, table);
       return <div key={id} ref={element => { if (element) labels.current.set(id, element); else labels.current.delete(id); }} data-anchor-height="1.5" data-table-plate={tableNumber(state.furniture, table.id)}
         className="pointer-events-none invisible absolute left-0 top-0 z-[1] w-max">
-        <span className="flex min-w-6 items-center justify-center gap-0.5 rounded-md border-2 border-ink/70 bg-paper px-1 font-display text-xs leading-5 text-ink shadow-sm" aria-hidden="true">{tableNumber(state.furniture, table.id)}{cozy && <span className="text-[10px] text-gold">✦</span>}</span>
+        <span className="flex min-w-6 items-center justify-center gap-0.5 rounded-md border-2 border-ink/70 bg-paper px-1 font-display text-xs leading-5 text-ink shadow-sm" aria-hidden="true">{tableNumber(state.furniture, table.id)}{cozy && <span className="text-[10px] text-gold">✦</span>}{state.privateTables?.includes(table.id) && <span className="text-[10px] text-gold">♛</span>}</span>
       </div>;
     })}
     {state.staff.filter(member => member.task === 'cooking').map(member => {
