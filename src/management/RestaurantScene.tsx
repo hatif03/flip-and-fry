@@ -22,6 +22,7 @@ import { cityMapBounds, type CityDistrict } from './city-map';
 import { CityWeather } from './CityWeather';
 import type { WeatherKind, WeatherMode } from './weather';
 import { PixelPass } from '@/scene/pixel/PixelPass';
+import { HostStand, PassLedges, Skyline, levelStage } from './RoomDressing';
 import { pixelSettings } from '@/scene/pixel/pixel-settings';
 
 interface SceneProps { state: RestaurantState; building: boolean; draft: Furniture | null; selected: number | null; zoom: number; angle: number; cityView?: boolean; cityDistrict?: CityDistrict; trafficAudio?: boolean; weatherMode: WeatherMode; cover?: Cover; garden?: boolean; onBed?: (index: number) => void; onWeatherChange: (kind: WeatherKind) => void; onTile: (point: Point) => void; onSelect: (id: number) => void; }
@@ -128,7 +129,7 @@ export default function RestaurantScene(props: SceneProps) {
   return <SceneBoundary><div className="relative h-full w-full"><Canvas orthographic shadows dpr={pixel.enabled ? 1 : [1, 1.5]} style={pixel.enabled ? { imageRendering: 'pixelated' } : undefined} camera={{ position: [18, 22, 28], zoom: 35, near: .1, far: 250 }} gl={{ antialias: !pixel.enabled, alpha: false }} onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); restaurant.pause(true); setLost(true); }); }}>
     {pixel.enabled && <PixelPass k={pixel.k} />}
     <CityWeather columns={columns} mode={weatherMode} building={building} onChange={onWeatherChange} /><FrameWatch />
-    <SceneClock columns={columns} zoom={zoom} angle={angle} cityView={cityView} cityDistrict={cityDistrict} building={building} cover={cover} garden={garden} service={state.phase === 'service'} /><CityScenery columns={columns} /><CityPark /><CityBulletin /><CityLife columns={columns} audioEnabled={trafficAudio} building={building} /><Terrace columns={columns} name={state.name} stars={signStars(state.reputation)} /><RoofGarden />{restaurant.remote?.world && <GardenYard onBed={onBed} />}
+    <SceneClock columns={columns} zoom={zoom} angle={angle} cityView={cityView} cityDistrict={cityDistrict} building={building} cover={cover} garden={garden} service={state.phase === 'service'} /><CityScenery columns={columns} /><CityPark /><CityBulletin /><CityLife columns={columns} audioEnabled={trafficAudio} building={building} /><Terrace columns={columns} name={state.name} stars={signStars(state.reputation)} /><HostStand /><Skyline columns={columns} stage={levelStage(restaurant.remote?.world?.peek?.()?.view.level ?? 0)} name={state.name} /><PassLedges state={state} /><RoofGarden />{restaurant.remote?.world && <GardenYard onBed={onBed} />}
     {state.furniture.filter(f => f.id !== draft?.id).map(item => <FurnitureView key={item.id} item={item} selected={selected === item.id} onSelect={id => { if (draft) { const f = state.furniture.find(f => f.id === id); if (f) onTile({ x: f.x, z: f.z }); } else onSelect(id); }} />)}
     {building && <BuildGrid columns={columns} draft={draft} onTile={onTile} furniture={state.furniture} />}
     {draft && <Ghost item={draft} valid={!placementError(state, draft)} />}

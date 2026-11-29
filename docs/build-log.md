@@ -4,6 +4,20 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Host stand, the pass and the growing building (plan v5, F1, F2, P2)
+
+**Decision:** three scene-only pieces, drawn by `src/management/RoomDressing.tsx`. (1) A host stand and a door mat at the entrance, beside the walkway where the queue forms. (2) Every cooking station has a steel shelf and a bell on its cook's side; a finished dish (guest stage `ready`) waits there until a server picks it up. Before, a ready dish was invisible until it was carried. (3) The restaurant's own building rises behind the terrace with the player level: a storey and an awning at level 3, a second storey and lanterns at level 6, a third storey and a rooftop sign at level 9 (on Reddit, from the level the server reports). It hides while the camera looks from behind.
+
+**Why:** plan v5 4.11 (L1, L3) signposts the room for new players; 5.11 allows a skyline that grows with the level before the freeze, because it changes no rule.
+
+**Refused:** a single pass counter in the kitchen corner (players move stations anywhere, so a fixed counter would collide with their layout); a furniture item for the host stand (it would cost a tile and change saved parks). Nothing here is state, so the goldens, bots and replays are unchanged. After the contest the building follows the tier instead (P26, on the long-game branch).
+
+**Review:** the author approved all three from screenshots on 2026-11-30 (`tools/review-shot.mjs`, published to a private review page).
+
+**Also fixed:** `npm run dev` rendered a blank page on Vite 8 ("Invalid hook call": the optimizer split React into two chunks). `vite.config.ts` now pre-bundles React and dedupes it, the same settings the browser tests already used.
+
+Devvit or third party: none. Code: `src/management/RoomDressing.tsx`, `RestaurantScene.tsx`, `vite.config.ts`, `tools/review-shot.mjs`; test `src/test/room-dressing.test.ts`.
+
 ## 2026-11-24 — A dinner's third star beats the last dinner, not the lunch
 
 **Decision:** dinner's third star ("a better night than your last one") is measured against the last **dinner's** profit. Before, the server compared with the previous service, which for anyone who played lunch was that day's one-minute lunch, so dinner's third star was almost free (the progression simulator showed it on every dinner). A lunch's receipt now carries a `lunch` mark; a dinner's receipt has no new key, so dinner replays and the golden hashes are unchanged. The night bar's live tracker uses the same rule (`lastDinnerProfit` in `stars.ts`).
