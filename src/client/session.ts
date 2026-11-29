@@ -50,6 +50,8 @@ export class Session implements RemoteSession {
     mark: (id: TourId): void => {
       if (this.tour.seen.has(id)) return;
       this.tour.seen.add(id); this.engine.notify();
+      // The guide's funnel for the journeys dashboard (plan v5, H1): the step's id is from the allowlist, never free text.
+      this.journeys.interaction('tour', id);
       void this.http('POST', '/api/tour', { id }).catch(() => undefined);
     },
   };

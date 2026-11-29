@@ -4,6 +4,14 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-29 — The guide's funnel in the journeys (plan v5, H1)
+
+**Decision:** each guide step a player reaches is sent once as a journeys interaction (`tour`, with the step's allowlisted id). Read in order (welcome, lunch, card, build, done, and skip) it shows where new owners stop. `docs/testing.md` says how to read it in a playtest.
+
+**Refused:** sending every frozen beat of the first lunch (they advance on state many times a minute; the five marks are enough for a funnel); any free text or username in an event (the journeys rule).
+
+Devvit or third party: Devvit journeys (already used for the service), no new permission. Code: `src/client/session.ts` (`tour.mark`); test `journeys.test.ts`.
+
 ## 2026-11-29 — The private room and the regulars' album (plan v5, P12 and P17)
 
 **Decision:** (1) **The private room** (P12) comes with Fine dining: the owner marks up to two tables as VIP tables (select a table in Build, tap ♛). A VIP seated at one tips 50% more and waits 50% longer. The team seats VIPs there first and everyone else elsewhere first; the pass's seat buttons put a VIP table first for a VIP and mark it ♛, as does the table's plate. (2) **The regulars' album** (P17): each regular has a five-visit story, one line a visit, shown in Goals under Your regulars. At the closing after a happy fifth visit (or the first happy one after it) their portrait goes on the wall ("On your wall" in Goals): +2 atmosphere for good, and their seat frees up for a new regular. Twelve names, twelve portraits.

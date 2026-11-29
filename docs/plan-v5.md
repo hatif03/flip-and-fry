@@ -512,7 +512,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 |---|---|---|---|---|---|
 | G5 | **Longer team fallbacks** on nights 1 to 3 | M | author decision 7 | Planned | Bots re-run, gates pass, goldens refreshed, a build-log entry with the numbers |
 | L6 | **Starter layout**: cosy table nearest the door | S | author decision | Planned | Same as G5 |
-| H1 | **Journeys for the tour** (4.12) and a dashboard note in `testing.md` | S | B2 | Planned | Events visible in `devvit logs` during a playtest |
+| H1 | **Journeys for the tour** (4.12) and a dashboard note in `testing.md` | S | B2 | Done | Events visible in `devvit logs` during a playtest |
 | H2 | **Real-phone pass** of the guided lunch (see `remaining-work.md` section 2A for the device options) | S | B2, C1 | Planned | Screenshots or a recording from a real phone in the Log |
 
 ### P. The long game (Part 2)
@@ -681,3 +681,4 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-24 | P23, P25 | Done: the street showcase (top ten by tier, then season points; written only by the lock; named only for open doors) and your card (tier, lifetime stars, best dinner, signatures, season, trophies) in the Street panel. The card is not yet on visits or kitchen posts. |
 | 2026-11-29 | P20, P22 | Done: a weekly festival dish (15 serves from the first verified result of each service pay 25 XP once and a badge; the block's total shown) and a block level (one XP per party tier reached, a level every three, +10% party gifts a level to +50%). Left out: the festival decor piece and the street decorations in the city view (models that need a visual check). |
 | 2026-11-29 | P12, P17 | Done: the private room at Fine dining (two VIP tables marked in Build; VIPs there tip and wait 50% more; the team and the pass put VIPs there first) and the regulars' album (a five-line story per regular; a happy fifth visit hangs their portrait at closing for +2 atmosphere and frees their seat). Optional keys: goldens and bots unchanged. The portrait is not a placed decor piece yet (needs a model). |
+| 2026-11-29 | H1 | Done (code and test; the playtest check of `devvit logs` is the author's): every guide mark is a journeys interaction `tour` with its allowlisted id; `testing.md` describes the funnel. A single small commit, safe to cherry-pick onto `plan-v5` before the freeze. |
