@@ -18,14 +18,26 @@ const fridgeKey = (): string => 'fridge', fridgeDay = (date: string, kind: 'left
 export async function addPartyStars(store: Store, date: string, uid: string, delta: number): Promise<void> {
   if (delta <= 0) return;
   const week = weekOf(date);
-  await store.hIncrBy(partyKey(week), 'stars', delta); await store.expire(partyKey(week), PARTY_TTL);
+  const after = await store.hIncrBy(partyKey(week), 'stars', delta); await store.expire(partyKey(week), PARTY_TTL);
+  // Block XP (P22): one for every party tier the community reaches. The counter only goes up.
+  const reached = PARTY_TIERS.filter(t => after - delta < t.at && after >= t.at).length;
+  if (reached) await store.hIncrBy(BLOCK_KEY, 'xp', reached);
   await store.hIncrBy(byKey(week), uid, delta); await store.expire(byKey(week), PARTY_TTL);
 }
 
+/**
+ * Block level (plan v5, P22): one counter per community, raised by reaching party tiers. Each level adds 10% to the party gifts, up to
+ * +50% at level 6. Street decorations for the level are a later, visual step.
+ */
+export const BLOCK_KEY = 'block', BLOCK_XP_PER_LEVEL = 3, BLOCK_BONUS = .1, BLOCK_BONUS_MAX = .5;
+export const blockLevelOf = (xp: number): number => 1 + Math.floor(xp / BLOCK_XP_PER_LEVEL);
+export const partyReward = (reward: number, level: number): number => Math.round(reward * (1 + Math.min(BLOCK_BONUS_MAX, (level - 1) * BLOCK_BONUS)));
+export async function blockLevel(store: Store): Promise<{ level: number; xp: number; next: number }> { const xp = Number(await store.hGet(BLOCK_KEY, 'xp') ?? 0); const level = blockLevelOf(xp); return { level, xp, next: level * BLOCK_XP_PER_LEVEL }; }
+
 export type PartyView = { week: string; stars: number; mine: number; tiers: { at: number; reward: number; reached: boolean; claimed: boolean; canClaim: boolean }[] };
 export async function partyView(store: Store, date: string, uid: string): Promise<PartyView> {
-  const week = weekOf(date), stars = Number(await store.hGet(partyKey(week), 'stars') ?? 0), mine = Number(await store.hGet(byKey(week), uid) ?? 0);
-  const tiers = await Promise.all(PARTY_TIERS.map(async (t, i) => { const claimed = (await store.hGet(claimKey(week), `${uid}:${i}`)) === '1', reached = stars >= t.at; return { at: t.at, reward: t.reward, reached, claimed, canClaim: reached && !claimed && mine > 0 }; }));
+  const week = weekOf(date), stars = Number(await store.hGet(partyKey(week), 'stars') ?? 0), mine = Number(await store.hGet(byKey(week), uid) ?? 0), { level } = await blockLevel(store);
+  const tiers = await Promise.all(PARTY_TIERS.map(async (t, i) => { const claimed = (await store.hGet(claimKey(week), `${uid}:${i}`)) === '1', reached = stars >= t.at; return { at: t.at, reward: partyReward(t.reward, level), reached, claimed, canClaim: reached && !claimed && mine > 0 }; }));
   return { week, stars, mine, tiers };
 }
 /** Mark a tier claimed. Returns false if it was already, so a gift is paid once. */

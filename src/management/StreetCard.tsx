@@ -11,7 +11,7 @@ export function ProfileCard() {
   const view = restaurant.remote?.world?.peek?.()?.view, s = restaurant.state;
   if (!view?.tier) return null;
   const best = s.history.reduce((m, r) => r.lunch ? m : Math.max(m, r.profit), -Infinity), signatures = s.signatures?.length ?? 0;
-  const facts: [string, string][] = [['Tier', tierInfo(s).name], ['Stars from your nights', String(view.tier.stars)], ['Best dinner', Number.isFinite(best) ? money(best) : '—'], ['Signature dishes', String(signatures)], ['Season', view.season ? `step ${view.season.step}${view.season.title ? ` · ${view.season.title}` : ''}` : '—'], ['Trophies', String(view.season?.trophies.length ?? 0)]];
+  const facts: [string, string][] = [['Tier', tierInfo(s).name], ['Stars from your nights', String(view.tier.stars)], ['Best dinner', Number.isFinite(best) ? money(best) : '—'], ['Signature dishes', String(signatures)], ['Season', view.season ? `step ${view.season.step}${view.season.title ? ` · ${view.season.title}` : ''}` : '—'], ['Trophies', String(view.season?.trophies.length ?? 0)], ['Festivals', String(view.festivals ?? 0)]];
   return <section aria-label="Your card" className="mb-3 rounded-2xl border-2 border-gold/60 bg-gold/10 p-3">
     <h3 className="flex items-center gap-2 text-lg"><Award size={18} aria-hidden className="text-gold" />{s.name}</h3>
     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">{facts.map(([k, v]) => <div key={k} className="flex justify-between gap-2 border-b border-ink/10 py-0.5"><dt className="text-ink/60">{k}</dt><dd className="font-extrabold">{v}</dd></div>)}</dl>

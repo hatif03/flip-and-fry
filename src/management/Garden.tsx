@@ -84,6 +84,7 @@ export function Garden() {
     </section>
     <section aria-label="The block">
       <h3 className="mb-1 text-lg">The block</h3>
+      {view.block.level && <p className="mb-1 text-[11px] font-bold text-ink/60">Block level {view.block.level.level}: party gifts {view.block.level.level > 1 ? `+${Math.min(50, (view.block.level.level - 1) * 10)}%` : 'as listed'}. Every party tier the block reaches adds to it ({view.block.level.xp}/{view.block.level.next}).</p>}
       <div className="rounded-2xl border border-ink/10 bg-white/40 p-3">
         <p className="flex items-baseline justify-between text-sm font-extrabold"><span>Block party</span><span className="tabular-nums text-ink/65">{view.block.party.stars} stars this week</span></p>
         <p className="text-[11px] text-ink/55">Every verified star from this community counts{view.block.party.mine ? `; you added ${view.block.party.mine}` : '. Earn a star to share in the gifts'}.</p>

@@ -5,6 +5,8 @@ import { PARTY_TIERS } from '@/server/core/block';
 import { HELP_XP, UPGRADE_STEPS, rushCost } from '@/management/crops';
 import { BONUS_MAX, BONUS_PER_STAR } from '@/game/arcade-save';
 import { TIERS } from '@/management/tiers';
+import { FESTIVAL_GOAL, FESTIVAL_XP } from '@/management/festival';
+import { BLOCK_BONUS, BLOCK_BONUS_MAX } from '@/server/core/block';
 import doc from '../../docs/design-decisions.md?raw';
 
 /** The economy table in design-decisions.md (plan v5, P27) must say what the code pays. */
@@ -17,6 +19,8 @@ describe('the economy table', () => {
     expect(row('Weekly crate')).toContain(`${usd(CRATE.cash)}, ${CRATE.xp} XP`); expect(row('Weekly crate')).toContain(`after ${CRATE_AT} full daily rounds`);
     expect(row('Block party gifts')).toContain(PARTY_TIERS.map(t => usd(t.reward)).join(' / ')); expect(row('Block party gifts')).toContain(PARTY_TIERS.map(t => t.at).join(' / '));
     expect(row('Help request sent')).toContain(`${HELP_XP} XP`);
+    expect(row('Block party gifts')).toContain(`+${Math.round(BLOCK_BONUS * 100)}% a block level up to +${Math.round(BLOCK_BONUS_MAX * 100)}%`);
+    expect(row('Food festival')).toContain(`${FESTIVAL_XP} XP at ${FESTIVAL_GOAL} serves`);
     expect(row('Test Kitchen research')).toContain(`${BONUS_PER_STAR} research a new star`); expect(row('Test Kitchen research')).toContain(`${BONUS_MAX} a UTC day`);
     expect(row('Overtime')).toContain(`at least ${usd(rushCost(0))}`);
     expect(row('Tier projects')).toContain(TIERS.slice(2).map(t => usd(t.cost)).join(' / '));

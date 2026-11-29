@@ -39,6 +39,7 @@ export const HELP: HelpSection[] = [
     'Your restaurant grows from a rooftop stall to a Legend in seven tiers. Each needs a level, stars from your nights and cash, and takes a builder a few hours. A bigger restaurant has more staff and busier nights, and its goals grow with it.',
     'Test Kitchen: cook by hand while the doors are shut. Each star there is a skill point for your own hands at the pass (Team → Your hands).',
     'Its daily shift is a neighbor’s catering gig: reach its target once a day for cash, XP and produce. The kitchen also has today’s headline.',
+    'Each week has a festival dish: serve 15 of it for XP and a badge. Every party tier the block reaches raises the block level, which makes the party gifts bigger.',
     'Seasons last four weeks: every star from your nights and every full daily round moves you along a 30-step track toward titles and a trophy.',
     'Tap your cash for the books: the week’s takings and every night’s receipt.',
     'Wages and rent are paid at closing. Night after night at a loss, the bank takes a few pieces into storage. It never takes the restaurant.',

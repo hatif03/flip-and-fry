@@ -63,7 +63,8 @@ Every payout outside a night's own receipt, with its cap. A night's takings, wag
 |---|---|---|---|
 | Catering gig (Test Kitchen) | $60 / $100 / $150 by shift, 15 XP, 2 produce | once a UTC day | `claimGig`, checked against the stored kitchen save |
 | Weekly crate | $150, 30 XP | once a week, after 5 full daily rounds | `claimCrate` |
-| Block party gifts | $100 / $200 / $300 at 12 / 40 / 100 community stars | once per tier a week, only with a star that week | `claimParty` |
+| Block party gifts | $100 / $200 / $300 at 12 / 40 / 100 community stars, +10% a block level up to +50% | once per tier a week, only with a star that week | `claimParty` |
+| Food festival | 25 XP at 15 serves of the week's dish | once a week | the lock, first result of a service only |
 | Help request sent | 10 XP | once a UTC day | `giveHelp` |
 | Test Kitchen research | 5 research a new star | 10 a UTC day | `saveArcade` |
 | Season track | titles and a trophy, never money | 30 steps a season | the lock and full rounds |

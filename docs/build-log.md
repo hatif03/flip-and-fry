@@ -4,6 +4,19 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-29 — The food festival and the block level (plan v5, P20 and P22)
+
+**Decision:** (1) **The food festival** (P20): each week features one dish every new restaurant can cook (burger, salad, bruschetta, skewers, steak in turn). Serving 15 of it from your nights that week pays 25 XP once and adds a festival badge to your card; Goals shows a festival card with your serves and the block's total, and says when the dish is not on your menu. (2) **The block level** (P22): one counter for the community, raised by one for every weekly party tier the block reaches; every three is a level, and each level adds 10% to the party gifts, up to +50%. The Garden's block section shows it.
+
+**Why:** plan v5 5.6 and 5.7: a weekly theme for the whole street and a shared level that grows week after week, like a clan's.
+
+**How it stays safe:** the replay counts every dish served outside the hashed state; the lock adds the featured dish's count from the **first** result of a service only, so replaying a night adds nothing. Block XP is raised only inside `addPartyStars`, which only the lock calls with a verified gain, and it only goes up. The bigger gift is computed on the server at the claim.
+
+**Changed from the plan:** the festival reward is XP and a badge, not a festival decor piece (new decor needs models and a visual check); the block level's street decorations in the city view are left for the same reason.
+
+Devvit or third party: none. Redis: `festival:<week>` (21 days), `block` (block XP). `world:<uid>` gains `festivals`.
+Code: `src/management/festival.ts`, `src/server/core/festival.ts`, `block.ts` (`blockLevel`, `partyReward`), `world.ts`, `game.ts`, `engine.ts` (served by dish), `replay.ts`, `SeasonCard.tsx` (`FestivalCard`), `Garden.tsx`; tests `festival.test.ts`, `economy.test.ts`.
+
 ## 2026-11-24 — The street showcase and your card (plan v5, P23 and P25)
 
 **Decision:** (1) **The street showcase** at the top of the Street panel: the block's ten restaurants ranked by tier, then this season's points. A restaurant is named (its kitchen name) only while its door is open; otherwise it reads "A Bistro on the block". Your own row says "You". (2) **Your card** above it: tier, lifetime stars from your nights, best dinner, signature dishes, this season's step and title, and trophies.

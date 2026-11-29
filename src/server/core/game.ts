@@ -10,6 +10,7 @@ import { pickVisitors } from './presence';
 import { casUpdate, withinRate, type Store } from './store';
 import { dueJobs, loadWorld, saveWorld, withSeason } from './worldstore';
 import { updateShowcase } from './showcase';
+import { addFestival } from './festival';
 import { addPartyStars } from './block';
 import { tourSeen } from './tour';
 import { goalScale } from '../../management/tiers';
@@ -233,6 +234,7 @@ export async function lockService(deps: Deps, user: Player, date: string, action
   await deps.store.hDel(keys.opens(date, shift), [user.id]); // one open, one close: the same replay can never be submitted twice
   for (const [dish, n] of Object.entries(counted)) if (n) await deps.store.hIncrBy(keys.mastery(user.id), dish, n);
   if (Object.keys(counted).length) await deps.store.expire(keys.mastery(user.id), TTL.stars);
+  if (firstOfShift) await addFestival(deps.store, user.id, date, replay.served, deps.now());
 
   const history = replay.state.history, previousProfit = lastDinnerProfit(history.slice(0, -1));
   const stars = evaluateStars(replay.report, replay.state.headline!, previousProfit, history.length, shift, replay.state.hustle.best, goalScale(replay.state));

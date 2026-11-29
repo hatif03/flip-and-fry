@@ -363,7 +363,7 @@ export class RestaurantEngine {
       this.state.seed = mixSeed(this.state.seed ^ headline.seed);
       this.state.headline = { id: headline.id, date: headline.date, seed: headline.seed, walkouts: 0, dirtyAtClose: 0, closed: false };
     } else this.state.headline = null;
-    this.state.hands = []; this.cooked = { plated: 0, perfect: 0, tookOver: 0, dishes: {} }; this.state.hustle = { chain: 0, best: 0, at: -100 }; this.state.incident = null; this.state.incidents = 0; this.state.deal = false;
+    this.state.hands = []; this.cooked = { plated: 0, perfect: 0, tookOver: 0, dishes: {}, served: {} }; this.state.hustle = { chain: 0, best: 0, at: -100 }; this.state.incident = null; this.state.incidents = 0; this.state.deal = false;
     Object.assign(this.state, { phase: 'service', renovation: false, elapsed: 0, nextArrival: 1, totals: freshTotals(), guests: [], dirty: [], comps: 0, night: freshNight() });
     this.startChallenges(); this.relocateStaff(); this.paused = false; this.accumulator = 0; this.changed('Doors open. Run the pass: cook the orders yourself.'); return null;
   }
@@ -398,7 +398,7 @@ export class RestaurantEngine {
   handsBy = 0;
   /** What this device's own hands did tonight. Memory only, not part of the saved state or the replay: it feeds the result card. */
   /** The owner's own plates tonight, and their perfect ones by dish (for the recipe book). Not part of the saved state, so not in the hash. */
-  cooked: { plated: number; perfect: number; tookOver: number; dishes: Partial<Record<Dish, number>> } = { plated: 0, perfect: 0, tookOver: 0, dishes: {} };
+  cooked: { plated: number; perfect: number; tookOver: number; dishes: Partial<Record<Dish, number>>; served: Partial<Record<Dish, number>> } = { plated: 0, perfect: 0, tookOver: 0, dishes: {}, served: {} };
   /** Called after every step of the simulation. A hosted service uses it to publish and compare checksums. */
   afterStep: (() => void) | null = null;
   private scheduled: Action[] = [];
@@ -816,6 +816,7 @@ export class RestaurantEngine {
     const hustle = 1 + Math.min(this.hustleLive(), HUSTLE_TIP_MAX) * HUSTLE_TIP;
     const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (s.signatures?.includes(guest.dish) ? SIGNATURE_TIP : 1) * (by ? 1 + .05 * traitCount(s, by, 'charming') : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
     if (guest.regular) this.regularVisit(guest, true); if (guest.visitor) this.settleVisitor(guest.visitor, 'served', tip, guest.waiting, guest.quality);
+    this.cooked.served[guest.dish] = (this.cooked.served[guest.dish] ?? 0) + 1; // every dish served tonight, for the food festival (not in the hash)
     s.night.waitSeconds += guest.waiting; const earned = guest.price + tip; s.cash += earned; s.totals.revenue += guest.price; s.totals.tips += tip; s.totals.served++; s.lifetimeServed++; guest.paid = true;
     this.recordIncome(earned, 'service', guest.id, tip); if (!this.catchingUp) cue('coin');
     this.event = `${DISHES[guest.dish].name} served. +$${earned}${tip ? ` including $${tip} tip` : ''}`;
