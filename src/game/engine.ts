@@ -98,7 +98,7 @@ export class KitchenEngine {
   private addOrder(recipe?: 'salad' | 'burger'): void {
     const s = this.state;
     const duration = SHIFTS[s.level].service[s.mode].patienceSeconds * this.twist.patience;
-    const pick = s.date ? orderSeed(s.date, s.nextId) % 3 === 0 : s.nextId % 3 === 0;
+    const pick = s.date ? orderSeed(s.date, s.nextId) % 3 === 0 : (s.nextId + 1) % 3 === 0; // the old rule read the id after it was taken
     s.orders.push({ id: s.nextId++, recipe: recipe ?? (pick ? 'burger' : 'salad'), remaining: duration, duration });
     this.dining.order(s.orders[s.orders.length - 1], s.elapsed);
   }
