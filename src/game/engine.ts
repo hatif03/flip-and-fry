@@ -9,6 +9,7 @@ export function orderSeed(date: string, n: number): number { let h = 0x811c9dc5;
 import { CRATE_PLATES, CRATE_SECONDS, FLICKER_SECONDS, HAZARDS, HAZARD_LINES, MOP_SECONDS, NO_HAZARDS, RUSH_TICKETS, SPILL_AT, SPILL_RADIUS, SPILL_SECONDS, SPILL_SLOW, VIP_PATIENCE, VIP_POINTS, type HazardKind } from './hazards';
 import { NO_TOOLS, NO_TWIST, TWISTS, burnAt, chopSeconds, gardenBonus, type Tools, type Twist } from './kitchen-twist';
 import { recordDay } from '../arcade/gig';
+import { coachStep } from './coach';
 import type { HeadlineId } from '../management/daily-headline';
 import { DEFAULT_OUTFIT, isOutfitColor, type ChefOutfit, type ChefOutfits, type OutfitPart } from './chef-outfit';
 import { ACTION_EFFECT_LIFETIME, MAX_ACTION_EFFECTS } from './action-feedback';
@@ -44,6 +45,8 @@ export class KitchenEngine {
   garden: string[] = [];
   /** The owner's chef skill ranks as kitchen tools (X5). Set by the kitchen screen on Reddit. */
   tools: Tools = NO_TOOLS;
+  /** "Show me" in practice (X6): the station the coach points at, until this many seconds into the shift. */
+  ghost: { station: string; until: number } | null = null;
   constructor() {
     this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay(), endless: false, endlessBest: loadEndless(), spill: null, flicker: 0, crateLeft: 0, hazardNext: 0, hazards: { ...NO_HAZARDS } };
     this.snapshot = { ...this.state };
@@ -85,6 +88,8 @@ export class KitchenEngine {
     this.state.progressSaveFailed = !saveProgress(this.state.progress);
     this.notify();
   }
+  /** Practice's "Show me" (X6): say the coach's next step and mark its station for four seconds. */
+  showMe(): void { const step = coachStep(this.state, this.state.chefs[0]); this.ghost = step.station ? { station: step.station, until: this.state.elapsed + 4 } : null; this.say(step.line); this.notify(); }
   pause(value: boolean): void { if (this.state.phase !== 'playing') return; this.state.paused = value; this.notify(); }
   start(practice = false, endless = false): void {
     this.dining.reset();

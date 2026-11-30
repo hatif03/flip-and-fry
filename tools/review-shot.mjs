@@ -86,6 +86,11 @@ try {
     }
     if (size === 'phone') { await shot('phone'); await page.close(); continue; }
     // X1 and X2: the tier picker, a Banquet briefing and the Banquet kitchen with every new station cooking.
+    // X6: practice on Garden Party with "Show me" pressed.
+    if (want('coach')) {
+      await kitchen(); await page.evaluate(() => { const e = window.__k; e.select(3, 'solo'); e.start(true); e.state.orders = [{ id: 1, recipe: 'soup', remaining: 99, duration: 99 }]; e.notify(); });
+      await page.waitForTimeout(1500); await page.getByRole('button', { name: 'Show me' }).click(); await page.waitForTimeout(1200); await shot('coach');
+    }
     if (want('banquet')) {
       await kitchen(); await page.getByRole('tab', { name: /Tier 3/ }).click(); await page.waitForTimeout(1200); await shot('tiers');
       await page.evaluate(() => { window.__k.select(8, 'solo'); window.__k.setPhase('briefing'); }); await page.waitForTimeout(1500); await shot('banquet-briefing');

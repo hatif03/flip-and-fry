@@ -1,7 +1,7 @@
 import { CHEF_WALK_SPEED, cookerOf, RECIPES, SHIFTS } from './config';
 import { CHOP_SECONDS } from './chopping';
 import { KitchenEngine } from './engine';
-import type { Mode, PlayerInput, Recipe, Station, StationKind } from './types';
+import type { Chef, Mode, PlayerInput, Recipe, Station, StationKind } from './types';
 
 /**
  * A scripted kitchen chef (plan v5, X2): one chef, one order at a time, oldest (VIP first) to newest, never two things at once. It pays
@@ -11,6 +11,14 @@ import type { Mode, PlayerInput, Recipe, Station, StationKind } from './types';
 const IDLE: PlayerInput = { x: 0, y: 0, pick: false, work: false, dash: false };
 const WORK: PlayerInput = { ...IDLE, work: true };
 
+/** Where a player would stand to work a station: a free spot (straight in front first, then around it) from which it is the nearest one. */
+export function spotBeside(g: KitchenEngine, chef: Chef, st: Station): { x: number; z: number } {
+  const spots = [[0, 1.25], [0, -1.25], [1.25, 0], [-1.25, 0], ...Array.from({ length: 12 }, (_, i) => [Math.sin(i * Math.PI / 6) * 1.5, Math.cos(i * Math.PI / 6) * 1.5])].map(([dx, dz]) => ({ x: st.x + dx, z: st.z + dz }));
+  const was = { x: chef.x, z: chef.z, facing: chef.facing };
+  const spot = spots.find(p => { if (!g.canMove(p.x, p.z)) return false; Object.assign(chef, { x: p.x, z: p.z, facing: Math.atan2(st.x - p.x, st.z - p.z) }); return g.nearest(chef) === st; });
+  Object.assign(chef, was); return spot ?? spots[0];
+}
+
 export function botShift(level: number, mode: Mode = 'solo', date = '', trace?: (line: string) => void): number {
   const g = new KitchenEngine(), s = g.state;
   if (trace) { const say = g.say.bind(g); g.say = (m, k) => { trace(`${s.elapsed.toFixed(1)} ${m} | held ${JSON.stringify(chef.held)}`); say(m, k); }; }
@@ -19,10 +27,8 @@ export function botShift(level: number, mode: Mode = 'solo', date = '', trace?: 
   const chef = s.chefs[0]; // start() makes new chefs
   const playing = (): boolean => s.phase === 'playing';
   const wait = (seconds: number, input = IDLE): void => { for (let t = 0; t < seconds - 1e-9 && playing(); t += .05) g.update(.05, [input, IDLE]); };
-  /** Walks to the first free side of the station from which it is the nearest one, as a player would stand. */
   const go = (st: Station): void => {
-    const sides = [[0, 1.25], [0, -1.25], [1.25, 0], [-1.25, 0]].map(([dx, dz]) => ({ x: st.x + dx, z: st.z + dz }));
-    const spot = sides.find(p => { if (!g.canMove(p.x, p.z)) return false; const was = { x: chef.x, z: chef.z, f: chef.facing }; Object.assign(chef, { x: p.x, z: p.z, facing: Math.atan2(st.x - p.x, st.z - p.z) }); const ok = g.nearest(chef) === st; Object.assign(chef, { x: was.x, z: was.z, facing: was.f }); return ok; }) ?? sides[0];
+    const spot = spotBeside(g, chef, st);
     wait(Math.hypot(spot.x - chef.x, spot.z - chef.z) / CHEF_WALK_SPEED); chef.x = spot.x; chef.z = spot.z; chef.facing = Math.atan2(st.x - spot.x, st.z - spot.z);
   };
   const act = (st: Station): void => { go(st); trace?.(`  use ${st.id} item ${JSON.stringify(st.item)} held ${JSON.stringify(chef.held)}`); if (playing()) g.interact(chef, st); };

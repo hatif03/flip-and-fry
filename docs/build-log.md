@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — A practice coach and "Show me" in the Test Kitchen (plan v5, X6)
+
+**Decision:** in practice, a coach reads the kitchen as it is (what the chef holds, what sits on the boards, cookers and counters, how many plates are clean) and says the next step for the oldest order, for every recipe (`src/game/coach.ts`). The food comes first, the plate last; a cooked dish is taken out before it burns; a wrong ingredient goes in the bin. The practice panel shows the coach's line on tier 2 and 3 shifts; tier 1 keeps its eight-step guided practice. A "Show me" button on every practice panel says the step and floats a ghost chef's hat, with a gold ring, over the station to use, for four seconds.
+
+**Check:** a scripted new player who does only what the coach says (walking at walking speed, tapping or holding Work as told) serves the first dish of each of the six recipes within 60 seconds (`kitchen-coach.test.ts`). It runs against the engine rather than in a browser; the browser shot shows the panel and the marker.
+
+**Refused:** a ghost chef that walks the route (the marker on the station says the same thing with no pathing). Replacing tier 1's guided steps (they are tested and they work).
+
+Devvit or third party: none. Code: `src/game/coach.ts`, `engine.ts` (`showMe`, `ghost`), `kitchen-bot.ts` (`spotBeside`, shared with the test), `src/components/KitchenUI.tsx`, `src/scene/KitchenScene.tsx` (`CoachGhost`); test `kitchen-coach.test.ts`.
+
 ## 2026-11-30 — The polished look is the default again, in the whole game
 
 **Decision:** the pixel look (the palette-snap pass on the rooftop scene, and the square corners and pixel typeface it put on every card, button and heading) is off by default. The game is the polished, smooth-shaded look everywhere, the rooftop and the Test Kitchen alike. `?pixel=1` still turns the pixel look on for comparison (`src/scene/pixel/pixel-settings.ts`); the code and its tests stay.

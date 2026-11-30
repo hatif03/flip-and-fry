@@ -62,6 +62,12 @@ function GardenCrate({ parts }: { parts: readonly string[] }) {
   <Box position={[.5, 1.1, .4]} size={[.03, .8, .03]} color="#224F4A" /><Box position={[.5, 1.42, .4]} size={[.36, .2, .03]} color="#5aac98" />
  </group>;
 }
+/** X6: "Show me" in practice: a ghost chef's hat bobbing over the station the coach points at, with a ring on the floor, for four seconds. */
+function CoachGhost() {
+ const ref=useRef<THREE.Group>(null);
+ useFrame(({clock})=>{const g=ref.current;if(!g)return;const ghost=engine.ghost,st=ghost&&engine.state.elapsed<ghost.until?engine.state.stations.find(s=>s.id===ghost.station):undefined;g.visible=Boolean(st);if(st){g.position.set(st.x,0,st.z);g.children[0].position.y=3.3+Math.sin(clock.elapsedTime*4)*.18;}});
+ return <group ref={ref} name="coach-ghost" visible={false}><group><mesh position={[0,0,0]}><cylinderGeometry args={[.28,.32,.34,16]}/><meshBasicMaterial color="#ffffff" transparent opacity={.75}/></mesh><mesh position={[0,.3,0]}><sphereGeometry args={[.36,16,12]}/><meshBasicMaterial color="#ffffff" transparent opacity={.75}/></mesh><mesh position={[0,-.45,0]} rotation={[Math.PI,0,0]}><coneGeometry args={[.18,.3,4]}/><meshBasicMaterial color="#f2b743"/></mesh></group><mesh rotation={[-Math.PI/2,0,0]} position={[0,1.56,0]}><ringGeometry args={[.82,1.02,32]}/><meshBasicMaterial color="#f2b743" transparent opacity={.9}/></mesh></group>;
+}
 /** X4: the spill on the walk to the hatch, shrinking as a chef mops it. */
 function Spill({spill}:{spill:GameState['spill']}) {
  if(!spill)return null;
@@ -72,7 +78,7 @@ export default function KitchenScene({state}:{state:GameState}) {
  const [lost,setLost]=useState<boolean>(false);const playing=state.phase==='playing';const quality=useMemo(()=>kitchenQuality(),[]);
  return <GraphicsBoundary><Canvas orthographic shadows dpr={quality.dpr} camera={{position:[0,18,18],zoom:45,near:.1,far:160}} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}} onCreated={({gl})=>{gl.localClippingEnabled=true;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.1;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();setLost(true);engine.pause(true);});}}>
  <Sky/><fog attach="fog" args={['#e4b395',35,85]}/><ambientLight intensity={state.flicker>0?.25:.65} color="#ffecdb"/><hemisphereLight args={['#ffe6c5','#576a49',state.flicker>0?.45:1.1]}/><directionalLight position={[-8,15,-9]} intensity={state.flicker>0?1:2.5} color="#ffd499" castShadow shadow-mapSize={[quality.shadow,quality.shadow]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-radius={3} shadow-normalBias={.035} shadow-bias={-.00015}/><directionalLight position={[4,8,12]} intensity={.6} color="#b9d8e0"/>
- <CameraAndSimulation phase={state.phase}/><Rooftop/>{state.stations.map(st=><StationView key={`${state.level}-${st.id}`} station={st} playing={playing}/>)}<GardenCrate parts={engine.garden}/><Spill spill={state.spill}/><ChefView id={0} playing={playing}/>{(!playing||state.mode==='coop')&&<ChefView id={1} playing={playing}/>}
+ <CameraAndSimulation phase={state.phase}/><Rooftop/>{state.stations.map(st=><StationView key={`${state.level}-${st.id}`} station={st} playing={playing}/>)}<GardenCrate parts={engine.garden}/><Spill spill={state.spill}/><CoachGhost/><ChefView id={0} playing={playing}/>{(!playing||state.mode==='coop')&&<ChefView id={1} playing={playing}/>}
  <ActionEffects/><ServiceRewards/><Diners phase={state.phase}/>
  <Confetti active={state.phase==='results'&&(state.results?.stars??0)>0}/>
  </Canvas><LoadingModels/>{lost&&<div className="absolute inset-0 z-40 flex items-center justify-center bg-ink/80"><div className="paper max-w-sm p-6 text-center"><h2 className="text-2xl">Graphics paused</h2><p className="my-4">The browser reset its graphics connection. Reload to reopen the rooftop.</p><button className="game-button mx-auto" onClick={()=>window.location.reload()}>Reload kitchen</button></div></div>}</GraphicsBoundary>;
