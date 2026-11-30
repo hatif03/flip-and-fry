@@ -1,4 +1,5 @@
 import { ARCADE_MODES, arcadeComment } from '../../game/arcade-comment';
+import { uploadKitchenImage, type MediaApi } from './media';
 import { SHIFTS } from '../../game/config';
 import type { Mode } from '../../game/types';
 import { cleanNote, flairForStreak, FLAIR, receiptComment } from '../../management/social';
@@ -67,14 +68,16 @@ async function arcadeText(deps: Deps, user: Player, level: unknown, mode: unknow
 /** The exact line that would be posted, for the confirm step. */
 export const arcadePreview = arcadeText;
 /** Post a Test Kitchen best as the player, under today's results comment. One a day, its own button, separate from the restaurant's result. */
-export async function postArcadeResult(deps: Deps, api: SocialApi, user: Player, level: unknown, mode: unknown): Promise<{ ok: true; value: { commentId: string; text: string } } | Fail> {
+/** `image` (V6): the player's scorecard as a small PNG data URI, uploaded and linked under the line; a bad or failed picture leaves the line alone. */
+export async function postArcadeResult(deps: Deps, api: SocialApi, user: Player, level: unknown, mode: unknown, image?: unknown, media: MediaApi | null = null): Promise<{ ok: true; value: { commentId: string; text: string; picture: boolean } } | Fail> {
   const guard = await limited(deps, user.id, 'comment'); if (guard) return guard;
   const text = await arcadeText(deps, user, level, mode); if ('error' in text) return text;
   const date = utcDate(deps.now()), post = await deps.store.hGet(POSTS_KEY, date), stored = post ? JSON.parse(post) as { postId?: string; stickyId?: string | null } : null;
   if (!stored?.postId) return fail(409, 'Today’s post is not ready yet.');
   if ((await deps.store.hSetNX(arcadeCommented(date), user.id, 'pending')) === 0) return fail(409, 'You already posted a Test Kitchen result today.');
   await deps.store.expire(arcadeCommented(date), TTL);
-  try { const made = await api.comment(stored.stickyId ?? stored.postId, text.value); await deps.store.hSet(arcadeCommented(date), { [user.id]: made.id }); return { ok: true, value: { commentId: made.id, text: text.value } }; }
+  const picture = image === undefined ? undefined : await uploadKitchenImage(media, image), body = picture ? `${text.value}\n\n[My scorecard](${picture})` : text.value;
+  try { const made = await api.comment(stored.stickyId ?? stored.postId, body); await deps.store.hSet(arcadeCommented(date), { [user.id]: made.id }); return { ok: true, value: { commentId: made.id, text: body, picture: Boolean(picture) } }; }
   catch { await deps.store.hDel(arcadeCommented(date), [user.id]); return fail(500, 'Reddit could not post the comment.'); }
 }
 

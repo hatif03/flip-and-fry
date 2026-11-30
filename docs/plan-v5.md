@@ -583,7 +583,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | V3 | **Ghost runs**: watch the day's best run or race a friend's | M | V2 | Planned | A ghost replays to the stored score |
 | V4 | **Online co-op** in lockstep over realtime, reusing the hosted-service code; local two-chef mode stays | L | V1 | Planned | The lockstep rig test and a two-account test |
 | V5 | **Kitchen cook-off**: verified kitchen stars count for the block party and the block level | S | V2, P22 | Planned | The counter reads kitchen stars; a cap test |
-| V6 | **Share a shift**: a scorecard image through the media capability, with the confirm step | S | none | Planned | One image posted with the confirm step |
+| V6 | **Share a shift**: a scorecard image through the media capability, with the confirm step | S | none | Done (playtest check is the author's) | One image posted with the confirm step |
 
 ### Q. Quality, every item
 
@@ -689,6 +689,7 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Built, waiting for the author's screenshot approval: portraits on the left wall, the trophy shelf (the lock now records good award types in `world.awards`), festival pennants, street decorations by block level, the garden crate in the Test Kitchen, and four decor sets with a +10 atmosphere set bonus and set progress in the shop. |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Approved by the author from screenshots (review items R5 to R9). |
+| 2026-11-30 | V6 | Done in code: the kitchen result comment can carry a half-size scorecard picture, shown before "Post as me" and uploaded through Devvit media; tested with a fake uploader. Posting one real image is the author's playtest step. |
 | 2026-11-30 | X7 | Done: hat pins (star, heart, leaf, crown at 3, 9, 18 and 30 kitchen stars), worn in the kitchen and by the rooftop head chef; the server's save merge strips an unearned pin. |
 | 2026-11-30 | K7 | Done: the restaurant's grill and prep levels speed the kitchen's grill and chopping, its tier adds clean plates, a hired second chef washes up as a sous-chef in solo, and the researched staff cloth is your kitchen outfit both ways. |
 | 2026-11-30 | X6 | Done: a practice coach that reads the kitchen and names the next step for any recipe, and "Show me", which marks the station. A coach-following scripted player serves each of the six recipes within 60 s (engine test). |

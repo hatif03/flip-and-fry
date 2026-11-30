@@ -205,8 +205,8 @@ api.post('/comment/arcade/preview', async c => {
 });
 api.post('/comment/arcade', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
-  const body = z.object({ level: z.number(), mode: z.string() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
-  const r = await postArcadeResult(deps, socialApi, user, body.data.level, body.data.mode);
+  const body = z.object({ level: z.number(), mode: z.string(), image: z.string().max(450_000).optional() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
+  const r = await postArcadeResult(deps, socialApi, user, body.data.level, body.data.mode, body.data.image, mediaApi);
   return 'error' in r ? failure(c, r) : c.json({ type: 'posted', ...r.value });
 });
 

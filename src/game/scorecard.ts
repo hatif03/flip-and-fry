@@ -125,6 +125,16 @@ export async function createScorecard(result: Results): Promise<File> {
   return new File([blob], scorecardDetails(snapshot).filename, { type: 'image/png' });
 }
 
+/** The scorecard at half size as a PNG data URI (V6), small enough for Reddit's media upload under a comment. */
+export async function scorecardDataUri(result: Results): Promise<string> {
+  await loadScorecardFonts();
+  const full = document.createElement('canvas'), half = document.createElement('canvas');
+  full.width = SCORECARD_SIZE.width; full.height = SCORECARD_SIZE.height; half.width = SCORECARD_SIZE.width / 2; half.height = SCORECARD_SIZE.height / 2;
+  const a = full.getContext('2d'), b = half.getContext('2d'); if (!a || !b) throw new Error('Scorecard canvas unavailable');
+  paintScorecard(a, { ...result }); b.drawImage(full, 0, 0, half.width, half.height);
+  return half.toDataURL('image/png');
+}
+
 /** Web Share file support varies by browser, OS, and iframe permissions. */
 export function canShareScorecard(file: File): boolean {
   try { return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] }); }

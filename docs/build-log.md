@@ -4,6 +4,18 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Share a kitchen shift with its scorecard picture (plan v5, V6)
+
+**Decision:** the Test Kitchen's "post this result" dialog now draws the scorecard at half size (540 by 675) and shows it under the exact comment text. It is posted only after "Post as me", and only if "Include my scorecard picture" stays ticked. The server checks that the picture is a genuine PNG under 300 KB, uploads it through Devvit's media capability (`media.upload`, the same path kitchen posts already use), and adds a "[My scorecard](…)" link under the result line. A bad picture or a failed upload posts the line alone; the picture is never needed.
+
+**Why:** plan v5 V6: a shift worth sharing should show its card, with the same explicit confirm step as every other post.
+
+**Platform:** the media upload and the comment only work on Reddit. Tests cover the server path with a fake uploader, and a browser test checks the half-size card passes the server's PNG and size checks. Posting one real image is a playtest step for the author (`devvit playtest`, open the Test Kitchen, finish a shift, "Post this result"). Nothing was published.
+
+**Refused:** embedding the image in the comment body as rich text (a link to the uploaded image is simpler and works in every client). Posting without the confirm step.
+
+Devvit or third party: Devvit media upload (already enabled for kitchen posts). Code: `src/server/core/social.ts` (`postArcadeResult`), `src/server/routes/api.ts`, `src/game/scorecard.ts` (`scorecardDataUri`), `src/arcade/ArcadeShare.tsx`; tests `arcade-comment.test.ts`, `scorecard.browser.test.tsx`.
+
 ## 2026-11-30 — Hat pins unlocked by kitchen stars (plan v5, X7)
 
 **Decision:** four hat pins, a gold star, a heart, a leaf and a crown, unlock at 3, 9, 18 and 30 stars across every kitchen shift and both modes (54 in all). They are chosen in the kitchen wardrobe (locked ones show their star line) and worn by your kitchen chef and by the restaurant's head chef on the rooftop (`src/game/chef-outfit.ts`, `chef-model.ts`, `Agents.tsx`).
