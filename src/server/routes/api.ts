@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { dailyBoard, submitDaily } from '../core/kitchen-daily';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { context, realtime, redis, reddit, settings } from '@devvit/web/server';
@@ -196,6 +197,16 @@ api.post('/kitchen-post', async c => {
   const body = z.object({ image: z.string().max(450_000).optional() }).safeParse(await c.req.json().catch(() => ({})));
   const r = await postKitchen(deps, kitchenPostApi, user, { image: body.success ? body.data.image : undefined, media: mediaApi });
   return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-post', ...r.value });
+});
+// ---- the Daily Kitchen (V2): a replayed input log, a board of replayed bests, a streak ------------------------------------------
+api.get('/kitchen/daily', async c => {
+  const user = await player(); if (!user) return c.json(needLogin, 401);
+  const r = await dailyBoard(deps, user); return c.json({ type: 'kitchen-daily', ...r.value });
+});
+api.post('/kitchen/daily', async c => {
+  const user = await player(); if (!user) return c.json(needLogin, 401);
+  const r = await submitDaily(deps, user, await c.req.json().catch(() => null));
+  return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-daily', ...r.value });
 });
 api.post('/comment/arcade/preview', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);

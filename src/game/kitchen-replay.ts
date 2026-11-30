@@ -12,6 +12,8 @@ import type { Mode, PlayerInput } from './types';
  * Pick and Dash are taps: they fire only on the tick of the step that sets them.
  */
 export const STEP = .05, MAX_TICKS = 4000;
+/** The Daily Kitchen (V2): one of the first tier's shifts by date, the same for everyone, unlocked or not. */
+export const dailyLevel = (date: string): number => { let h = 0; for (const c of date) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 3; };
 /** The kitchen camera's ground-plane right and forward (it looks down -z from +z). The live camera only ever slides along x. */
 export const FIXED_BASIS = { rx: 1, rz: 0, fx: 0, fz: -1 } as const;
 export type KitchenLog = { v: 1; level: number; mode: Mode; date: string; headline: HeadlineId | null; steps: [number, number, number][] };

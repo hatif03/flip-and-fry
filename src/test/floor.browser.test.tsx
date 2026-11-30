@@ -29,7 +29,8 @@ describe('the floor in the pass', () => {
     open(() => restaurant.state.guests.some(g => g.stage === 'queued'));
     const screen = await render(<ManagementGame />), guest = restaurant.state.guests.find(g => g.stage === 'queued')!;
     await expect.element(screen.getByLabelText('Your move')).toBeVisible(); await expect.element(screen.getByLabelText('Your move')).toHaveTextContent('at the door');
-    const seat = screen.getByRole('button', { name: /^Seat .* at table 1/ }); expect((await seat.element()).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    // Cosy tables come first; since L6 the door table is cosy, so the first offered may not be table 1.
+    const seat = screen.getByRole('button', { name: /^Seat .* at table \d/ }).first(); expect((await seat.element()).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     await seat.click(); expect(guest.stage).toBe('arriving'); expect(guest.tableId).toBeGreaterThan(0); expect(restaurant.hustleLive()).toBe(1);
   });
   it('shows a seated guest to take an order from, a ready dish to carry and a dirty seat to clear', async () => {

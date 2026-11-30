@@ -4,6 +4,31 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — The Daily Kitchen, replayed on the server (plan v5, V2)
+
+**Decision:** a "Daily Kitchen" button on the kitchen menu starts today's daily run:
+- **Today's shift:** one of the first tier's three, chosen by the date, the same for everyone whether or not they have unlocked it.
+- **The same conditions for everyone:** solo, under the day's headline, with the restaurant's bonuses (station levels, tier plates, tools, garden, sous-chef) set aside for the run and restored after it.
+
+The run is recorded as an input log (V1). At the end, the server replays the log (`src/server/core/kitchen-daily.ts`):
+- **Only the replayed score counts:** a number sent by the client is ignored.
+- **Wrong logs are refused:** a malformed log, another day's, another shift's or another headline's.
+- **The board and the streak:** the day's board keeps each player's best replayed run, and a streak counts the days in a row with a replayed run.
+
+The results card shows "Checked by the server: 640 points · #3 today · 4-day streak" and the day's top five.
+
+**Live = replay:** the live kitchen now steps at the replay's fixed 50 ms (an accumulator; a tap between steps waits for the next one), uses the camera's fixed ground basis, and stores the stick in eighths while recording. A live run with analog input replays to the same score and the same final-state hash (`kitchen-daily.test.ts`).
+
+**Rewards:** unchanged and bounded. The catering gig and the research bonus still read the kitchen save; the Daily Kitchen adds a board and a streak, not cash.
+
+**Platform:** the routes (`GET` and `POST /api/kitchen/daily`) need Reddit sign-in, so the board is a playtest step for the author. Locally the card says the run is recorded. Nothing was published.
+
+**On the way:** the shop shows decor-set progress on the Decor tab only; on the All tab it pushed the first card off short screens. A floor test no longer assumes table 1 is offered first, since the door table is cosy after L6.
+
+**Refused:** trusting the client's score with a signature (the replay is the proof). Letting restaurant bonuses into the daily run (it would make the board about upgrades, not cooking).
+
+Devvit or third party: Redis keys `kdaily:<date>` (bests), `kdaily:names:<date>`, `kboard:<date>` (sorted set), 3-day expiry; `kstreak:<uid>`. Code: `src/server/core/kitchen-daily.ts`, `src/server/routes/api.ts`, `src/game/engine.ts` (`startDaily`, recording), `kitchen-replay.ts` (`dailyLevel`), `src/scene/KitchenScene.tsx` (fixed step), `src/arcade/DailyKitchen.tsx`, `TestKitchen.tsx`; tests `kitchen-daily.test.ts`, `kitchen-daily-server.test.ts`, `service-pace.browser.test.tsx`.
+
 ## 2026-11-30 — A deterministic kitchen core (plan v5, V1)
 
 **Decision:** a Test Kitchen shift can be stored as an input log (what the player pressed, tick by tick, at 20 steps a second) and replayed from a fresh kitchen to the same score and the same state hash in every JavaScript engine (`src/game/kitchen-replay.ts`).

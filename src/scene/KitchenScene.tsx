@@ -18,6 +18,7 @@ import { Food } from './Food';
 import type { Ingredient } from '@/game/types';
 import { MOP_SECONDS, SPILL_RADIUS } from '@/game/hazards';
 import { FOLLOW_LIMIT, kitchenFrame, kitchenQuality } from './kitchen-view';
+import { FIXED_BASIS, STEP } from '@/game/kitchen-replay';
 
 export let activeInput:KitchenInput|null=null;
 /** The live input bridge, or null until the canvas has mounted. A function, so a caller never holds a stale binding. */
@@ -33,11 +34,17 @@ function Sky(){
  return <primitive attach="background" object={texture}/>;
 }
 function CameraAndSimulation({phase}:{phase:GameState['phase']}) {
- const {camera,size}=useThree();const forward=useMemo(()=>new THREE.Vector3(),[]);const right=useMemo(()=>new THREE.Vector3(),[]);
+ const {camera,size}=useThree();
  const frame=useRef(kitchenFrame(size.width,size.height,phase));
  useEffect(()=>{const cam=camera as THREE.OrthographicCamera;const f=kitchenFrame(size.width,size.height,phase);frame.current=f;cam.position.set(f.centerX,18,18);cam.lookAt(f.centerX,0,-.5);cam.zoom=f.zoom;cam.updateProjectionMatrix();},[camera,size,phase]);
  useEffect(()=>{activeInput=new KitchenInput(()=>engine.state.phase==='playing'&&!engine.state.paused,()=>{if(engine.state.phase==='playing')engine.pause(!engine.state.paused);});const visibility=()=>{if(document.hidden){activeInput?.clear();engine.pause(true);}};const blur=()=>{activeInput?.clear();engine.pause(true);};document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',blur);return()=>{activeInput?.dispose();activeInput=null;document.removeEventListener('visibilitychange',visibility);window.removeEventListener('blur',blur);};},[]);
- useFrame((_,dt)=>{if(frame.current.follow){const target=Math.max(-FOLLOW_LIMIT,Math.min(FOLLOW_LIMIT,engine.state.chefs[0].x));camera.position.x+=(target-camera.position.x)*Math.min(1,dt*5);camera.lookAt(camera.position.x,0,-.5);}camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,camera.up).normalize();const inputs=activeInput?.read()??[];engine.update(dt,inputs,{rx:right.x,rz:right.z,fx:forward.x,fz:forward.z});},-2);
+ const acc=useRef(0),taps=useRef({pick:[false,false],dash:[false,false]});
+ // The simulation steps at the replay's fixed 50 ms (V1, V2): frame rate never changes a shift. A tap between steps waits for the next one.
+ useFrame((_,dt)=>{if(frame.current.follow){const target=Math.max(-FOLLOW_LIMIT,Math.min(FOLLOW_LIMIT,engine.state.chefs[0].x));camera.position.x+=(target-camera.position.x)*Math.min(1,dt*5);camera.lookAt(camera.position.x,0,-.5);}
+  const inputs=activeInput?.read()??[];inputs.forEach((input,i)=>{taps.current.pick[i]||=input.pick;taps.current.dash[i]||=input.dash;});
+  acc.current=Math.min(acc.current+dt,.25);
+  while(acc.current>=STEP){acc.current-=STEP;const step=inputs.map((input,i)=>({...input,pick:taps.current.pick[i],dash:taps.current.dash[i]}));taps.current={pick:[false,false],dash:[false,false]};engine.update(STEP,step,FIXED_BASIS);}
+ },-2);
  return null;
 }
 function LoadingModels(){

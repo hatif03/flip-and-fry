@@ -23,13 +23,15 @@ it.each(['solo', 'coop'] as const)('%s briefing and ticket bars use each selecte
     expect(begin).toHaveBeenLastCalledWith(false);
     await screen.getByRole('button', { name: 'Practice first', exact: true }).click();
     expect(begin).toHaveBeenLastCalledWith(true);
-    game.start();
+    game.state.progress[mode] = SHIFTS.map(() => 99999); game.state.hazardNext = 99; game.start(); game.state.hazardNext = 99;
     for (let frame = 0; frame < 100; frame++) game.update(.02, []);
     await screen.rerender(<GameHUD state={{ ...game.state }} />);
-    for (const recipe of ['salad', 'burger'] as const) {
+    // A shift opens with its first two dishes; a theme (X2) may give guests longer.
+    const patience = pace.patienceSeconds * (SHIFTS[level].theme?.patience ?? 1);
+    for (const recipe of SHIFTS[level].recipes.slice(0, 2)) {
       const bar = screen.getByRole('progressbar', { name: `${RECIPES[recipe].name} patience` });
-      await expect.element(bar).toHaveAttribute('max', String(pace.patienceSeconds));
-      expect(Number(bar.element().getAttribute('value'))).toBeCloseTo(pace.patienceSeconds - 2);
+      await expect.element(bar).toHaveAttribute('max', String(patience));
+      expect(Number(bar.element().getAttribute('value'))).toBeCloseTo(patience - 2);
     }
   }
 });

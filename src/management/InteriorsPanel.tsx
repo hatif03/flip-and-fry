@@ -63,7 +63,7 @@ export function InteriorsPanel({ state, choose, inspect, action }: {
     <div role="group" aria-label="Furniture categories" className="mb-3 grid grid-cols-4 gap-1">{categories.map(cat => <button type="button" key={cat} aria-pressed={category === cat} onClick={() => setCategory(cat)} className={cn('min-h-11 rounded-full px-1 text-xs font-extrabold', category === cat ? 'bg-teal text-paper' : 'text-ink/65 hover:bg-ink/5')}>{cat}</button>)}</div>
     {view === 'shop' ? <>
       <p className="mb-3 hidden text-xs leading-relaxed text-ink/65 lg:block">Choose a piece, preview it on the grid, then Confirm to buy. Nothing is charged until it fits.</p>
-      {category !== 'Kitchen' && category !== 'Dining' && <SetProgress state={state} />}
+      {category === 'Decor' && <SetProgress state={state} />}
       <div className="space-y-3">{catalogOrder.filter(kind => matchesCategory(kind, category) && shown(kind, tierOf(state))).map(kind => {
         const item = CATALOG[kind], count = state.furniture.filter(f => f.kind === kind).length, price = buyPrice(state, kind), stored = state.storage.includes(kind), affordable = state.cash >= price;
         const gate = RESEARCH_GATE[kind], tierLocked = pieceTier(kind) > tierOf(state), locked = Boolean(gate && !researched(state, gate)) || tierLocked, study = gate ? RESEARCH.find(r => r.id === gate) : undefined;
