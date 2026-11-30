@@ -12,7 +12,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 
 
-const args = process.argv.slice(2), flag = name => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
+const args = process.argv.slice(2), flag = name => args.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 
 const [tag = 'review', out = 'tools/pixel/out/review'] = args.filter(a => !a.startsWith('--'));
 
@@ -62,7 +62,7 @@ try {
 
     page.setDefaultTimeout(30000); page.on('pageerror', e => console.log('pageerror', e.message.slice(0, 300))); page.on('console', m => { if (m.type() === 'error') console.log('console', m.text().slice(0, 300)); });
 
-    await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`http://127.0.0.1:${PORT}/${flag('query') ? `?${flag('query')}` : ''}`, { waitUntil: 'domcontentloaded' });
 
     await page.getByRole('button', { name: /Open restaurant/ }).waitFor();
 
@@ -79,7 +79,10 @@ try {
     if (size === 'phone' && want('kitchenphone')) {
       await kitchen(); await page.waitForTimeout(1500); await shot('phone-kitchen-menu');
       await page.evaluate(() => { const e = window.__k; e.select(2, 'solo'); e.start(); e.state.elapsed = 139.9; e.state.time = 40; e.update(.05, []); e.update(.05, []); e.state.flicker = 0; e.state.messageTime = 0; e.notify(); });
-      await page.waitForTimeout(2500); await shot('phone-hazards'); await page.close(); continue;
+      await page.waitForTimeout(2500); await shot('phone-hazards');
+      // X8 frame-time check: the mean and slowest frame over four seconds of a shift.
+      console.log('frames', flag('query') ?? 'default', await page.evaluate(() => new Promise(done => { const t = []; let last = performance.now(); const step = now => { t.push(now - last); last = now; if (t.length < 400 && t.reduce((a, b) => a + b, 0) < 4000) requestAnimationFrame(step); else { t.shift(); t.sort((a, b) => a - b); done({ frames: t.length, meanMs: Math.round(t.reduce((a, b) => a + b, 0) / t.length), p95Ms: Math.round(t[Math.floor(t.length * .95)]) }); } }; requestAnimationFrame(step); })));
+      await page.close(); continue;
     }
     if (size === 'phone') { await shot('phone'); await page.close(); continue; }
     // X1 and X2: the tier picker, a Banquet briefing and the Banquet kitchen with every new station cooking.

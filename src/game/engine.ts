@@ -418,6 +418,7 @@ export class KitchenEngine {
     s.phase = 'results'; s.paused = false; this.notify();
   }
   prompt(chef: Chef): string {
+    if (this.state.spill && this.inSpill(chef)) return 'Hold Work · Mop';
     const station = this.state.stations.find(st => st.id === chef.near);
     if (!station) return 'Move near a station';
     if (station.fire > 0) return chef.held?.kind === 'extinguisher' ? 'Hold Work · Extinguish' : 'Fire! Find extinguisher';

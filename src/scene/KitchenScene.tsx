@@ -17,6 +17,7 @@ import { Box } from './Primitives';
 import { Food } from './Food';
 import type { Ingredient } from '@/game/types';
 import { MOP_SECONDS, SPILL_RADIUS } from '@/game/hazards';
+import { FOLLOW_LIMIT, kitchenFrame, kitchenQuality } from './kitchen-view';
 
 export let activeInput:KitchenInput|null=null;
 /** The live input bridge, or null until the canvas has mounted. A function, so a caller never holds a stale binding. */
@@ -33,9 +34,10 @@ function Sky(){
 }
 function CameraAndSimulation({phase}:{phase:GameState['phase']}) {
  const {camera,size}=useThree();const forward=useMemo(()=>new THREE.Vector3(),[]);const right=useMemo(()=>new THREE.Vector3(),[]);
- useEffect(()=>{const cam=camera as THREE.OrthographicCamera;const menu=phase==='menu';const wide=size.width>=850;const centerX=menu&&wide?-4.4:0;cam.position.set(centerX,18,18);cam.lookAt(centerX,0,-.5);cam.zoom=Math.min(size.width/(menu&&wide?26:20.5),size.height/(menu?17.5:16));cam.updateProjectionMatrix();},[camera,size,phase]);
+ const frame=useRef(kitchenFrame(size.width,size.height,phase));
+ useEffect(()=>{const cam=camera as THREE.OrthographicCamera;const f=kitchenFrame(size.width,size.height,phase);frame.current=f;cam.position.set(f.centerX,18,18);cam.lookAt(f.centerX,0,-.5);cam.zoom=f.zoom;cam.updateProjectionMatrix();},[camera,size,phase]);
  useEffect(()=>{activeInput=new KitchenInput(()=>engine.state.phase==='playing'&&!engine.state.paused,()=>{if(engine.state.phase==='playing')engine.pause(!engine.state.paused);});const visibility=()=>{if(document.hidden){activeInput?.clear();engine.pause(true);}};const blur=()=>{activeInput?.clear();engine.pause(true);};document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',blur);return()=>{activeInput?.dispose();activeInput=null;document.removeEventListener('visibilitychange',visibility);window.removeEventListener('blur',blur);};},[]);
- useFrame((_,dt)=>{camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,camera.up).normalize();const inputs=activeInput?.read()??[];engine.update(dt,inputs,{rx:right.x,rz:right.z,fx:forward.x,fz:forward.z});},-2);
+ useFrame((_,dt)=>{if(frame.current.follow){const target=Math.max(-FOLLOW_LIMIT,Math.min(FOLLOW_LIMIT,engine.state.chefs[0].x));camera.position.x+=(target-camera.position.x)*Math.min(1,dt*5);camera.lookAt(camera.position.x,0,-.5);}camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,camera.up).normalize();const inputs=activeInput?.read()??[];engine.update(dt,inputs,{rx:right.x,rz:right.z,fx:forward.x,fz:forward.z});},-2);
  return null;
 }
 function LoadingModels(){
@@ -67,9 +69,9 @@ function Spill({spill}:{spill:GameState['spill']}) {
  return <group name="spill" position={[spill.x,.07,spill.z]}><mesh rotation={[-Math.PI/2,0,0]} scale={[left,left,1]}><circleGeometry args={[SPILL_RADIUS,24]}/><meshStandardMaterial color="#3f9fd0" transparent opacity={.8} roughness={.05}/></mesh>{[[.35,.2],[-.3,-.25]].map(([x,z])=><mesh key={x} rotation={[-Math.PI/2,0,0]} position={[x*left,.005,z*left]}><circleGeometry args={[.12*left,12]}/><meshBasicMaterial color="#e9f8fb"/></mesh>)}</group>;
 }
 export default function KitchenScene({state}:{state:GameState}) {
- const [lost,setLost]=useState<boolean>(false);const playing=state.phase==='playing';
- return <GraphicsBoundary><Canvas orthographic shadows dpr={[1,1.5]} camera={{position:[0,18,18],zoom:45,near:.1,far:160}} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}} onCreated={({gl})=>{gl.localClippingEnabled=true;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.1;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();setLost(true);engine.pause(true);});}}>
- <Sky/><fog attach="fog" args={['#e4b395',35,85]}/><ambientLight intensity={state.flicker>0?.25:.65} color="#ffecdb"/><hemisphereLight args={['#ffe6c5','#576a49',state.flicker>0?.45:1.1]}/><directionalLight position={[-8,15,-9]} intensity={state.flicker>0?1:2.5} color="#ffd499" castShadow shadow-mapSize={[2048,2048]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-radius={3} shadow-normalBias={.035} shadow-bias={-.00015}/><directionalLight position={[4,8,12]} intensity={.6} color="#b9d8e0"/>
+ const [lost,setLost]=useState<boolean>(false);const playing=state.phase==='playing';const quality=useMemo(()=>kitchenQuality(),[]);
+ return <GraphicsBoundary><Canvas orthographic shadows dpr={quality.dpr} camera={{position:[0,18,18],zoom:45,near:.1,far:160}} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}} onCreated={({gl})=>{gl.localClippingEnabled=true;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.1;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();setLost(true);engine.pause(true);});}}>
+ <Sky/><fog attach="fog" args={['#e4b395',35,85]}/><ambientLight intensity={state.flicker>0?.25:.65} color="#ffecdb"/><hemisphereLight args={['#ffe6c5','#576a49',state.flicker>0?.45:1.1]}/><directionalLight position={[-8,15,-9]} intensity={state.flicker>0?1:2.5} color="#ffd499" castShadow shadow-mapSize={[quality.shadow,quality.shadow]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-radius={3} shadow-normalBias={.035} shadow-bias={-.00015}/><directionalLight position={[4,8,12]} intensity={.6} color="#b9d8e0"/>
  <CameraAndSimulation phase={state.phase}/><Rooftop/>{state.stations.map(st=><StationView key={`${state.level}-${st.id}`} station={st} playing={playing}/>)}<GardenCrate parts={engine.garden}/><Spill spill={state.spill}/><ChefView id={0} playing={playing}/>{(!playing||state.mode==='coop')&&<ChefView id={1} playing={playing}/>}
  <ActionEffects/><ServiceRewards/><Diners phase={state.phase}/>
  <Confetti active={state.phase==='results'&&(state.results?.stars??0)>0}/>

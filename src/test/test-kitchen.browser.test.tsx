@@ -42,10 +42,10 @@ describe('the Test Kitchen', () => {
     expect(engine.state.phase).toBe('playing'); expect(engine.state.practice).toBe(true);
     await expect.element(screen.getByText(/PRACTICE · 1 \/ 8/)).toBeVisible();
   });
-  it('shows the stick and three buttons on a touch screen', async () => {
+  it('shows the stick, the action button and dash on a touch screen', async () => {
     const touch = await render(<TestKitchen onExit={() => undefined} touch />); begin(true);
     await expect.element(touch.getByTestId('touch-controls')).toBeVisible();
-    for (const name of ['Dash', 'Work', 'Pick']) await expect.element(touch.getByRole('button', { name: new RegExp(`^${name}:`) })).toBeVisible();
+    for (const name of ['Dash', 'Action']) await expect.element(touch.getByRole('button', { name: new RegExp(`^${name}:`) })).toBeVisible();
   });
   it('shows none of them on a keyboard screen', async () => {
     const keys = await render(<TestKitchen onExit={() => undefined} touch={false} />); begin(true);
@@ -55,7 +55,7 @@ describe('the Test Kitchen', () => {
   it('keeps every touch target at least 44 px', async () => {
     await render(<TestKitchen onExit={() => undefined} touch />); begin(true);
     await expect.element(page.getByTestId('touch-controls')).toBeVisible();
-    for (const id of ['stick', 'touch-dash', 'touch-work', 'touch-pick']) {
+    for (const id of ['stick', 'touch-dash', 'touch-action']) {
       const box = page.getByTestId(id).element().getBoundingClientRect(); expect(Math.min(box.width, box.height), id).toBeGreaterThanOrEqual(44);
     }
   });
@@ -82,14 +82,17 @@ describe('the touch controls drive the same input as the keyboard', () => {
     expect([activeInput.touch.x, activeInput.touch.y]).toEqual([0, 0]);
     stick.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2, bubbles: true }));
   });
-  it('holds Work while the finger is down, and sends Pick and Dash once per tap', async () => {
+  it('the action button holds Work for a hold job and sends one Pick for a tap job, and Dash once per tap', async () => {
     await render(<TestKitchen onExit={() => undefined} touch />); begin(true);
-    await expect.element(page.getByTestId('touch-work')).toBeVisible(); await inputReady();
-    const work = page.getByTestId('touch-work').element(), pick = page.getByTestId('touch-pick').element(), dash = page.getByTestId('touch-dash').element();
-    work.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, bubbles: true })); expect(activeInput.touch.work).toBe(true);
-    work.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, bubbles: true })); expect(activeInput.touch.work).toBe(false);
-    pick.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 4, bubbles: true })); expect(activeInput.touch.pick).toBe(true);
-    expect(activeInput.read()[0].pick).toBe(true); expect(activeInput.read()[0].pick).toBe(false); // consumed by the first read
+    await expect.element(page.getByTestId('touch-action')).toBeVisible(); await inputReady();
+    const chef = engine.state.chefs[0], board = engine.state.stations.find(s => s.kind === 'board')!;
+    board.item = { kind: 'lettuce', state: 'raw' }; Object.assign(chef, { x: board.x, z: board.z + 1.25, facing: Math.PI, near: board.id }); engine.notify();
+    await expect.element(page.getByTestId('touch-action')).toHaveTextContent(/Chop/);
+    const action = page.getByTestId('touch-action').element(), dash = page.getByTestId('touch-dash').element();
+    action.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, bubbles: true })); expect(activeInput.touch.work).toBe(true); expect(activeInput.touch.pick).toBe(false);
+    action.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, bubbles: true })); expect(activeInput.touch.work).toBe(false);
+    board.item = null; engine.notify(); await expect.element(page.getByTestId('touch-action')).toHaveTextContent(/Place|Pick/);
+    action.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 4, bubbles: true })); expect(activeInput.read()[0].pick).toBe(true); expect(activeInput.read()[0].pick).toBe(false);
     dash.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 5, bubbles: true })); expect(activeInput.read()[0].dash).toBe(true);
   });
   it('is not shown for two-chef play, which needs two keyboards', async () => {

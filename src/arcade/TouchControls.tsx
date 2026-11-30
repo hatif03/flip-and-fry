@@ -5,7 +5,7 @@ import { DASH_COOLDOWN_SECONDS } from '@/game/config';
 import { cn } from '@/lib/utils';
 import { getActiveInput } from '@/scene/KitchenScene';
 
-/** A phone has no keyboard, so the solo kitchen gets a stick and three buttons. Every target is at least 44 px. */
+/** A phone has no keyboard, so the solo kitchen gets a stick, one action button and a dash. Every target is at least 44 px. */
 const RADIUS = 46, DEAD = .18;
 
 /** True on a touch screen. Tests can force it with ?touch=1. */
@@ -34,24 +34,34 @@ function Stick() {
   </div>;
 }
 
-function Button({ label, hint, className, children, down, up }: { label: string; hint: string; className?: string; children: React.ReactNode; down: () => void; up?: () => void }) {
+function Button({ label, text = label, hint, className, children, down, up }: { label: string; text?: string; hint: string; className?: string; children: React.ReactNode; down: () => void; up?: () => void }) {
   return <button type="button" aria-label={`${label}: ${hint}`} data-testid={`touch-${label.toLowerCase()}`} className={cn('pointer-events-auto flex touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full border-2 border-paper/70 bg-teal/85 text-paper shadow-lg active:scale-95 active:bg-tomato', className)}
     onContextMenu={e => e.preventDefault()} onPointerDown={e => { capture(e.currentTarget, e.pointerId); down(); }} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
-    {children}<span className="text-[10px] font-extrabold uppercase leading-none tracking-wide">{label}</span>
+    {children}<span className="text-[10px] font-extrabold uppercase leading-none tracking-wide">{text}</span>
   </button>;
 }
 
+/**
+ * What the one action button does now (X8), read from the chef's prompt: hold it for a "Hold Work" job (chop, wash, stir, toss, mop,
+ * put out a fire), tap it for everything else (pick up, place, serve). Its label is the job.
+ */
+export function actionFor(prompt: string): { label: string; hold: boolean } {
+  const [verb, what = ''] = prompt.split(' · ');
+  if (verb === 'Hold Work') return { label: what || 'Work', hold: true };
+  if (verb === 'Pick up' || verb === 'Place') return { label: what === 'Serve here' ? 'Serve' : verb, hold: false };
+  return { label: 'Pick', hold: false };
+}
+
 export function TouchControls() {
-  const ready = engine.state.chefs[0].cooldown <= 0;
+  const ready = engine.state.chefs[0].cooldown <= 0, action = actionFor(engine.prompt(engine.state.chefs[0]));
+  const press = (): void => { const input = getActiveInput(); if (!input) return; if (action.hold) input.touch.work = true; else input.touch.pick = true; };
+  const lift = (): void => { const input = getActiveInput(); if (input) input.touch.work = false; };
   return <div data-testid="touch-controls" className="pointer-events-none fixed inset-x-0 bottom-0 z-[25] h-[320px]">
-    <div className="absolute bottom-[150px] left-3"><Stick /></div>
-    <div className="absolute bottom-[104px] right-3 flex items-end gap-2">
+    <div className="absolute bottom-[150px] left-3 [@media(max-height:500px)]:bottom-[92px]"><Stick /></div>
+    <div className="absolute bottom-[104px] right-3 flex items-end gap-2 [@media(max-height:500px)]:bottom-[92px]">
       <Button label="Dash" hint={ready ? 'a short burst' : `ready in ${Math.ceil(engine.state.chefs[0].cooldown)} seconds`} className={cn('size-14', !ready && 'opacity-50')} down={() => { const input = getActiveInput(); if (input) input.touch.dash = true; }}><Zap size={20} aria-hidden /></Button>
-      <div className="flex flex-col gap-2">
-        <Button label="Work" hint="hold to chop, wash or put out a fire" className="size-[72px]" down={() => { const input = getActiveInput(); if (input) input.touch.work = true; }} up={() => { const input = getActiveInput(); if (input) input.touch.work = false; }}><ChefHat size={24} aria-hidden /></Button>
-        <Button label="Pick" hint="pick up or put down" className="size-[72px] bg-tomato/90" down={() => { const input = getActiveInput(); if (input) input.touch.pick = true; }}><Hand size={24} aria-hidden /></Button>
-      </div>
+      <Button label="Action" hint={`${action.hold ? 'hold to' : 'tap to'} ${action.label.toLowerCase()}`} className={cn('size-[88px]', action.hold ? 'bg-teal' : 'bg-tomato/90')} text={action.label} down={press} up={lift}>{action.hold ? <ChefHat size={28} aria-hidden /> : <Hand size={28} aria-hidden />}</Button>
     </div>
-    <p className="sr-only">Dash recharges in {DASH_COOLDOWN_SECONDS} seconds.</p>
+    <p className="sr-only">Dash recharges in {DASH_COOLDOWN_SECONDS} seconds. The action button holds for chopping, washing, stirring and mopping, and taps for everything else.</p>
   </div>;
 }

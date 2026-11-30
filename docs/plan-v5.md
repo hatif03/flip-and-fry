@@ -571,7 +571,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | X5 | **Tools from the skills**: a faster knife, tongs, a timer ring on every order | S | K1 | Done | Each visible in the HUD and tested |
 | X6 | **Better practice**: per recipe, a coach line from real state, a "show me" ghost | M | X1, B2 | Planned | A new player serves within 60 seconds in a scripted browser run |
 | X7 | **Chef cosmetics** unlocked by stars, shown in the kitchen and on the rooftop | S | K7 | Planned | Unlocks are server-checked |
-| X8 | **Phone controls and performance**: one-thumb stick with a contextual action, landscape layout, quality tiers in the kitchen scene | M | none | Planned | Phone screenshots and a frame-time check |
+| X8 | **Phone controls and performance**: one-thumb stick with a contextual action, landscape layout, quality tiers in the kitchen scene | M | none | Done | Phone screenshots and a frame-time check |
 | X9 | **Sound from the shared mixer**: chop, serve, fire and miss synthesised, so the speaker switch rules both games and the audio files can go | S | none | Done | The audio budget falls; the switch silences the kitchen |
 
 ### V. Verified and social kitchen (from plan v4, road 2)
@@ -689,6 +689,8 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Built, waiting for the author's screenshot approval: portraits on the left wall, the trophy shelf (the lock now records good award types in `world.awards`), festival pennants, street decorations by block level, the garden crate in the Test Kitchen, and four decor sets with a +10 atmosphere set bonus and set progress in the shop. |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Approved by the author from screenshots (review items R5 to R9). |
+| 2026-11-30 | X8 | Done: one contextual action button, a phone camera that zooms in and follows the chef, controls that move down in landscape, and a low quality tier for touch and small machines. Frame time measured only on a software renderer (about 360 ms in both tiers, which says nothing about a phone); the real check is part of H2. |
+| 2026-11-30 | Look | The polished look is the default in the whole game (author's choice); `?pixel=1` turns the pixel look on to compare. |
 | 2026-11-30 | X1, X2 | Done: soup (stock pot, stir), flatbread (oven, burns), fries (fryer, beeps then burns) and wok noodles (toss while holding Work); nine shifts in three tiers, layouts built from their recipes, star lines from a scripted kitchen bot with a reachability test; saves hold nine scores (old saves padded). Ramen and dumplings left for later. |
 | 2026-11-30 | X4 | Done: five kitchen events on a fixed timetable per shift (spill, power flicker, VIP, delivery crate, rush), each with a cue, a counter on the results card and a test. Also fixed: the kitchen's menu, briefing and results were rendering off screen in the joined game (fixed on `plan-v5` too). |
 | 2026-11-30 | X9 | Done: the kitchen plays through the rooftop's mixer (five new synthesised cues), one speaker switch for both games, three MP3s deleted; audio in the build 356 KB to 29 KB. |

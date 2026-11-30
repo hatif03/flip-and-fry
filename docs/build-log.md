@@ -4,6 +4,30 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — The polished look is the default again, in the whole game
+
+**Decision:** the pixel look (the palette-snap pass on the rooftop scene, and the square corners and pixel typeface it put on every card, button and heading) is off by default. The game is the polished, smooth-shaded look everywhere, the rooftop and the Test Kitchen alike. `?pixel=1` still turns the pixel look on for comparison (`src/scene/pixel/pixel-settings.ts`); the code and its tests stay.
+
+**Why:** the author compared the Test Kitchen (never pixelated in 3D) with the rooftop and preferred the polished look for the entire game.
+
+**Refused:** deleting the pixel pass and its shaders (they cost nothing when off, and the comparison stays one URL away). The small pixel-art portraits of regulars and neighbours stay: they are pictures in frames, not the rendering style.
+
+Devvit or third party: none.
+
+## 2026-11-30 — Phone controls and a phone camera for the Test Kitchen (plan v5, X8)
+
+**Decision:**
+- **One action button** replaces Pick and Work. It reads the chef's prompt: held for a Work job (chop, wash, stir, toss, mop, put out a fire), tapped for everything else, and labelled with the job ("Chop", "Place", "Serve"). Dash stays.
+- **The phone camera:** on a phone held upright or on its side, a timed shift zooms in (about twice as close upright) and follows the chef left and right, so food, hazards and labels are big enough to read (`src/scene/kitchen-view.ts`).
+- **Landscape:** the stick and buttons move down on a short screen.
+- **Quality tiers:** touch screens, and machines with four cores or 4 GB or less, draw at up to 1.25x pixel ratio with a 1024 shadow map (high: 1.5x and 2048). `?quality=low|high` overrides it.
+
+**Frame-time check:** measured on a 360 by 760 phone viewport in headless Chromium, which draws in software with no GPU: about 360 ms a frame in both tiers. That measures the software renderer, not a phone. The real frame-time check goes with the real-phone pass (H2) on the author's device.
+
+**Refused:** a separate landscape HUD (the existing panels fit once the controls move down). Hiding the station labels on phones (with the zoom they no longer cover the spill).
+
+Devvit or third party: none. Code: `src/arcade/TouchControls.tsx`, `src/scene/kitchen-view.ts`, `src/scene/KitchenScene.tsx`, `src/game/engine.ts` (the "Mop" prompt); tests `kitchen-phone.test.ts`, `test-kitchen.browser.test.tsx`; `tools/review-shot.mjs` (phone shots and the frame timer).
+
 ## 2026-11-30 — Four new recipes and nine shifts in the Test Kitchen (plan v5, X1 and X2)
 
 **Decision (X1):** four recipes, each with its own station and rule.
