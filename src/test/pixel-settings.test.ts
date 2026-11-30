@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { applyPixelUi, autoPixelSize, paletteWeights, pixelSettings, pixelUi } from '@/scene/pixel/pixel-settings';
 
 describe('pixel settings', () => {
-  it('is on by default and picks its size from the screen', () => { expect(pixelSettings('')).toEqual({ enabled: true, k: null }); });
+  it('is off by default (the polished look) and on with ?pixel=1, picking its size from the screen', () => { expect(pixelSettings('')).toEqual({ enabled: false, k: null }); expect(pixelSettings('?pixel=1')).toEqual({ enabled: true, k: null }); });
   it('can be turned off for debugging or forced to a size from 1 to 6', () => {
-    expect(pixelSettings('?pixel=0').enabled).toBe(false); expect(pixelSettings('?k=2').k).toBe(2); expect(pixelSettings('?k=1').k).toBe(1);
+    expect(pixelSettings('?pixel=0').enabled).toBe(false); expect(pixelSettings('?pixel=1').enabled).toBe(true); expect(pixelSettings('?k=2').k).toBe(2); expect(pixelSettings('?k=1').k).toBe(1);
     for (const bad of ['?k=0', '?k=9', '?k=abc', '?k=-3', '?k=']) expect(pixelSettings(bad).k, bad).toBeNull();
   });
 });
@@ -32,11 +32,11 @@ describe('palette weights', () => {
 
 describe('the pixel interface', () => {
   const fakeRoot = () => { const classes = new Set<string>(); return { classes, classList: { toggle: (name: string, force: boolean) => { if (force) classes.add(name); else classes.delete(name); } } }; };
-  it('is on by default and follows the scene switch, with its own switch to compare', () => {
-    expect(pixelUi('')).toBe(true); expect(pixelUi('?pixel=0')).toBe(false); expect(pixelUi('?ui=0')).toBe(false); expect(pixelUi('?ui=1')).toBe(true); expect(pixelUi('?k=2')).toBe(true);
+  it('is off by default and follows the scene switch, with its own switch to compare', () => {
+    expect(pixelUi('')).toBe(false); expect(pixelUi('?pixel=1')).toBe(true); expect(pixelUi('?pixel=1&ui=0')).toBe(false); expect(pixelUi('?pixel=1&ui=1')).toBe(true); expect(pixelUi('?k=2')).toBe(false);
   });
   it('puts the marker class on the page when on, and takes it off when off', () => {
-    const root = fakeRoot(); expect(applyPixelUi(root, '')).toBe(true); expect(root.classes.has('pixel-ui')).toBe(true);
-    expect(applyPixelUi(root, '?ui=0')).toBe(false); expect(root.classes.has('pixel-ui')).toBe(false);
+    const root = fakeRoot(); expect(applyPixelUi(root, '?pixel=1')).toBe(true); expect(root.classes.has('pixel-ui')).toBe(true);
+    expect(applyPixelUi(root, '')).toBe(false); expect(root.classes.has('pixel-ui')).toBe(false);
   });
 });

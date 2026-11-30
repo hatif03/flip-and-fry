@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — The polished look is the default again, in the whole game
+
+**Decision:** the pixel look (the palette-snap pass on the rooftop scene, and the square corners and pixel typeface it put on every card, button and heading) is off by default. The game is the polished, smooth-shaded look everywhere, the rooftop and the Test Kitchen alike. `?pixel=1` still turns the pixel look on for comparison (`src/scene/pixel/pixel-settings.ts`); the code and its tests stay.
+
+**Why:** the author compared the Test Kitchen (never pixelated in 3D) with the rooftop and preferred the polished look for the entire game.
+
+**Refused:** deleting the pixel pass and its shaders (they cost nothing when off, and the comparison stays one URL away). The small pixel-art portraits of regulars and neighbours stay: they are pictures in frames, not the rendering style.
+
+Devvit or third party: none.
+
 ## 2026-11-30 — Host stand, the pass and the growing building (plan v5, F1, F2, P2)
 
 **Decision:** three scene-only pieces, drawn by `src/management/RoomDressing.tsx`. (1) A host stand and a door mat at the entrance, beside the walkway where the queue forms. (2) Every cooking station has a steel shelf and a bell on its cook's side; a finished dish (guest stage `ready`) waits there until a server picks it up. Before, a ready dish was invisible until it was carried. (3) The restaurant's own building rises behind the terrace with the player level: a storey and an awning at level 3, a second storey and lanterns at level 6, a third storey and a rooftop sign at level 9 (on Reddit, from the level the server reports). It hides while the camera looks from behind.

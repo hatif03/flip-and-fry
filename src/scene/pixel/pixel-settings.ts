@@ -1,11 +1,12 @@
 /**
  * How the scene is presented as pixels. `k` is how many CSS pixels one scene pixel covers (a whole number, so every pixel is the
- * same size); null means "pick from the screen width". `?pixel=0` turns the look off and `?k=2` forces a size.
+ * same size); null means "pick from the screen width". The game is polished by default (the author's choice, 30 Nov 2026): `?pixel=1`
+ * turns the pixel look on to compare, and `?k=2` forces a size.
  */
 export type PixelSettings = { enabled: boolean; k: number | null };
 export function pixelSettings(search: string = typeof location === 'undefined' ? '' : location.search): PixelSettings {
   const params = new URLSearchParams(search), k = Math.round(Number(params.get('k')));
-  return { enabled: params.get('pixel') !== '0', k: Number.isFinite(k) && k >= 1 && k <= 6 ? k : null };
+  return { enabled: params.get('pixel') === '1', k: Number.isFinite(k) && k >= 1 && k <= 6 ? k : null };
 }
 /**
  * Pixel size from the width of the canvas in CSS pixels. Always 1: the palette snap and the hard edges give the look, and blocks of
@@ -15,7 +16,7 @@ export function pixelSettings(search: string = typeof location === 'undefined' ?
 export function autoPixelSize(_cssWidth: number): number { return 1; }
 /**
  * The pixel look also dresses the interface: square corners, hard edges and a pixel typeface for headings and numbers. It follows the
- * scene's switch (?pixel=0 turns both off) and has its own (?ui=0), so the two can be compared.
+ * scene's switch (?pixel=1 turns both on) and has its own (?ui=0), so the two can be compared.
  */
 export function pixelUi(search: string = typeof location === 'undefined' ? '' : location.search): boolean {
   return pixelSettings(search).enabled && new URLSearchParams(search).get('ui') !== '0';
