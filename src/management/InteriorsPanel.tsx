@@ -11,7 +11,7 @@ import { TIERS, tierOf } from './tiers';
 
 const categories = ['All', 'Dining', 'Decor', 'Kitchen'] as const;
 type Category = typeof categories[number];
-const catalogOrder: FurnitureKind[] = ['table', 'plant', 'lamp', 'divider', 'bench', ...DECOR_SETS.flatMap(s => s.pieces.filter(k => !['plant', 'lamp', 'divider', 'bench'].includes(k))), 'prep', 'grill', 'pot', 'wok', 'oven', 'bar', 'window'];
+const catalogOrder: FurnitureKind[] = ['table', 'plant', 'lamp', 'divider', 'bench', ...DECOR_SETS.flatMap(s => s.pieces.filter(k => !['plant', 'lamp', 'divider', 'bench'].includes(k))), 'prep', 'grill', 'pot', 'wok', 'oven', 'bar', 'window', 'stairs'];
 /** A set's pieces show in the shop once the set is open or the next tier would open it, so a new player's shop stays short. */
 const shown = (kind: FurnitureKind, tier: number): boolean => pieceTier(kind) <= tier + 1;
 

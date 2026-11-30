@@ -32,6 +32,7 @@ export const HELP: HelpSection[] = [
   ] },
   { id: 'between', title: 'Between nights', Icon: Hammer, lines: [
     'Build: tables, decor and kitchen equipment. New equipment opens new dishes. Decor comes in sets of four (Garden, then Lantern, Retro and Seaside as your restaurant grows): a complete set adds 10 atmosphere.',
+    'At tier 6, a staircase ($900) opens a second floor: a 10 by 10 room above your terrace. The F1 / F2 button switches floors, and Build works on both. Guests and servers climb the stairs, so a table upstairs is a longer walk.',
     'At tier 7, the chef\u2019s table: on Sundays you can open a banquet instead of a dinner. Five courses come one at a time to your VIP table at three times the fair price, and you cook every one at the pass. Serve all five for a star.',
     'From tier 4, a takeaway window: a passer-by orders every 24 seconds of service. Cook it as usual, then tap Box it at the pass, or the team boxes it after five seconds.',
     'From tier 4, a drinks bar: two seated guests in five ask for a drink ($6, no cooking). Tap Pour at the pass, or hire a bartender to pour it after three seconds.',

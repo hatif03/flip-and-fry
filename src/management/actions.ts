@@ -16,7 +16,7 @@ const service = { tick: z.number().int().min(1).max(MAX_SERVICE_TICKS), /** Whos
 /** The restaurant name is the only free text in the game: letters, numbers, spaces and apostrophes, 28 characters. */
 export const restaurantName = z.string().min(1).max(28).regex(/^[\p{L}\p{N} ']+$/u);
 export const actionSchema = z.discriminatedUnion('kind', [
-  z.object({ ...planning, kind: z.literal('place'), item: z.object({ id: z.number().int(), kind: furnitureKind, x: z.number().int().min(0).max(13), z: z.number().int().min(0).max(9), rotation: z.number().int().min(0).max(3) }) }),
+  z.object({ ...planning, kind: z.literal('place'), item: z.object({ id: z.number().int(), kind: furnitureKind, x: z.number().int().min(0).max(23), z: z.number().int().min(0).max(9), rotation: z.number().int().min(0).max(3) }) }),
   z.object({ ...planning, kind: z.literal('sell'), id: z.number().int() }),
   z.object({ ...planning, kind: z.literal('hire'), role: z.enum(['chef', 'server', 'bartender']) }),
   z.object({ ...planning, kind: z.literal('train'), id: z.number().int() }),

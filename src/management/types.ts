@@ -10,7 +10,7 @@ type Validated<T> = T extends (infer U)[] ? Validated<U>[] : T extends object ? 
 /** The two services of a day (see SHIFT_SECONDS). */
 export const SHIFTS = ['lunch', 'dinner', 'banquet'] as const;
 export type Shift = typeof SHIFTS[number];
-export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy', 'bar', 'window']);
+export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy', 'bar', 'window', 'stairs']);
 export type FurnitureKind = z.infer<typeof furnitureKind>;
 /** Every dish the kitchen can cook. The schemas, the menu, the guest orders and the challenges all derive from this one list. */
 export const DISH_IDS = ['salad', 'burger', 'bruschetta', 'soup', 'flatbread', 'skewers', 'steak', 'fries', 'ramen', 'dumplings', 'stirfry', 'friedrice'] as const;
@@ -38,7 +38,7 @@ export const DISHES: Record<Dish, DishInfo> = {
 
 export const pointSchema = z.object({ x: z.number().finite().min(-2).max(16), z: z.number().finite().min(-2).max(16) });
 export type Point = Validated<z.infer<typeof pointSchema>>;
-const furnitureSchema = z.object({ id: z.number().int().nonnegative(), kind: furnitureKind, x: z.number().int().min(0).max(13), z: z.number().int().min(0).max(9), rotation: z.number().int().min(0).max(3) });
+const furnitureSchema = z.object({ id: z.number().int().nonnegative(), kind: furnitureKind, x: z.number().int().min(0).max(23), z: z.number().int().min(0).max(9), rotation: z.number().int().min(0).max(3) });
 export type Furniture = Validated<z.infer<typeof furnitureSchema>>;
 /** A bartender (P10) pours drinks at the drinks bar; never a chef or a server. */
 const roleSchema = z.enum(['chef', 'server', 'bartender']);
@@ -140,7 +140,7 @@ export const orderDelay = (s: Pick<RestaurantState, 'history' | 'rookie'>): numb
 export const QUICK_SEAT = 3, QUICK_ORDER = 2;
 /** A table is cozy when a plant, lantern, bench or screen stands within two tiles of it. A party seated there by hand tips ten percent more. */
 export const COZY_TIP = 1.1;
-export const isCozy = (furniture: readonly Furniture[], table: Furniture): boolean => furniture.some(f => CATALOG[f.kind].comfort > 0 && Math.max(Math.abs(f.x - table.x), Math.abs(f.z - table.z)) <= 2);
+export const isCozy = (furniture: readonly Furniture[], table: Furniture): boolean => furniture.some(f => CATALOG[f.kind].comfort > 0 && f.x >= UPSTAIRS_X === table.x >= UPSTAIRS_X && Math.max(Math.abs(f.x - table.x), Math.abs(f.z - table.z)) <= 2);
 /** The station move: one tap while a dish cooks, best near the middle of its cooking time. */
 export const MOVE_AT = .5, MOVE_PERFECT = .15, MOVE_GOOD = .3;
 export const moveQuality = (ratio: number, perfect = MOVE_PERFECT): 1 | 2 | 3 => { const off = Math.abs(ratio - MOVE_AT); return off <= perfect ? 3 : off <= MOVE_GOOD ? 2 : 1; };
@@ -220,6 +220,7 @@ export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   bench: { name: 'Window bench', description: '+10 atmosphere. A cushioned seat by the window.', price: 160, size: 1, category: 'Atmosphere', comfort: 10 },
   plant: { name: 'Olive planter', description: '+6 atmosphere. Happier guests leave better tips.', price: 65, size: 1, category: 'Atmosphere', comfort: 6 },
   divider: { name: 'Garden screen', description: '+4 atmosphere. Shape a cozy dining nook.', price: 80, size: 1, category: 'Atmosphere', comfort: 4 },
+  stairs: { name: 'Staircase', description: 'Opens your second floor: a 10 by 10 room upstairs, reached by these stairs. Servers walk farther to reach it. Opens at tier 6.', price: 900, size: 1, category: 'Dining', comfort: 0 },
   window: { name: 'Takeaway window', description: 'Passers-by buy a boxed dish here: revenue without a seat. Box it at the pass when it is ready, or the team does after five seconds. Opens at tier 4.', price: 520, size: 1, category: 'Dining', comfort: 0 },
   bar: { name: 'Drinks bar', description: 'Seated guests may order a drink: $6, no cooking. Pour it at the pass, or hire a bartender. Opens at tier 4.', price: 480, size: 1, category: 'Dining', comfort: 2 },
   lamp: { name: 'Warm lantern', description: '+8 atmosphere. A little golden-hour magic.', price: 110, size: 1, category: 'Atmosphere', comfort: 8 },
@@ -274,6 +275,12 @@ export const DISCOUNT_LIFT_MAX = .15;
 export const SAVE_KEY = 'kitchen-rush-restaurant-v1';
 export const CELL = 1.4;
 export const HEIGHT = 10;
+/**
+ * The second floor (P13): ten more columns of the same grid, x 14 to 23, that exist once there is a staircase. They never touch the ground
+ * floor side by side: the only way up is the staircase tile. The scene shows one floor at a time.
+ */
+export const UPSTAIRS_X = 14, UPSTAIRS_WIDTH = 10;
+export const upstairs = (x: number): boolean => x >= UPSTAIRS_X - .5;
 export const width = (state: Pick<RestaurantState, 'expanded'>): number => state.expanded ? 14 : 10;
 export const entrance: Point = { x: 4, z: 9 };
 export const freshTotals = (): Totals => ({ revenue: 0, ingredients: 0, served: 0, missed: 0, tips: 0 });

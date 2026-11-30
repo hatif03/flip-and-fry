@@ -55,7 +55,8 @@ export function RestaurantLabelPositions({ labels }: { labels: LabelRegistry }) 
     for (const [id, element] of labels.current) {
       let object = objects.current.get(id);
       if (!object?.parent) { object = scene.getObjectByName(id); if (object) objects.current.set(id, object); }
-      if (!object) { element.style.visibility = 'hidden'; continue; }
+      let shown = Boolean(object); for (let o: THREE.Object3D | null = object ?? null; o && shown; o = o.parent) shown = o.visible; // a figure on the other floor (P13) hides its label
+      if (!object || !shown) { element.style.visibility = 'hidden'; continue; }
       object.updateWorldMatrix(true, false);
       point.set(0, Number(element.dataset.anchorHeight), 0).applyMatrix4(object.matrixWorld).project(camera);
       if (point.z < -1 || point.z > 1) { element.style.visibility = 'hidden'; continue; }

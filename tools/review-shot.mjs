@@ -16,13 +16,13 @@ const args = process.argv.slice(2), flag = name => args.find(a => a.startsWith(`
 
 const [tag = 'review', out = 'tools/pixel/out/review'] = args.filter(a => !a.startsWith('--'));
 
-const PORT = 5197, tier = Number(flag('tier') ?? 0), level = Number(flag('level') ?? 0), dressed = Number(flag('dressed') ?? 0), sets = args.includes('--sets'), drinks = args.includes('--drinks'), takeaway = args.includes('--takeaway'), banquet = args.includes('--banquet'), only = flag('only')?.split(',');
+const PORT = 5197, tier = Number(flag('tier') ?? 0), level = Number(flag('level') ?? 0), dressed = Number(flag('dressed') ?? 0), sets = args.includes('--sets'), drinks = args.includes('--drinks'), takeaway = args.includes('--takeaway'), banquet = args.includes('--banquet'), upstairs = args.includes('--upstairs'), only = flag('only')?.split(',');
 
 await mkdir(out, { recursive: true });
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 
-const setup = async ({ tier, level, dressed, sets, drinks, takeaway, banquet }) => {
+const setup = async ({ tier, level, dressed, sets, drinks, takeaway, banquet, upstairs }) => {
   const find = path => performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith(path));
   const { restaurant } = await import(find('/src/management/engine.ts'));
   restaurant.reset(); restaurant.welcome(); restaurant.state.cash = 4000;
@@ -42,6 +42,7 @@ const setup = async ({ tier, level, dressed, sets, drinks, takeaway, banquet }) 
     const at = [['divider', 0, 8], ['bench', 1, 8], ['trellis', 2, 8], ['paperLanterns', 5, 8], ['candles', 6, 8], ['lanternArch', 7, 8], ['jukebox', 9, 8], ['neonSign', 10, 8], ['retroClock', 11, 8], ['phoneBooth', 12, 8], ['parasol', 11, 4], ['surfboard', 12, 4], ['shellPlanter', 13, 4], ['lifebuoy', 13, 6]];
     restaurant.state.furniture.push(...at.map(([kind, x, z], i) => ({ id: 200 + i, kind, x, z, rotation: 0 })));
   }
+  if (upstairs) { restaurant.state.tier = 6; restaurant.state.expanded = true; restaurant.state.furniture.push({ id: 310, kind: 'stairs', x: 9, z: 9, rotation: 0 }, { id: 311, kind: 'table', x: 16, z: 4, rotation: 0 }, { id: 312, kind: 'table', x: 19, z: 1, rotation: 0 }, { id: 313, kind: 'plant', x: 15, z: 1, rotation: 0 }, { id: 314, kind: 'lamp', x: 21, z: 6, rotation: 0 }); }
   if (banquet) { restaurant.state.tier = 7; restaurant.state.expanded = true; restaurant.setShift('banquet'); }
   if (takeaway) { restaurant.state.tier = Math.max(4, restaurant.state.tier ?? 4); restaurant.state.expanded = true; restaurant.state.furniture.push({ id: 302, kind: 'window', x: 9, z: 6, rotation: 0 }); }
   if (drinks) { restaurant.state.tier = Math.max(4, restaurant.state.tier ?? 4); restaurant.state.expanded = true; restaurant.state.furniture.push({ id: 300, kind: 'bar', x: 9, z: 5, rotation: 0 }); }
@@ -69,7 +70,7 @@ try {
 
     await page.getByRole('button', { name: /Open restaurant/ }).waitFor();
 
-    await page.evaluate(setup, { tier, level, dressed, sets, drinks, takeaway, banquet });
+    await page.evaluate(setup, { tier, level, dressed, sets, drinks, takeaway, banquet, upstairs });
 
     await page.getByText('Setting the tables…').waitFor({ state: 'detached', timeout: 60000 }).catch(() => undefined);
 
@@ -141,7 +142,7 @@ try {
 
       await page.evaluate(async () => { const { restaurant } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/management/engine.ts'))); restaurant.reset(); restaurant.welcome(); restaurant.notify(); });
 
-      await page.evaluate(setup, { tier, level, dressed, sets, drinks, takeaway, banquet }); await page.getByRole('button', { name: 'Reset view' }).click(); await page.waitForTimeout(1500);
+      await page.evaluate(setup, { tier, level, dressed, sets, drinks, takeaway, banquet, upstairs }); await page.getByRole('button', { name: 'Reset view' }).click(); await page.waitForTimeout(1500);
 
     }
 
@@ -161,6 +162,15 @@ try {
       for (let i = 0; i < 2; i++) { await page.getByRole('button', { name: 'Zoom in' }).click().catch(() => undefined); await page.waitForTimeout(500); } await page.waitForTimeout(1200); await shot('drinks-close');
       await page.evaluate(() => { const r = window.__r; r.state.staff.push({ id: 301, name: 'Rye', role: 'bartender', level: 1, x: 9, z: 6, yaw: Math.PI, route: [], task: 'idle', guestId: null, stationId: null, timer: 0 }); r.notify(); });
       await page.waitForTimeout(1500); await shot('bartender');
+    }
+    // P13: the ground floor with its staircase, the second floor, Build on the second floor, and guests served upstairs.
+    if (want('floors')) {
+      await shot('floor1');
+      await page.getByRole('button', { name: 'Show the second floor' }).click(); await page.waitForTimeout(1500); await shot('floor2');
+      await page.getByRole('button', { name: 'Build', exact: true }).click(); await page.waitForTimeout(1200); await shot('floor2-build');
+      await page.getByRole('button', { name: 'Close panel' }).click().catch(() => undefined); await page.waitForTimeout(600);
+      await page.evaluate(async () => { const { restaurant } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/management/engine.ts'))); const r = restaurant, s = r.state; r.open(); for (let i = 0; i < 3000 && s.phase === 'service'; i++) { r.update(.1); if (s.guests.filter(g => g.x >= 14 && g.stage !== 'leaving').length >= 2) break; } r.pause(true); });
+      await page.waitForTimeout(1500); await shot('floor2-service');
     }
     if (want('hazards')) {
       // X4: a Last Call shift with the clock moved on, so every hazard on its timetable is in play at once.

@@ -531,7 +531,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | P10 | **Drinks bar and bartender** (tier 4) with the Pour job | L | P6 | R1 | Done | Engine and replay tests; the bartender fallback; pass row and phone screenshot |
 | P11 | **Takeaway window** (tier 4) with the Box it job | L | P6 | R1 | Done | Same as P10 |
 | P12 | **Private room** (tier 5) | M | P6 | R1 | Done | Engine test for VIP tips and patience there |
-| P13 | **Second floor** (tier 6) | L | P6 | R1, R3 | Planned | Pathing tests across the stairs; camera and Build work on both floors; phone frame-time check |
+| P13 | **Second floor** (tier 6) | L | P6 | R1, R3 | Done | Pathing tests across the stairs; camera and Build work on both floors; phone frame-time check |
 | P14 | **Chef's table** weekly banquet shift (tier 7) | M | P6 | R6 | Done | Its own keys and board, like lunch; replay test |
 | P15 | **Staff growth**: levels to 10, experience from worked nights, traits | L | P6 | R1, R5 | Done | Engine tests per trait; experience comes only from the receipt |
 | P16 | **Recipe book**: per-dish perfect plates in the receipt, mastery 0 to 3, signature dishes | M | P6 | R6 | Done | Receipt field replays identically; mastery tests; the K4 shortcut is capped |
@@ -689,6 +689,7 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Built, waiting for the author's screenshot approval: portraits on the left wall, the trophy shelf (the lock now records good award types in `world.awards`), festival pennants, street decorations by block level, the garden crate in the Test Kitchen, and four decor sets with a +10 atmosphere set bonus and set progress in the shop. |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Approved by the author from screenshots (review items R5 to R9). |
+| 2026-12-01 | P13 | Done: the second floor (tier 6): a staircase opens ten more columns reached only through it; a floor switch, an upper deck, and Build on both floors; pathing tests across the stairs and an upstairs night that replays; frame time only on a software renderer (the real check is H2). |
 | 2026-12-01 | V4 | Done in code: online kitchen co-op in lockstep (host stamps both chefs' input changes 0.3 s ahead, heartbeats with a hash, the friend never steps past them), a server relay with rooms, a lockstep rig test on three networks and a two-account test. Two real accounts is the author's playtest step. |
 | 2026-12-01 | P14 | Done: the chef's table, a Sunday banquet shift at tier 7: five courses at 3x fair price, every one cooked at the pass; its own keys and board like lunch; a replay test; the server checks the day and the tier. |
 | 2026-12-01 | P11 | Done: the takeaway window (tier 4): a passer-by every 24 s of service, cooked as usual, Box it at the pass or the team after 5 s; only with a window, so the 96 goldens are unchanged; a Box it replays to one hash; pass row on desktop and phone. |

@@ -4,6 +4,24 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-01 — The second floor (plan v5, P13)
+
+**Decision:** at tier 6 a **staircase** ($900, one tile) opens a second floor, a 10 by 10 room above the terrace.
+- **The grid:** the engine keeps its one grid; the second floor is ten more columns (x 14 to 23) that exist only once there is a staircase. They never touch the ground floor side by side; the only way up is the staircase tile. The path search links the staircase to its landing, the same place one floor up.
+- **Climbing:** a walker who reaches the stairs steps straight up, so nobody ever stands between the floors.
+- **Walking farther:** guests and servers walk to the stairs and on from the landing, so a table upstairs is a longer walk and layout matters again.
+- **Placement rules:** one staircase, on the ground floor, in the first ten columns (the floor above is ten wide), with its landing kept clear. The stairs cannot be sold while the second floor is furnished. Cosiness counts only on a piece's own floor.
+
+**Camera and Build on both floors:** an F1 / F2 button (shown once there is a staircase) switches the scene between floors. The second floor is drawn over the terrace's first ten columns as a raised cream deck with rails and the top of the stairs, and the ground floor's furniture, guests, staff and labels are hidden. Build works on either floor: the grid, the preview and the shop place on the floor in view.
+
+**Checks:** paths reach an upstairs table only through the staircase, and the floors touch nowhere else. The placement rules hold. The tier gate works. A night with only upstairs tables serves its guests, with nobody standing between floors. An upstairs night replays to one hash. The 96 golden hashes are unchanged, since no saved park has a staircase.
+
+**Frame time:** showing one floor at a time keeps the draw calls near one room's worth (the deck is one instanced batch). As with X8, it was measured only on a software renderer, so the real phone check belongs to H2.
+
+**Refused:** drawing both floors stacked (the upper deck would hide the room below from the camera). A second floor wider than ten (it would overhang the building). An elevator.
+
+Devvit or third party: none. Code: `src/management/types.ts` (`UPSTAIRS_X`, the staircase, furniture x up to 23), `layout.ts` (bounds, the staircase link, the rules), `engine.ts` (the climb, one staircase, no selling it under a furnished floor), `actions.ts`, `decor-sets.ts`, `scene-floor.ts`, `RestaurantScene.tsx` (`UpperDeck`, the floor filter), `Agents.tsx`, `RestaurantLabels.tsx`, `ManagementGame.tsx` (the F1 / F2 button), `FurnitureView.tsx`, `Panels.tsx`, `InteriorsPanel.tsx`, `help-content.ts`; tests `second-floor.test.ts`, `restaurant-grid.test.ts`.
+
 ## 2026-12-01 — Online kitchen co-op in lockstep (plan v5, V4)
 
 **Decision:** two friends can cook one Test Kitchen shift on two devices. In co-op mode, "Host online" opens a room for the chosen shift; the friend types the host's username and taps Join. The host plays chef 1 and the friend chef 2, each with their own keyboard or touch controls. Two chefs on one keyboard is unchanged.

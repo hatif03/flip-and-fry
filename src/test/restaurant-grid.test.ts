@@ -25,7 +25,7 @@ describe('furniture alignment grid', () => {
     const item = { ...table, kind }, bounds = footprintBounds(item);
     expect((bounds.right - bounds.left) / CELL).toBeCloseTo(CATALOG[kind].size);
     expect((bounds.front - bounds.back) / CELL).toBeCloseTo(CATALOG[kind].size);
-    const cells = occupied([item]); expect(cells.size).toBe(bounds.size ** 2);
+    const cells = occupied([item]); expect(cells.size).toBe(kind === 'stairs' ? 0 : bounds.size ** 2); // the staircase is walked on: it is the way up (P13)
     for (const key of cells) {
       const [x, z] = key.split(',').map(Number);
       expect(x * CELL).toBeGreaterThan(bounds.left); expect(x * CELL).toBeLessThan(bounds.right);

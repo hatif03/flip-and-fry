@@ -7,7 +7,7 @@ import { nextBeat } from './album';
 import { ProfileCard, Showcase } from './StreetCard';
 import { NIGHTS_PER_LEVEL, TRAITS, TRAIT_IDS, staffLevelCap, traitsOwed } from './staff';
 import { tierInfo } from './tiers';
-import { Flower2, LampCeiling, Sparkles, Music, Zap, Clock, Phone, Umbrella, Waves, Shell, LifeBuoy, Sofa, FlaskConical, Armchair, ChefHat, Flame, Leaf, Lamp, Fence, LockKeyhole, Soup, CookingPot, Utensils, Plus, Minus, Star, UserPlus, Users, ArrowUpRight, Trash2, TrendingUp, Check, Award, Coins, UtensilsCrossed, ArrowRight , Wine , ShoppingBag } from 'lucide-react';
+import { Flower2, LampCeiling, Sparkles, Music, Zap, Clock, Phone, Umbrella, Waves, Shell, LifeBuoy, Sofa, FlaskConical, Armchair, ChefHat, Flame, Leaf, Lamp, Fence, LockKeyhole, Soup, CookingPot, Utensils, Plus, Minus, Star, UserPlus, Users, ArrowUpRight, Trash2, TrendingUp, Check, Award, Coins, UtensilsCrossed, ArrowRight , Wine , ShoppingBag , Footprints } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { GOALS, restaurant } from './engine';
@@ -24,7 +24,7 @@ import { money } from './format';
 import { WeeklyRevenue } from './WeeklyRevenue';
 import { RoadAhead } from './RoadAhead';
 import { DailyRound } from './DailyRound';
-const furnitureIcons: Record<FurnitureKind, typeof Armchair> = { table: Armchair, prep: ChefHat, grill: Flame, bench: Sofa, pot: CookingPot, wok: Utensils, oven: Flame, plant: Leaf, divider: Fence, lamp: Lamp, trellis: Flower2, paperLanterns: LampCeiling, candles: Flame, lanternArch: Sparkles, jukebox: Music, neonSign: Zap, retroClock: Clock, phoneBooth: Phone, parasol: Umbrella, surfboard: Waves, shellPlanter: Shell, lifebuoy: LifeBuoy , bar: Wine , window: ShoppingBag };
+const furnitureIcons: Record<FurnitureKind, typeof Armchair> = { table: Armchair, prep: ChefHat, grill: Flame, bench: Sofa, pot: CookingPot, wok: Utensils, oven: Flame, plant: Leaf, divider: Fence, lamp: Lamp, trellis: Flower2, paperLanterns: LampCeiling, candles: Flame, lanternArch: Sparkles, jukebox: Music, neonSign: Zap, retroClock: Clock, phoneBooth: Phone, parasol: Umbrella, surfboard: Waves, shellPlanter: Shell, lifebuoy: LifeBuoy , bar: Wine , window: ShoppingBag , stairs: Footprints };
 export type Panel = 'build' | 'garden' | 'team' | 'menu' | 'goals' | 'money' | 'street';
 export type Action = (error: string | null) => void;
 export function SmallButton({ children, onClick, disabled, className, label }: { children: ReactNode; onClick: () => void; disabled?: boolean; className?: string; label?: string }) {

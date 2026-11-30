@@ -16,7 +16,7 @@ export const DECOR_SETS: readonly DecorSet[] = [
 /** The tier a piece opens at: its set's, except the four pieces that were in the shop before sets (always open). */
 const ALWAYS_OPEN: readonly FurnitureKind[] = ['plant', 'divider', 'bench', 'lamp'];
 /** Pieces that open at a tier of their own (P10, P11). */
-const TIER_PIECES: Partial<Record<FurnitureKind, number>> = { bar: 4, window: 4 };
+const TIER_PIECES: Partial<Record<FurnitureKind, number>> = { bar: 4, window: 4, stairs: 6 };
 export const pieceTier = (kind: FurnitureKind): number => TIER_PIECES[kind] ?? (ALWAYS_OPEN.includes(kind) ? 1 : DECOR_SETS.find(s => s.pieces.includes(kind))?.tier ?? 1);
 export const setProgress = (furniture: readonly { kind: FurnitureKind }[], set: DecorSet): number => set.pieces.filter(k => furniture.some(f => f.kind === k)).length;
 export const completeSets = (furniture: readonly { kind: FurnitureKind }[]): number => DECOR_SETS.filter(s => setProgress(furniture, s) === s.pieces.length).length;

@@ -1,7 +1,7 @@
 import { accessPoints, findPath, layoutError, localPoint, placementError, seatPoint } from './layout';
 import { pieceTier } from './decor-sets';
 import { BANQUET_COURSES, BANQUET_PRICE, BANQUET_TIER } from './banquet';
-import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, BARTENDER_POUR, DRINK_CHANCE, DRINK_PRICE, TAKEAWAY_GAP, TAKEAWAY_TABLE, TAKEAWAY_TEAM, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
+import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, UPSTAIRS_X, BARTENDER_POUR, DRINK_CHANCE, DRINK_PRICE, TAKEAWAY_GAP, TAKEAWAY_TABLE, TAKEAWAY_TEAM, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
 import { headlineEffects, mixSeed, type DailyHeadline, type HeadlineEffects } from './daily-headline';
@@ -89,7 +89,10 @@ function walk(agent: Point & { route: Point[]; yaw: number }, dt: number, speed:
   let remaining = dt * speed;
   while (agent.route.length && remaining > 0) {
     // sqrt is exactly rounded in every JS engine; the built-in hypotenuse helper is not, and replay must match across V8 and JavaScriptCore.
-    const next = agent.route[0], dx = next.x - agent.x, dz = next.z - agent.z, length = Math.sqrt(dx * dx + dz * dz);
+    const next = agent.route[0];
+    // Up or down the staircase (P13): the step between the floors is taken at once; only routes through a staircase ever cross.
+    if (next.x >= UPSTAIRS_X !== agent.x >= UPSTAIRS_X - .5) { agent.x = next.x; agent.z = next.z; agent.route.shift(); continue; }
+    const dx = next.x - agent.x, dz = next.z - agent.z, length = Math.sqrt(dx * dx + dz * dz);
     if (length > .001) agent.yaw = Math.atan2(dx, dz);
     if (length <= remaining) { agent.x = next.x; agent.z = next.z; agent.route.shift(); remaining -= length; }
     else { agent.x += dx / length * remaining; agent.z += dz / length * remaining; remaining = 0; }
@@ -249,6 +252,7 @@ export class RestaurantEngine {
     if (existing && existing.kind !== item.kind) return 'Move the selected furniture without changing its type.';
     const gate = RESEARCH_GATE[item.kind];
     if (!existing && gate && !researched(this.state, gate)) { const study = RESEARCH.find(r => r.id === gate)!; return `Research the ${study.title.toLowerCase()} first: ${study.at} points, you have ${this.state.research.points}.`; }
+    if (!existing && item.kind === 'stairs' && this.state.furniture.some(f => f.kind === 'stairs')) return 'One staircase is enough.';
     if (!existing && pieceTier(item.kind) > tierOf(this.state)) return `The ${CATALOG[item.kind].name.toLowerCase()} opens at tier ${pieceTier(item.kind)}, ${TIERS[pieceTier(item.kind) - 1].name}.`;
     const stored = !existing && this.state.storage.includes(item.kind), price = buyPrice(this.state, item.kind);
     if (!existing && this.state.cash < price) return 'Not enough cash. Serve a day or sell something you no longer need.';
@@ -258,6 +262,7 @@ export class RestaurantEngine {
     this.relocateStaff(); this.record({ tick: 0, kind: 'place', item: { id: item.id, kind: item.kind, x: item.x, z: item.z, rotation: item.rotation } }); this.changed(`${CATALOG[item.kind].name} ${existing ? 'moved' : 'built'}. A little more you.`); return null;
   }
   sell(id: number): string | null {
+    const stair = this.state.furniture.find(f => f.id === id && f.kind === 'stairs'); if (stair && this.state.furniture.some(f => f.x >= UPSTAIRS_X)) return 'Clear the second floor before you take the stairs away.';
     if (this.state.phase !== 'planning') return 'Wait until closing to sell furniture.';
     const item = this.state.furniture.find(f => f.id === id); if (!item) return 'Select a piece of furniture first.';
     if (this.state.furniture.length === 1) return 'Keep at least one piece of furniture.';
