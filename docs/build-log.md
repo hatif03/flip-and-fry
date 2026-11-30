@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — The kitchen cook-off: Daily Kitchen stars for the block party (plan v5, V5)
+
+**Decision:** the stars a replayed Daily Kitchen run earns count for the week's block party, through the same `addPartyStars` the verified restaurant nights use, so they also raise the block level when a party tier is reached. Only the stars above your best today count, so a day adds at most three per player (`KITCHEN_PARTY_MAX`), and sending the same run again adds nothing. The results card says "+2 stars for the block party".
+
+**Why:** plan v5 V5: the kitchen and the restaurant should feed one community goal, and V2 made kitchen stars verifiable, so they can.
+
+**Refused:** counting unverified Test Kitchen stars (any shift outside the Daily Kitchen): the server cannot replay them.
+
+Devvit or third party: none. Redis: the existing `party:<week>` counters. Code: `src/server/core/kitchen-daily.ts`, `src/arcade/DailyKitchen.tsx`; test `kitchen-daily-server.test.ts`.
+
 ## 2026-11-30 — Ghost runs in the Daily Kitchen (plan v5, V3)
 
 **Decision:** the server keeps the log behind each player's best Daily Kitchen run, and serves it as a ghost: the day's top run, or a named player's (`GET /api/kitchen/daily/ghost`). After a daily run there are two buttons. "Watch the best run" plays the ghost's log in your own kitchen from the start; a banner says whose run it is, and nothing is saved. "Race it" starts a new daily run with the ghost replayed beside you in lockstep, and its score shown next to yours. Off Reddit, both use your own last run.

@@ -5,7 +5,7 @@ import { SHIFTS } from '@/game/config';
 import { engine } from '@/game/engine';
 import { GhostRace, dailyLevel, validLog, type KitchenLog } from '@/game/kitchen-replay';
 
-type Board = { level: number; top: { name: string; score: number }[]; mine: number | null; rank: number | null; streak: number; score?: number };
+type Board = { level: number; top: { name: string; score: number }[]; mine: number | null; rank: number | null; streak: number; score?: number; party?: number };
 
 /** The Test Kitchen menu's way into today's Daily Kitchen (V2): the date's shift, plain, recorded for the server to replay. */
 export function DailyKitchenButton({ date }: { date: string }) {
@@ -29,7 +29,7 @@ export function DailyVerdict() {
     {state.kind === 'local' && <p className="text-sm font-bold text-ink/65">Your run is recorded. On Reddit the server replays it for today’s board.</p>}
     {state.kind === 'error' && <p role="alert" className="text-sm font-bold text-tomato">{state.error}</p>}
     {state.kind === 'done' && state.board && <>
-      <p className="text-sm font-extrabold">Checked by the server: {state.board.score} points{state.board.rank ? ` · #${state.board.rank} today` : ''}{state.board.streak > 1 ? ` · ${state.board.streak}-day streak` : ''}</p>
+      <p className="text-sm font-extrabold">Checked by the server: {state.board.score} points{state.board.rank ? ` · #${state.board.rank} today` : ''}{state.board.streak > 1 ? ` · ${state.board.streak}-day streak` : ''}{state.board.party ? ` · +${state.board.party} star${state.board.party > 1 ? 's' : ''} for the block party` : ''}</p>
       <ol className="mt-2 space-y-1 text-sm">{state.board.top.slice(0, 5).map((row, i) => <li key={`${row.name}-${i}`} className="flex justify-between font-bold"><span>{i + 1}. u/{row.name}</span><span className="tabular-nums">{row.score}</span></li>)}</ol>
     </>}
     {state.kind !== 'sending' && <GhostButtons />}

@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { pilotLog } from '@/game/kitchen-pilot';
 import { GhostRace, dailyLevel, replayKitchen, type KitchenLog } from '@/game/kitchen-replay';
 import { createDailyHeadline } from '@/management/daily-headline';
-import { dailyBoard, dailyGhost, submitDaily } from '@/server/core/kitchen-daily';
+import { KITCHEN_PARTY_MAX, dailyBoard, dailyGhost, submitDaily } from '@/server/core/kitchen-daily';
+import { partyView } from '@/server/core/block';
+import { targets } from '@/game/config';
 import type { Deps, Player } from '@/server/core/game';
 import { FakeStore } from './fake-store';
 
@@ -47,5 +49,12 @@ describe('the Daily Kitchen on the server', () => {
     const again = replayKitchen(top.log); if ('error' in again) throw new Error(again.error); expect(again.score).toBe(top.score);
     const race = new GhostRace(top.log as KitchenLog, top.name); for (let i = 0; i < 4000; i++) race.step(); expect(race.score).toBe(top.score);
     expect(good(await dailyGhost(deps, 'BOB')).name).toBe('bob'); expect(await dailyGhost(deps, 'carol')).toMatchObject({ ok: false, status: 409 });
+  });
+  it('the stars of a run count for the block party, only above your best today, at most three a day (V5)', async () => {
+    const log = today('2026-12-09'), first = good(await submitDaily(deps, alice, { log }));
+    expect(first.party).toBe(Math.min(KITCHEN_PARTY_MAX, first.stars)); expect((await partyView(store, '2026-12-09', alice.id)).mine).toBe(first.party);
+    const again = good(await submitDaily(deps, alice, { log })); expect(again.party).toBe(0); // the same run twice counts once
+    expect((await partyView(store, '2026-12-09', alice.id)).mine).toBeLessThanOrEqual(KITCHEN_PARTY_MAX);
+    expect(targets(log.level, 'solo')).toHaveLength(3); // three stars a shift is the most a day can add
   });
 });
