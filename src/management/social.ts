@@ -32,7 +32,7 @@ export const neighborLine = (n: { name: string; outcome: 'served' | 'left' | 'pa
   n.outcome === 'served' ? `${n.name} was served in ${n.wait}s${n.quality === 3 ? ', perfectly cooked' : ''} and left a $${n.tip} tip` : n.outcome === 'left' ? `${n.name} waited too long and left` : `${n.name} looked in, but nothing on the menu was for them`;
 
 /** The neighborhood's shapes, shared by the server that builds them and the panel that shows them. */
-export type DoorSummary = { id: string; kind: 'real' | 'sample'; kitchen: string; style: string; host: string | null; blurb: string };
+export type DoorSummary = { id: string; kind: 'real' | 'sample'; kitchen: string; style: string; host: string | null; blurb: string; /** The host's trophy shelf when the door opened (P19). */ trophies?: string[] };
 export type VisitResult = { door: DoorSummary; outcome: 'served' | 'left' | 'passed'; tip: number; wait: number; line: string };
 export type BulletinNote = { visitor: string; kitchen: string; outcome: 'served' | 'left' | 'passed'; tip: number; line: string; thought: string; date: string };
 export type NeighborhoodView = { doors: DoorSummary[]; mine: boolean; allowed: boolean; bulletin: BulletinNote[] };

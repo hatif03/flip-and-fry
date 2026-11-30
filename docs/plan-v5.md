@@ -510,8 +510,8 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 
 | ID | Item | Size | Needs | Status | Done when |
 |---|---|---|---|---|---|
-| G5 | **Longer team fallbacks** on nights 1 to 3 | M | author decision 7 | Planned | Bots re-run, gates pass, goldens refreshed, a build-log entry with the numbers |
-| L6 | **Starter layout**: cosy table nearest the door | S | author decision | Planned | Same as G5 |
+| G5 | **Longer team fallbacks** on nights 1 to 3 | M | author decision 7 | Done | Bots re-run, gates pass, goldens refreshed, a build-log entry with the numbers |
+| L6 | **Starter layout**: cosy table nearest the door | S | author decision | Done | Same as G5 |
 | H1 | **Journeys for the tour** (4.12) and a dashboard note in `testing.md` | S | B2 | Done | Events visible in `devvit logs` during a playtest |
 | H2 | **Real-phone pass** of the guided lunch (see `remaining-work.md` section 2A for the device options) | S | B2, C1 | Planned | Screenshots or a recording from a real phone in the Log |
 
@@ -536,8 +536,8 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | P15 | **Staff growth**: levels to 10, experience from worked nights, traits | L | P6 | R1, R5 | Done | Engine tests per trait; experience comes only from the receipt |
 | P16 | **Recipe book**: per-dish perfect plates in the receipt, mastery 0 to 3, signature dishes | M | P6 | R6 | Done | Receipt field replays identically; mastery tests; the K4 shortcut is capped |
 | P17 | **Regulars' album** with portraits on the wall | M | none | R6 | Done | A finished story adds the decor piece once |
-| P18 | **Decor sets** and the set bonus | M | P6 | R5 | Review | Engine test for the bonus; shop shows set progress |
-| P19 | **Trophy shelf** in the room and on visits | S | none | R3 | Review | Screenshot; trophies read only verified results |
+| P18 | **Decor sets** and the set bonus | M | P6 | R5 | Done | Engine test for the bonus; shop shows set progress |
+| P19 | **Trophy shelf** in the room and on visits | S | none | R3 | Done | Screenshot; trophies read only verified results |
 | P20 | **Food festival** each week | M | P3 | R6 | Done | Server test: counts only verified serves of the featured dish |
 | P21 | **Season track** (four weeks, cosmetic only) | M | P4 | R6 | Done | Server tests: moved only by verified stars and rounds; rewards granted once; reset by the scheduler and lazily on first request |
 | P22 | **Block level** and street decorations | M | none | R7 | Done | Server test for block XP from party tiers; decorations in the city view |
@@ -688,3 +688,6 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-29 | X3 | Done: date-seeded kitchen orders (two kitchens on one date get the same orders) and Endless (no clock, faster orders, three misses end it, a best only; no stars, points or rewards). |
 | 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Built, waiting for the author's screenshot approval: portraits on the left wall, the trophy shelf (the lock now records good award types in `world.awards`), festival pennants, street decorations by block level, the garden crate in the Test Kitchen, and four decor sets with a +10 atmosphere set bonus and set progress in the shop. |
+| 2026-11-30 | P17, P18, P19, P20, P22, K6 | Approved by the author from screenshots (review items R5 to R9). |
+| 2026-11-30 | P19 | Done: an open door keeps the host's trophy shelf from when it opened, and the list of kitchens to visit shows it. |
+| 2026-11-30 | G5, L6 | Done: a park the server opens for a new player carries `rookie`, and on its first three services the team seats after 7 s (not 4) and takes orders after 5 s (not 3). The starter's second planter moves to (4,3), so the table nearest the door is cosy. Team-alone guests served unchanged (118 on the judging week); bots pass; 96 goldens refreshed. |

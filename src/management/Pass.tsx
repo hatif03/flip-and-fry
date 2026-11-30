@@ -7,7 +7,7 @@ import { tableNumber as tableAt } from './layout';
 import { ladderOn, unlocked } from './ladder';
 import { ladderCtx } from './Coach';
 import { skill } from './skills';
-import { COMPS_PER_NIGHT, COOK_BURN, DEAL_COST, INCIDENT_TTL, MOVE_AT, STATION_MOVE, SWAP_COST, HOST_DELAY, ORDER_DELAY, shiftLength, DISHES, guestPatienceSeconds, idealPrep, isCozy, type Guest } from './types';
+import { COMPS_PER_NIGHT, COOK_BURN, DEAL_COST, INCIDENT_TTL, MOVE_AT, STATION_MOVE, SWAP_COST, hostDelay, orderDelay, shiftLength, DISHES, guestPatienceSeconds, idealPrep, isCozy, type Guest } from './types';
 
 import { cookZone, type CookZone } from './cook-zone';
 export { cookZone, type CookZone };
@@ -92,7 +92,7 @@ function FloorRow({ job: j }: { job: Job }) {
   const s = restaurant.state, g = j.guest, value = g ? Math.max(0, 1 - g.waiting / guestPatienceSeconds(s)) : .7;
   const tables = s.furniture.filter(f => f.kind === 'table').map((table, i) => ({ table, n: i + 1, seat: [0, 1].find(k => restaurant.seatFree(table, k)), cozy: isCozy(s.furniture, table), vip: Boolean(s.privateTables?.includes(table.id)) })).filter(t => t.seat !== undefined).sort((a, b) => (g?.special ? Number(b.vip) - Number(a.vip) : 0) || Number(b.cozy) - Number(a.cozy));
   const title = j.kind === 'seat' ? `${who(g!)} at the door` : j.kind === 'order' ? `Table ${tableNumber(g!.tableId)}: order` : j.kind === 'serve' ? `${DISHES[g!.dish].name} is ready` : `Table ${tableNumber(j.tableId!)} is dirty`;
-  const secs = j.kind === 'seat' ? Math.ceil(HOST_DELAY - g!.waiting) : j.kind === 'order' ? Math.ceil(ORDER_DELAY - g!.timer) : null;
+  const secs = j.kind === 'seat' ? Math.ceil(hostDelay(s) - g!.waiting) : j.kind === 'order' ? Math.ceil(orderDelay(s) - g!.timer) : null;
   return <div className={rowClass(value < .3)}>
     <div className="min-w-0 flex-1">
       <p className="truncate text-sm font-extrabold leading-tight">{title}{g?.special && <Vip />}{secs !== null && <span className="ml-1.5 text-[10px] font-bold text-ink/50">team in {Math.max(0, secs)}s</span>}</p>

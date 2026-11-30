@@ -1,6 +1,6 @@
 import { accessPoints, findPath, layoutError, placementError, seatPoint } from './layout';
 import { pieceTier } from './decor-sets';
-import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, HOST_DELAY, ORDER_DELAY, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
+import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
 import { headlineEffects, mixSeed, type DailyHeadline, type HeadlineEffects } from './daily-headline';
@@ -560,7 +560,7 @@ export class RestaurantEngine {
     Object.assign(guest, { tableId: table.id, seat, x: entrance.x, z: entrance.z, route, stage: 'arriving' });
     return null;
   }
-  /** After HOST_DELAY seconds at the door the team seats the party at the first free seat. */
+  /** After hostDelay seconds (longer on the first nights) at the door the team seats the party at the first free seat. */
   private autoSeat(guest: Guest): void { const free = this.firstFreeSeat(guest); if (free) this.seatGuest(guest, free.table, free.seat); }
   /** Seat the party at the door at a table of your choice. A table with something cosy near it tips ten percent more. */
   seat(guestId: number, tableId: number, seat: number): string | null {
@@ -573,7 +573,7 @@ export class RestaurantEngine {
     guest.cozy = isCozy(s.furniture, table); if (quick) this.hustleGood();
     this.record({ tick: this.tickCount(), kind: 'seat', guestId, tableId, seat }); this.changed(); return null;
   }
-  /** Take the order of a guest who has sat down. After ORDER_DELAY seconds a server does it. */
+  /** Take the order of a guest who has sat down. After orderDelay seconds (longer on the first nights) a server does it. */
   order(guestId: number): string | null {
     if (this.interceptFloor({ tick: this.tickCount(), kind: 'order', guestId })) return null;
     const s = this.state; if (s.phase !== 'service') return 'The doors are closed.';
@@ -786,10 +786,10 @@ export class RestaurantEngine {
       if (guest.stage === 'arriving' && walk(guest, dt, 1.7 * fx.walk)) {
         guest.stage = 'seated'; guest.timer = 0; const table = s.furniture.find(f => f.id === guest.tableId); guest.yaw = Math.PI - (table?.rotation ?? 0) * Math.PI / 2;
       } else if (guest.stage === 'queued') {
-        guest.waiting += dt; if (guest.waiting >= HOST_DELAY) this.autoSeat(guest);
+        guest.waiting += dt; if (guest.waiting >= hostDelay(s)) this.autoSeat(guest);
         if (guest.stage === 'queued' && guest.waiting > guestPatienceSeconds(s) * (hasRoom(s, 'lounge') ? 2 : 1)) this.leave(guest, false);
       } else if (guest.stage === 'seated') {
-        guest.waiting += dt; guest.timer += dt; if (guest.timer >= ORDER_DELAY) { guest.stage = 'waiting'; guest.timer = 0; }
+        guest.waiting += dt; guest.timer += dt; if (guest.timer >= orderDelay(s)) { guest.stage = 'waiting'; guest.timer = 0; }
         if (guest.waiting > guestPatienceSeconds(s) * (this.inPrivate(guest) ? PRIVATE_PATIENCE : 1)) this.leave(guest, false);
       } else if (guest.stage === 'leaving') walk(guest, dt, 1.8 * fx.walk);
       else if (guest.stage === 'eating') {

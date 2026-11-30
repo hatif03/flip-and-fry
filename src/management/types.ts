@@ -126,6 +126,11 @@ export type Hustle = z.infer<typeof hustleSchema>;
 export const HUSTLE_DECAY = 8, HUSTLE_TIP = .05, HUSTLE_TIP_MAX = 10;
 /** The team seats a party at the door after this many seconds, and takes an order after the second one. Your hands are quicker; that is the point. */
 export const HOST_DELAY = 4, ORDER_DELAY = 3, QUEUE_MAX = 4;
+/** G5: on a new player's first three services the team waits longer before seating or taking an order, so the player has time to do it. Only a park the server opened with `rookie` gets this, so older parks, fixtures and bots keep the usual delays. */
+export const NEW_HOST_DELAY = 7, NEW_ORDER_DELAY = 5, NEW_NIGHTS = 3;
+const rookieNight = (s: Pick<RestaurantState, 'history' | 'rookie'>): boolean => Boolean(s.rookie) && s.history.length < NEW_NIGHTS;
+export const hostDelay = (s: Pick<RestaurantState, 'history' | 'rookie'>): number => rookieNight(s) ? NEW_HOST_DELAY : HOST_DELAY;
+export const orderDelay = (s: Pick<RestaurantState, 'history' | 'rookie'>): number => rookieNight(s) ? NEW_ORDER_DELAY : ORDER_DELAY;
 /** A quick seating is one made within this many seconds of the party arriving, and a quick order within this many of sitting down. */
 export const QUICK_SEAT = 3, QUICK_ORDER = 2;
 /** A table is cozy when a plant, lantern, bench or screen stands within two tiles of it. A party seated there by hand tips ten percent more. */
@@ -183,6 +188,8 @@ export const restaurantSchema = z.object({
   traits: traitSchema.optional(),
   /** VIP tables in the private room (Fine dining and up), by furniture id. Absent when none. */
   privateTables: z.array(z.number().int()).max(2).optional(),
+  /** Set by the server on a park it opens for a new player: the team is slower on the first nights (G5, hostDelay). Absent on older parks. */
+  rookie: z.literal(true).optional(),
   /** Regulars whose story is finished: their portraits on the wall (album.ts). Absent when empty. */
   album: z.array(z.object({ name: z.enum(REGULAR_NAMES), species: z.enum(SPECIES) })).max(REGULAR_NAMES.length).optional(),
   /** Verified nights worked toward the next level, for staff past level 3, by staff id. Written only by the lock. Absent when none. */
@@ -194,7 +201,7 @@ export const restaurantSchema = z.object({
   totals: totalsSchema, history: z.array(reportSchema).max(20), lifetimeServed: z.number().int().nonnegative(), claimed: z.array(z.string()).max(10), music: z.boolean(), welcomed: z.boolean(),
 });
 /** Keys the replay hash must not see when unset: `skills` (none chosen), `tier` (below 3) and a dinner receipt's `lunch` mark. */
-export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'signatures' | 'traits' | 'staffNights' | 'privateTables' | 'album' | 'history'>> & { skills?: Skills; tier?: number; signatures?: Dish[]; traits?: Traits; staffNights?: Record<string, number>; privateTables?: number[]; album?: { name: typeof REGULAR_NAMES[number]; species: typeof SPECIES[number] }[]; history: Report[] };
+export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'signatures' | 'traits' | 'staffNights' | 'privateTables' | 'album' | 'history' | 'rookie'>> & { rookie?: true; skills?: Skills; tier?: number; signatures?: Dish[]; traits?: Traits; staffNights?: Record<string, number>; privateTables?: number[]; album?: { name: typeof REGULAR_NAMES[number]; species: typeof SPECIES[number] }[]; history: Report[] };
 export type CatalogItem = { name: string; description: string; price: number; size: number; category: 'Dining' | 'Kitchen' | 'Atmosphere'; comfort: number };
 export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   table: { name: 'Bistro table', description: 'Two seats. A little room for good company.', price: 180, size: 2, category: 'Dining', comfort: 0 },
@@ -284,7 +291,7 @@ export function createRestaurant(): RestaurantState {
     furniture: [
       { id: 1, kind: 'prep', x: 1, z: 1, rotation: 0 }, { id: 2, kind: 'grill', x: 3, z: 1, rotation: 0 },
       { id: 3, kind: 'table', x: 1, z: 4, rotation: 0 }, { id: 4, kind: 'table', x: 5, z: 4, rotation: 0 }, { id: 5, kind: 'table', x: 7, z: 1, rotation: 0 },
-      { id: 6, kind: 'plant', x: 0, z: 0, rotation: 0 }, { id: 7, kind: 'plant', x: 9, z: 7, rotation: 0 }, { id: 8, kind: 'lamp', x: 9, z: 0, rotation: 0 },
+      { id: 6, kind: 'plant', x: 0, z: 0, rotation: 0 }, { id: 7, kind: 'plant', x: 4, z: 3, rotation: 0 }, { id: 8, kind: 'lamp', x: 9, z: 0, rotation: 0 },
     ],
     staff: [
       { id: 10, name: 'Basil', role: 'chef', level: 1, x: 1, z: 2, yaw: Math.PI, route: [], task: 'idle', guestId: null, stationId: null, timer: 0 },

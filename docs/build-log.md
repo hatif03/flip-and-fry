@@ -4,6 +4,30 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Trophies on an open door (plan v5, P19 on visits)
+
+**Decision:** when a player leaves their door open, the door keeps their trophy shelf as it stood then (labels only), and the neighbours' list of kitchens to visit shows it under the kitchen's line ("3 trophies: Season 1 finished, Tier 3, Best food").
+
+**Why:** P19 asks for the shelf in the room and on visits. A visit is played on the server from the stored door, so the door is where a neighbour meets your restaurant.
+
+**How it stays safe:** the shelf is computed on the server from the verified world (`world.awards`, season trophies, festivals) and the stored park (signatures, tier), the same `trophyShelf` the room uses. A door is refreshed each time it is opened and expires in 7 days, so a stale shelf lasts a week at most. Sample kitchens show none.
+
+**Refused:** drawing the host's 3D shelf during a visit: a visit is a result card, not a walk-through of the host's room, and building that would be a new feature.
+
+Devvit or third party: none. Redis: the existing `door:<uid>` value gains an optional `trophies` list. Code: `src/server/core/doors.ts`, `src/management/social.ts`, `Neighborhood.tsx`; test `doors.test.ts`.
+
+## 2026-11-30 — A slower team on a new player's first nights, and a cosy table by the door (plan v5, G5, L6)
+
+**Decision:** (G5) On a new player's first three services the team waits 7 seconds before seating a party (usually 4) and 5 seconds before taking an order (usually 3), so the player has time to do those jobs first. The pass's "team in Ns" countdown shows the longer wait. (L6) The starter's second planter moves from the far corner (9,7) to (4,3), beside the table nearest the door, so the first cosy table a new player sees is the one guests reach first (the far table stays cosy from the lantern).
+
+**How it stays safe:** G5 applies only to a park the server opens for a new player: `game.ts` sets an optional `rookie` key on the fresh park, and `hostDelay`/`orderDelay` (`types.ts`) use the longer waits only while `rookie` is set and the history has fewer than three nights. Existing parks, the replay fixtures and the bots have no `rookie`, so their nights are as they were; the server replays a rookie night from the same stored state, so client and server agree. L6 changes only `createRestaurant()`, which only new parks start from; saved parks keep their furniture.
+
+**Numbers:** with the team alone, the planter at (4,3) serves the same as the old layout: 118 guests over the eight judging-week dates (9 to 16 Dec) and 189 over 14 dates from 19 Nov. The station-level tip and visitor checks are unchanged. The calibration bots pass every gate unchanged. The judging-week server test (which opens real rookie parks) still has the decorated room out-earning the bare one in stars. The 96 golden replay hashes were refreshed because the fixtures start from the starter park.
+
+**Refused:** the first spot tried for the planter, (7,6), sits in the server's walking path: 113 guests against 118 on the judging week. A history-only rule for G5 (every park with fewer than three nights) was refused because it would also slow the bots and fixtures, which measure the regular game, and would change nights for players already part-way through their first three.
+
+Devvit or third party: none. Redis: a new park's stored state gains `rookie: true`. Code: `src/management/types.ts` (`hostDelay`, `orderDelay`, starter planter), `engine.ts`, `Pass.tsx`, `src/server/core/game.ts`; tests `floor.test.ts`; fixture `src/test/fixtures/replay-golden.json`.
+
 ## 2026-11-30 — Portraits, trophies, festival pennants, street decorations, the garden crate and decor sets (plan v5, P17, P19, P20, P22, K6, P18)
 
 **Decision:** (1) A finished regular's pixel portrait hangs on the left wall (the +2 atmosphere was already in the album). (2) A trophy shelf on the back wall: a cup per finished season, a cup from tier 3, a medal per good night award (Best food, Warmest room, Sharp prices), a star per signature dish, a plate per festival week, eight at most (`trophies.ts`). (3) Pennants on the string lights once a festival week is finished, a colour per festival up to four. (4) The street dresses up with the block level: lamp banners from level 2, flower pots from 3, bunting between lamps from 4. (5) A crate of your lettuce and tomatoes in the Test Kitchen's front corner when the pantry has them. (6) Decor sets: Garden (open from the start: planter, screen, bench and a new rose trellis), Lantern (tier 3), Retro (tier 5) and Seaside (tier 6), four pieces each, twelve new pieces in all; a complete set adds 10 atmosphere (`decor-sets.ts`). The shop shows set progress and lists a set's pieces only when it is open or one tier away.
@@ -14,7 +38,7 @@ New entries go at the top, under this introduction. Use the format at the bottom
 
 **Refused:** sets opened by seasons (the plan mentions it): a season lives on the server, not in the replayed park, so the engine could not check it; tiers do the same job. Awards like an untidy close or a confusing layout as trophies (they are warnings, not prizes).
 
-**Review:** waiting for the author's screenshot approval (review page items R5 to R9).
+**Review:** the author approved all six from screenshots on 2026-11-30 (review page items R5 to R9).
 
 Devvit or third party: none. Redis: the existing `world:<uid>` value gains an optional `awards` list. Code: `src/management/RoomDressing.tsx`, `trophies.ts`, `decor-sets.ts`, `FurnitureView.tsx` (set pieces), `InteriorsPanel.tsx`, `src/scene/KitchenScene.tsx` (garden crate), `src/server/core/game.ts` and `worldstore.ts` (`withAward`); tests `room-dressing.test.ts`, `decor-sets.test.ts`.
 

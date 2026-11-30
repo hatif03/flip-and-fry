@@ -101,7 +101,7 @@ function parsePark(raw: string): Park | null {
 export async function loadPark(deps: Deps, user: Player): Promise<Park | Fail> {
   const key = keys.park(user.id), raw = await deps.store.get(key);
   if (raw) { const park = parsePark(raw); return park ?? fail(500, 'Your saved restaurant could not be read.'); }
-  const fresh: Park = { rev: 1, state: { ...createRestaurant(), welcomed: true, seed: mixSeed(strHash(user.id)) } };
+  const fresh: Park = { rev: 1, state: { ...createRestaurant(), welcomed: true, rookie: true, seed: mixSeed(strHash(user.id)) } };
   await deps.store.set(key, JSON.stringify(fresh), { nx: true, expiration: expiration(deps.now(), TTL.park) });
   const stored = await deps.store.get(key), park = stored ? parsePark(stored) : null;
   return park ?? fail(500, 'Your saved restaurant could not be created.');
