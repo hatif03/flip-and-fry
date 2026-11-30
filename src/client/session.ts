@@ -1,4 +1,5 @@
 import type { Action } from '../management/actions';
+import type { Shift } from '../management/types';
 import type { Skills } from '../management/skills';
 import { noJourneys, interactionName, type Journeys } from './journeys';
 import { shiftLength } from '../management/types';
@@ -39,7 +40,7 @@ export class Session implements RemoteSession {
   private chain: Promise<unknown> = Promise.resolve();
   private timer: unknown = null;
   private openDate: string | null = null;
-  private openShift: 'lunch' | 'dinner' = 'dinner';
+  private openShift: Shift = 'dinner';
   private watching = false;
   private wasService = false;
   private sentFirstGuest = false;
@@ -150,7 +151,7 @@ export class Session implements RemoteSession {
     this.wasService = phase === 'service';
   }
 
-  private async close(date: string, shift: 'lunch' | 'dinner'): Promise<void> {
+  private async close(date: string, shift: Shift): Promise<void> {
     await this.enqueue(async () => {
       await Promise.resolve(this.onClosing?.()).catch(() => undefined); // withdraw a hosted night before it is locked
       const journeyId = this.journeys.id(), r = await this.http('POST', '/api/lock', { date, actions: this.serviceLog, shift }, journeyId ? { 'x-devvit-journey-id': journeyId } : undefined);
@@ -162,7 +163,7 @@ export class Session implements RemoteSession {
       this.rev = lock.rev; this.result = lock; this.serviceLog = []; this.journeys.clear(); // the server wrote the official end with the replayed score
       // The server's replay is the only receipt that counts. If this preview disagrees, the server's park wins.
       if (stateHash(this.engine.state) !== lock.hash) this.engine.adopt(lock.park);
-      if (this.today) this.today = { ...this.today, rev: lock.rev, park: lock.park, streak: lock.streak, ...(lock.shift === 'lunch' ? { lunchRun: lock.official ? stored(lock) : this.today.lunchRun } : { run: lock.official ? stored(lock) : this.today.run, community: { opens: this.today.community.opens, locks: this.today.community.locks + (lock.official && !lock.replaced && !this.today.run ? 1 : 0) } }) };
+      if (this.today) this.today = { ...this.today, rev: lock.rev, park: lock.park, streak: lock.streak, ...(lock.shift === 'banquet' ? {} : lock.shift === 'lunch' ? { lunchRun: lock.official ? stored(lock) : this.today.lunchRun } : { run: lock.official ? stored(lock) : this.today.run, community: { opens: this.today.community.opens, locks: this.today.community.locks + (lock.official && !lock.replaced && !this.today.run ? 1 : 0) } }) };
       this.engine.notify();
     });
   }
@@ -198,7 +199,7 @@ export class Session implements RemoteSession {
     this.social = { ...this.social, followed: true }; this.engine.notify(); return null;
   }
 
-  async board(shift: 'lunch' | 'dinner' = 'dinner'): Promise<BoardView | { error: string }> {
+  async board(shift: Shift = 'dinner'): Promise<BoardView | { error: string }> {
     const r = await this.http('GET', `/api/board?date=${encodeURIComponent(this.today?.date ?? '')}&shift=${shift}`);
     return r.status === 200 && !isError(r.body) ? (r.body as BoardView) : { error: message(r) };
   }

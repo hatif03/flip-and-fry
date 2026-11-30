@@ -19,8 +19,9 @@ export function guestMood(value: number, stage: Guest['stage'], happy: boolean):
 
 /** What a guest is thinking, from the same numbers the simulation already uses. Display only: it never changes tips or saves. */
 export type Thought = { text: string; tone: 'good' | 'bad' };
-export function guestThought(guest: Pick<Guest, 'stage' | 'waiting' | 'happy' | 'dish' | 'price' | 'quality' | 'paid'> & { regular?: string | null; visitor?: string | null }, patienceSeconds: number): Thought | null {
-  const thought = baseThought(guest, patienceSeconds), name = guest.regular ?? guest.visitor;
+/** `banquet`: a chef's table course (P14) is meant to cost three times the fair price, so its guest never calls it pricey. */
+export function guestThought(guest: Pick<Guest, 'stage' | 'waiting' | 'happy' | 'dish' | 'price' | 'quality' | 'paid'> & { regular?: string | null; visitor?: string | null }, patienceSeconds: number, banquet = false): Thought | null {
+  const thought = baseThought(banquet ? { ...guest, price: DISHES[guest.dish].fair } : guest, patienceSeconds), name = guest.regular ?? guest.visitor;
   if (!name || guest.stage === 'arriving' || guest.stage === 'leaving') return thought;
   // A regular or a neighbor from the thread carries their name, so the player can see who is who and who is about to give up on them.
   return thought ? { ...thought, text: `${name}: ${thought.text.toLowerCase()}` } : { text: `${name}, ${guest.regular ? 'a regular' : 'from the thread'}`, tone: 'good' };

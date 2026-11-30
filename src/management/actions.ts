@@ -1,6 +1,6 @@
 import { TRAIT_IDS } from './staff';
 import { z } from 'zod';
-import { DAY_LENGTH, DISH_IDS, OUTFIT_IDS, PRICE_MAX, PRICE_MIN, SHIFTS, furnitureKind } from './types';
+import { DAY_LENGTH, DISH_IDS, OUTFIT_IDS, PRICE_MAX, PRICE_MIN, SHIFTS, SHIFT_SECONDS, furnitureKind } from './types';
 
 /**
  * The planning actions an owner takes between services. The engine reports each accepted one, the client queues and sends
@@ -8,7 +8,8 @@ import { DAY_LENGTH, DISH_IDS, OUTFIT_IDS, PRICE_MAX, PRICE_MIN, SHIFTS, furnitu
  * when the engine supports them. Imports only types.ts, so both the engine and the replay can use it.
  */
 /** A service ends by DAY_LENGTH + 90 s of sim time at the latest; anything longer is a bug, not a slow night. */
-export const MAX_SERVICE_TICKS = Math.round((DAY_LENGTH + 90) * 10) + 20;
+/** The longest shift (a banquet, P14) and its 90 seconds to tidy up; shorter shifts close well before. */
+export const MAX_SERVICE_TICKS = Math.round((Math.max(DAY_LENGTH, ...Object.values(SHIFT_SECONDS)) + 90) * 10) + 20;
 const planning = { tick: z.literal(0) };
 /** Service actions are stamped with the tick they happen on: how many 0.1 s steps the service had run. */
 const service = { tick: z.number().int().min(1).max(MAX_SERVICE_TICKS), /** Whose hands, in a hosted service: 0 (the owner, the default) or 1 (a neighbor helping). */ by: z.number().int().min(0).max(1).optional() };

@@ -24,7 +24,7 @@ export function RestaurantLabels({ state, labels, receipts = [], paused = false,
         className="pointer-events-none invisible absolute left-0 top-0 z-[2] flex w-max flex-col items-center">
         <span aria-hidden="true" data-label-line className="pointer-events-none absolute left-1/2 top-1/2 -z-10 w-px origin-top bg-ink/35" />
         {receipt && <GuestPayment key={receipt.id} receipt={receipt} age={state.clock - receipt.clock} paused={paused} speed={speed} />}
-        <GuestSatisfactionBar special={guest.special} id={guest.id} value={value} mood={guestMood(value, guest.stage, guest.happy)} stage={guest.stage} thought={guestThought(guest, patience)} neighbor={guest.visitor} />
+        <GuestSatisfactionBar special={guest.special} id={guest.id} value={value} mood={guestMood(value, guest.stage, guest.happy)} stage={guest.stage} thought={guestThought(guest, patience, state.shift === 'banquet')} neighbor={guest.visitor} />
       </div>;
     })}
     {plates && state.furniture.filter(f => f.kind === 'table').map(table => {

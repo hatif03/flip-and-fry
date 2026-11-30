@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { SHIFTS, type Shift } from '../../management/types';
 import { dailyBoard, dailyGhost, submitDaily } from '../core/kitchen-daily';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
@@ -35,7 +36,7 @@ const deps: Deps = { store: redis, now: () => Date.now() };
 const saveBody = z.object({ rev: z.number().int().nonnegative(), actions: actionLogSchema });
 const noteBody = z.object({ note: z.string().max(200).optional() });
 const worldBody = z.object({ rev: z.number().int(), plot: z.number().int().min(0).max(7).optional(), crop: z.string().max(20).optional(), index: z.number().int().min(0).max(100000).optional(), skills: z.record(z.string(), z.number()).optional(), id: z.string().regex(/^[0-9a-f]{8}$/).optional() });
-const lockBody = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), actions: actionLogSchema, shift: z.enum(['lunch', 'dinner']).optional() });
+const lockBody = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), actions: actionLogSchema, shift: z.enum(SHIFTS).optional() });
 
 // A 400-action log is about 40 KB. Anything near the 4 MB platform limit is not a game request.
 api.use('*', bodyLimit({ maxSize: 256 * 1024, onError: c => c.json<ErrorResponse>({ type: 'error', error: 'Request too large.' }, 413) }));
@@ -169,7 +170,7 @@ api.post('/presence', async c => {
 
 api.get('/board', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
-  const r = await getBoard(deps, user, c.req.query('date') ?? utcDate(Date.now()), c.req.query('shift') === 'lunch' ? 'lunch' : 'dinner');
+  const r = await getBoard(deps, user, c.req.query('date') ?? utcDate(Date.now()), (SHIFTS as readonly string[]).includes(c.req.query('shift') ?? '') ? c.req.query('shift') as Shift : 'dinner');
   return 'error' in r ? failure(c, r) : c.json(r.value);
 });
 

@@ -4,6 +4,24 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-01 — The chef's table: a weekly banquet (plan v5, P14)
+
+**Decision:** a third shift, the **Chef's table** (240 s), sits beside lunch and dinner in the shift picker on Sundays (UTC) for a restaurant at tier 7 (`src/management/banquet.ts`).
+- **The courses:** five, one at a time, at the chef's table (the VIP table if there is one, otherwise the first table). Each is the next enabled dish the kitchen can cook, at three times its fair price.
+- **Cooking:** the chef team does not cook during a banquet, so every course is cooked by the owner at the pass. Servers still carry the courses and clear the table.
+- **Ending:** the shift ends once the fifth course is done.
+- **What a banquet skips:** no share of the day's bills (dinner pays them), no incidents, no daily challenges, no takeaway passers-by.
+- **Stars:** serve all five courses for the first, finish at a rating of 4.0 or better for the second, reach a ×5 combo for the third.
+- **Its own records:** a `banquet` mark on its receipt, and its own server keys and board (`runs:<date>:banquet`), like lunch; the last-dinner profit skips it.
+
+The guest's bubble no longer calls a banquet course "Too pricey".
+
+**How it stays safe:** the server opens a banquet only on a Sunday and only at tier 7, checked against the date and the park inside the open. The replay's tick limit now covers the longest shift (240 s plus 90 s to tidy up); shorter shifts close well before it, so no recorded night changes. A banquet with the owner's cooking replays to one hash; the 96 golden hashes are unchanged.
+
+**Refused:** a fixed menu chosen by the player (the courses follow the enabled dishes, so a bigger kitchen gives a richer banquet). A weekly banquet board across days (the board is per date, like lunch, and Sunday is the only date with one).
+
+Devvit or third party: none. Redis: new keys under the existing pattern, `opens:<date>:banquet` and `runs:<date>:banquet`. Code: `src/management/banquet.ts`, `types.ts` (`SHIFTS`, `billsShare`, the receipt's `banquet` mark), `engine.ts`, `stars.ts`, `actions.ts` (tick limit), `satisfaction.ts`, `RestaurantLabels.tsx`, `RedditLayer.tsx` (the picker), `src/client/session.ts`, `src/server/core/game.ts`, `src/server/routes/api.ts`, `help-content.ts`; tests `banquet.test.ts`, `shifts.test.ts`.
+
 ## 2026-12-01 — The takeaway window (plan v5, P11)
 
 **Decision:** a takeaway window ($520, one tile, Dining) opens at tier 4. With a window in the room, a passer-by steps up to it every 24 seconds of service and orders one of the enabled dishes the kitchen can cook. The order is cooked like any other, by a chef or by you at the pass. When it is ready, the pass shows "Takeaway: sunset burger to box" with a **Box it** button (the menu price, no tip, a link in the hustle chain), and the team boxes it after five seconds if you don't. Servers never carry a takeaway, the passer-by stands at the window rather than sitting, and Serve on a takeaway order boxes it. The window is a teal kiosk with a red awning and two boxes on the counter.

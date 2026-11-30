@@ -8,7 +8,7 @@ import { traitSchema, type Traits } from './staff';
 type Validated<T> = T extends (infer U)[] ? Validated<U>[] : T extends object ? { [K in keyof T]-?: Validated<T[K]> } : T;
 
 /** The two services of a day (see SHIFT_SECONDS). */
-export const SHIFTS = ['lunch', 'dinner'] as const;
+export const SHIFTS = ['lunch', 'dinner', 'banquet'] as const;
 export type Shift = typeof SHIFTS[number];
 export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy', 'bar', 'window']);
 export type FurnitureKind = z.infer<typeof furnitureKind>;
@@ -116,8 +116,8 @@ const bestSchema = z.object({ value: z.number().default(0), day: z.number().int(
 /** The headline a service ran under, with the counters its star line and rating rules read. */
 const headlineStateSchema = z.object({ id: headlineId, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), seed: z.number().int().nonnegative(), walkouts: z.number().int().nonnegative().default(0), dirtyAtClose: z.number().int().nonnegative().default(0), closed: z.boolean().default(false) });
 export type HeadlineState = Validated<z.infer<typeof headlineStateSchema>>;
-const reportSchema = totalsSchema.extend({ headline: headlineId.nullable().default(null), challenges: challengesSchema, day: z.number().int().positive(), wages: z.number().nonnegative(), rent: z.number().nonnegative(), debtPayment: z.number().nonnegative(), research: z.number().nonnegative().default(0), profit: z.number().finite(), rating: z.number().min(1).max(5), /** Set only on a lunch's receipt, so a dinner's receipt (and its replay hash) is as it always was. */ lunch: z.literal(true).optional() });
-export type Report = Validated<Omit<z.infer<typeof reportSchema>, 'lunch'>> & { lunch?: true };
+const reportSchema = totalsSchema.extend({ headline: headlineId.nullable().default(null), challenges: challengesSchema, day: z.number().int().positive(), wages: z.number().nonnegative(), rent: z.number().nonnegative(), debtPayment: z.number().nonnegative(), research: z.number().nonnegative().default(0), profit: z.number().finite(), rating: z.number().min(1).max(5), /** Set only on a lunch's receipt, so a dinner's receipt (and its replay hash) is as it always was. */ lunch: z.literal(true).optional(), /** Set only on a chef's table receipt (P14). */ banquet: z.literal(true).optional() });
+export type Report = Validated<Omit<z.infer<typeof reportSchema>, 'lunch' | 'banquet'>> & { lunch?: true; banquet?: true };
 /**
  * The hustle chain: each good move at the pass (a quick seating, a quick order, a perfect plate, a hand-off, a cleared table) adds one; the
  * chain drops to nothing after HUSTLE_DECAY idle seconds. A live chain multiplies tips. It is computed from the tick-stamped actions only.
@@ -249,11 +249,11 @@ export const DAY_LENGTH = 150;
  * A service is a lunch (a short shift: the first night, and a second official service each day) or a dinner (the full one). The shift is
  * stored in the saved state, so the replay reads the length from the opening snapshot and every consumer asks shiftLength(), never the constant.
  */
-export const SHIFT_SECONDS: Record<Shift, number> = { lunch: 60, dinner: DAY_LENGTH };
-export const SHIFT_NAMES: Record<Shift, string> = { lunch: 'Lunch', dinner: 'Dinner' };
+export const SHIFT_SECONDS: Record<Shift, number> = { lunch: 60, dinner: DAY_LENGTH, banquet: 240 };
+export const SHIFT_NAMES: Record<Shift, string> = { lunch: 'Lunch', dinner: 'Dinner', banquet: 'Chef\u2019s table' };
 export const shiftLength = (state: { shift: Shift }): number => SHIFT_SECONDS[state.shift];
 /** Wages, rent and the loan instalment are daily: a lunch pays its share (60 of 150 seconds), a dinner the whole. Whole dollars, so a dinner is exactly as it was. */
-export const billsShare = (state: { shift: Shift }): number => SHIFT_SECONDS[state.shift] / DAY_LENGTH;
+export const billsShare = (state: { shift: Shift }): number => state.shift === 'banquet' ? 0 : SHIFT_SECONDS[state.shift] / DAY_LENGTH; // a banquet (P14) is the day's extra: dinner pays the bills
 /** Tables the owner may comp in one service. A comp trades the sale for a guest who would have walked out. */
 export const COMPS_PER_NIGHT = 2;
 /** A dish the owner is cooking burns, by itself, after this many times its normal cooking time. */

@@ -1,4 +1,6 @@
 import { createDailyHeadline, dayOfYear, daysInYear, mixSeed, shiftDate, weekday } from '../../management/daily-headline';
+import { tierOf } from '../../management/tiers';
+import { BANQUET_TIER, banquetDay } from '../../management/banquet';
 import { applyPlanning, actionLogSchema, isServiceAction, MAX_SERVICE_ACTIONS, openError, runService, type Action } from '../../management/replay';
 import { nightSummary } from '../../management/awards';
 import { houseStyle } from '../../management/social';
@@ -35,7 +37,7 @@ async function recordActivity(store: Store, uid: string, date: string): Promise<
 }
 
 /** Dinner keeps the keys it always had; a lunch has its own, so the two services of a day never touch each other's open, result or board. */
-const slot = (date: string, shift: Shift): string => shift === 'lunch' ? `${date}:lunch` : date;
+const slot = (date: string, shift: Shift): string => shift === 'dinner' ? date : `${date}:${shift}`; // a banquet (P14) has its own keys too
 export const keys = {
   park: (uid: string) => `park:${uid}`,
   opens: (date: string, shift: Shift = 'dinner') => `opens:${slot(date, shift)}`,
@@ -112,7 +114,7 @@ export const OPEN_LIVE_MS = 12 * 60 * 1000;
 /** Whether the player has a service open right now: opened recently and not yet closed. Stale entries from earlier abandoned services do not count. */
 export async function hasLiveOpen(deps: Deps, uid: string): Promise<boolean> {
   const today = utcDate(deps.now());
-  for (const date of [today, shiftDate(today, -1)]) for (const shift of ['dinner', 'lunch'] as const) {
+  for (const date of [today, shiftDate(today, -1)]) for (const shift of ['dinner', 'lunch', 'banquet'] as const) {
     const raw = await deps.store.hGet(keys.opens(date, shift), uid); if (!raw) continue;
     try { if (deps.now() - (JSON.parse(raw) as StoredOpen).openedAt < OPEN_LIVE_MS) return true; } catch { /* an unreadable entry is not live */ }
   }
@@ -178,6 +180,7 @@ export async function openService(deps: Deps, user: Player, rev: number, actions
     applied.state.research.points += bonus;
     const blocked = openError(applied.state);
     if (blocked) return { error: blocked };
+    if (applied.state.shift === 'banquet' && (!banquetDay(date) || tierOf(applied.state) < BANQUET_TIER)) return { error: 'The chef\u2019s table is set on Sundays, for a restaurant at tier 7.' };
     snapshot = applied.state;
     return { value: { rev: park.rev + 1, state: applied.state } };
   }, { ttlSeconds: TTL.park, now: deps.now });
@@ -288,7 +291,7 @@ export const WEEK_TIERS = [{ name: 'Bronze', at: 1 }, { name: 'Silver', at: 6 },
 /** Stars earned in the official results of this UTC week (Monday to Sunday), read from the day's stored runs. Nothing extra is stored. */
 export async function weekStars(store: Store, uid: string, date: string): Promise<WeekView> {
   const back = (weekday(date) + 6) % 7; let stars = 0;
-  for (let i = 0; i <= back; i++) for (const shift of ['dinner', 'lunch'] as const) { const raw = await store.hGet(keys.runs(shiftDate(date, -i), shift), uid); if (raw) stars += (JSON.parse(raw) as StoredRun).stars.stars; }
+  for (let i = 0; i <= back; i++) for (const shift of ['dinner', 'lunch', 'banquet'] as const) { const raw = await store.hGet(keys.runs(shiftDate(date, -i), shift), uid); if (raw) stars += (JSON.parse(raw) as StoredRun).stars.stars; }
   const earned = WEEK_TIERS.filter(t => stars >= t.at), next = WEEK_TIERS.find(t => stars < t.at) ?? null;
   return { stars, tier: earned.length ? earned[earned.length - 1].name : null, next: next ? { name: next.name, at: next.at } : null };
 }

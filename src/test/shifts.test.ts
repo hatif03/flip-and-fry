@@ -15,7 +15,7 @@ const headline = createDailyHeadline('2026-12-09');
 
 describe('a lunch is a shorter night, decided by the opening snapshot', () => {
   it('lengths: lunch 60 s, dinner 150 s, and the starter restaurant is a dinner', () => {
-    expect(SHIFT_SECONDS).toEqual({ lunch: 60, dinner: 150 }); expect(shiftLength(createRestaurant())).toBe(150);
+    expect(SHIFT_SECONDS).toEqual({ lunch: 60, dinner: 150, banquet: 240 }); expect(shiftLength(createRestaurant())).toBe(150);
   });
   it('closes about 60 s in, serves a handful, and pays 40% of the day\'s bills', () => {
     const dinner = ok(runService(createRestaurant(), [], headline)), short = ok(runService(createRestaurant(), [lunch], headline));

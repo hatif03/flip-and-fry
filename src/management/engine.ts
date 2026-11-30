@@ -1,5 +1,6 @@
 import { accessPoints, findPath, layoutError, localPoint, placementError, seatPoint } from './layout';
 import { pieceTier } from './decor-sets';
+import { BANQUET_COURSES, BANQUET_PRICE, BANQUET_TIER } from './banquet';
 import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, BARTENDER_POUR, DRINK_CHANCE, DRINK_PRICE, TAKEAWAY_GAP, TAKEAWAY_TABLE, TAKEAWAY_TEAM, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
@@ -76,7 +77,7 @@ export interface RemoteSession {
   avatar?(name: string): Promise<string | null>;
   follow?(): Promise<string | null>;
   /** Today's board: official results on this subreddit, from the server's replays. Optional and read-only. */
-  board?(shift?: 'lunch' | 'dinner'): Promise<BoardView | { error: string }>;
+  board?(shift?: Shift): Promise<BoardView | { error: string }>;
   /** The rooftop garden, the pantry and the order board, run on the server's clock. Only between services. */
   world?: { /** The last garden view the session loaded, with the offset from this device's clock to the server's, or null before the first. */ peek?(): { view: WorldView; offset: number } | null; load(): Promise<WorldView | { error: string }>; act(path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'gig' | 'skills' | 'tier' | 'ask' | 'give' | 'helped' | 'hands', body: { plot?: number; crop?: string; index?: number; skills?: Skills; id?: string }): Promise<WorldView | { error: string }> };
 }
@@ -357,6 +358,7 @@ export class RestaurantEngine {
   setShift(shift: Shift): string | null {
     if (this.state.phase !== 'planning') return 'Choose the shift before opening.';
     if (this.state.shift === shift) return null;
+    if (shift === 'banquet' && tierOf(this.state) < BANQUET_TIER) return 'The chef\u2019s table opens at tier 7, Legend.';
     this.state.shift = shift; this.record({ tick: 0, kind: 'shift', shift }); this.changed(`${SHIFT_NAMES[shift]} it is.`); return null;
   }
   /** The length of tonight's service in simulated seconds. */
@@ -386,7 +388,7 @@ export class RestaurantEngine {
     this.startChallenges(); this.relocateStaff(); this.paused = false; this.accumulator = 0; this.changed('Doors open. Run the pass: cook the orders yourself.'); return null;
   }
   private startChallenges(): void {
-    if (this.state.dailyChallenges.length || this.state.shift === 'lunch') return;
+    if (this.state.dailyChallenges.length || this.state.shift === 'lunch' || this.state.shift === 'banquet') return;
     this.state.dailyChallenges = createDailyChallenges(this.state);
   }
   private beginNextDay(): void {
@@ -607,6 +609,16 @@ export class RestaurantEngine {
     this.recordIncome(guest.price, 'service', guest.id); if (!this.catchingUp) cue('coin');
     this.leave(guest, true);
   }
+  /** The next banquet course (P14): when the table is free and courses remain, it sits at the chef's table already ordered. */
+  private banquetCourse(): void {
+    const s = this.state, done = s.totals.served + s.totals.missed;
+    if (done >= BANQUET_COURSES || s.elapsed >= this.len || s.guests.some(g => g.stage !== 'leaving')) return;
+    const dishes = DISH_IDS.filter(d => s.menu[d].enabled && s.furniture.some(f => f.kind === DISHES[d].station)); if (!dishes.length) return;
+    const table = s.furniture.find(f => f.kind === 'table' && Boolean(s.privateTables?.includes(f.id))) ?? s.furniture.find(f => f.kind === 'table'); if (!table) return;
+    const dish = dishes[done % dishes.length], seat = seatPoint(table, 0);
+    s.guests.push({ id: s.nextId++, special: true, species: (['bear', 'rabbit', 'mouse', 'crocodile'] as const)[done % 4], dish, price: Math.round(DISHES[dish].fair * BANQUET_PRICE), regular: null, visitor: null, x: seat.x, z: seat.z, yaw: Math.PI - table.rotation * Math.PI / 2, route: [], tableId: table.id, seat: 0, stage: 'waiting', waiting: 0, timer: 0, happy: false, stationId: null, paid: false, owner: false, cook: 0, quality: 0, priority: true, cozy: false, grown: false, prepped: false });
+    if (!this.catchingUp) cue('bell');
+  }
   /** A passer-by at the window (P11): they order an enabled dish and wait there; no seat, no order step. */
   private takeawayArrives(window: Furniture): void {
     const s = this.state, dishes = DISH_IDS.filter(d => s.menu[d].enabled && s.furniture.some(f => f.kind === DISHES[d].station)); if (!dishes.length) return;
@@ -652,7 +664,7 @@ export class RestaurantEngine {
   private stepIncident(): void {
     const s = this.state; if (s.phase !== 'service') return;
     if (s.incident) { if (s.elapsed - s.incident.at >= INCIDENT_TTL) this.settleIncident(s.incident, 0); return; }
-    const times = s.shift === 'lunch' ? [.5] : [.3, .65], n = s.incidents;
+    const times = s.shift === 'lunch' ? [.5] : s.shift === 'banquet' ? [] : [.3, .65], n = s.incidents;
     if (n >= times.length || s.elapsed < times[n] * this.len || s.elapsed >= this.len) return;
     s.incidents++;
     const kind = INCIDENT_KINDS[mixSeed((s.headline?.seed ?? 0) ^ Math.imul(s.day, 7919) ^ Math.imul(n + 1, 0x9e3779b1)) % INCIDENT_KINDS.length];
@@ -785,6 +797,7 @@ export class RestaurantEngine {
     for (const member of s.staff) {
       if (member.task !== 'idle') continue;
       if (member.role === 'chef') {
+        if (s.shift === 'banquet') continue; // every course of a banquet is cooked at the pass (P14)
         const mine = s.assignments[String(member.id)];
         for (const guest of s.guests.filter(g => g.stage === 'waiting').sort((a, b) => Number(b.priority) - Number(a.priority) || Number(DISHES[b.dish].station === mine) - Number(DISHES[a.dish].station === mine))) {
           const station = s.furniture.find(f => f.kind === DISHES[guest.dish].station && !s.staff.some(worker => worker.stationId === f.id && worker.role === 'chef' && worker.task !== 'idle') && !s.guests.some(g => g.owner && g.stationId === f.id));
@@ -814,7 +827,8 @@ export class RestaurantEngine {
     this.applyScheduled();
     const s = this.state; s.clock += dt; s.elapsed += dt;
     const fx = this.fx;
-    if (s.elapsed < this.len && s.elapsed >= s.nextArrival) { this.arrive(); s.nextArrival = s.elapsed + (Math.max(5.5 + Math.min(0, fx.gapDelta), 9.5 - s.reputation * .6 - Math.min(s.day, 10) * .12 - Math.min(COMFORT_GAP_MAX, Math.max(0, comfort(s) - 20) * COMFORT_GAP) + fx.gapDelta) + this.random() * 2) * (1 - discountLift(s)) * tierInfo(s).gap; }
+    if (s.shift === 'banquet') this.banquetCourse();
+    else if (s.elapsed < this.len && s.elapsed >= s.nextArrival) { this.arrive(); s.nextArrival = s.elapsed + (Math.max(5.5 + Math.min(0, fx.gapDelta), 9.5 - s.reputation * .6 - Math.min(s.day, 10) * .12 - Math.min(COMFORT_GAP_MAX, Math.max(0, comfort(s) - 20) * COMFORT_GAP) + fx.gapDelta) + this.random() * 2) * (1 - discountLift(s)) * tierInfo(s).gap; }
     this.stepIncident();
     // The inspector counts the dirty seats once, at the moment the doors close.
     if (!s.night.closed && s.elapsed >= this.len) { s.night.closed = true; s.night.dirtyAtClose = s.dirty.length; }
@@ -831,7 +845,7 @@ export class RestaurantEngine {
     const bar = s.furniture.find(f => f.kind === 'bar'), behind = bar ? localPoint(bar, 0, 1) : null; // the bartender stands at the bar's front
     // P11: a passer-by at the takeaway window every TAKEAWAY_GAP seconds of service, and the team boxes a ready order after TAKEAWAY_TEAM.
     const window = s.furniture.find(f => f.kind === 'window');
-    if (window && s.elapsed < this.len && Math.floor((s.elapsed - dt) / TAKEAWAY_GAP) < Math.floor(s.elapsed / TAKEAWAY_GAP)) this.takeawayArrives(window);
+    if (window && s.shift !== 'banquet' && s.elapsed < this.len && Math.floor((s.elapsed - dt) / TAKEAWAY_GAP) < Math.floor(s.elapsed / TAKEAWAY_GAP)) this.takeawayArrives(window);
     if (window) for (const g of [...s.guests]) if (g.tableId === TAKEAWAY_TABLE && g.stage === 'ready') { g.timer += dt; if (g.timer >= TAKEAWAY_TEAM) this.boxTakeaway(g); }
     if (behind && bar) for (const m of s.staff) if (m.role === 'bartender') { m.x = behind.x; m.z = behind.z; m.yaw = Math.PI - bar.rotation * Math.PI / 2; }
     for (const guest of s.guests) {
@@ -879,7 +893,8 @@ export class RestaurantEngine {
         resetStaff(staff);
       }
     }
-    if (s.elapsed >= this.len && (s.guests.length === 0 && s.dirty.length === 0 || s.elapsed >= this.len + 90)) this.finish();
+    const coursesDone = s.shift === 'banquet' && s.totals.served + s.totals.missed >= BANQUET_COURSES;
+    if ((s.elapsed >= this.len || coursesDone) && (s.guests.length === 0 && s.dirty.length === 0 || s.elapsed >= this.len + 90)) this.finish();
     this.afterStep?.();
   }
   /** The dish reaches the table: the guest eats, pays and tips, and the day's challenges move on. A server and the owner's own hands both end here. */
@@ -956,7 +971,7 @@ export class RestaurantEngine {
     // night's arrival slots never shift.
     const told = s.regulars.filter(r => r.visits >= STORY_VISITS && r.streak > 0);
     if (told.length) { s.album = [...(s.album ?? []), ...told.map(r => ({ name: r.name, species: r.species }))]; s.regulars = s.regulars.filter(r => !told.includes(r)); }
-    s.history.push({ ...s.totals, headline: h ? h.id : null, challenges: s.dailyChallenges.map(c => ({ ...c })), day: s.day, wages, rent, debtPayment, research, profit, rating, ...(s.shift === 'lunch' ? { lunch: true as const } : {}) }); s.history = s.history.slice(-20);
+    s.history.push({ ...s.totals, headline: h ? h.id : null, challenges: s.dailyChallenges.map(c => ({ ...c })), day: s.day, wages, rent, debtPayment, research, profit, rating, ...(s.shift === 'lunch' ? { lunch: true as const } : {}), ...(s.shift === 'banquet' ? { banquet: true as const } : {}) }); s.history = s.history.slice(-20);
     for (const g of s.guests) if (g.visitor && !g.paid) this.settleVisitor(g.visitor, 'left', 0, g.waiting, 0);
     this.recruit(); s.visitors = []; this.settleBank(profit);
     this.beginNextDay(); this.changed();
