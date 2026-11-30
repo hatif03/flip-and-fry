@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { dailyBoard, submitDaily } from '../core/kitchen-daily';
+import { dailyBoard, dailyGhost, submitDaily } from '../core/kitchen-daily';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { context, realtime, redis, reddit, settings } from '@devvit/web/server';
@@ -202,6 +202,11 @@ api.post('/kitchen-post', async c => {
 api.get('/kitchen/daily', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
   const r = await dailyBoard(deps, user); return c.json({ type: 'kitchen-daily', ...r.value });
+});
+api.get('/kitchen/daily/ghost', async c => {
+  const user = await player(); if (!user) return c.json(needLogin, 401);
+  const name = c.req.query('name'), r = await dailyGhost(deps, name && /^[A-Za-z0-9_-]{1,32}$/.test(name) ? name : undefined);
+  return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-ghost', ...r.value });
 });
 api.post('/kitchen/daily', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);

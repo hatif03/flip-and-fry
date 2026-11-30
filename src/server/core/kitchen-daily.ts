@@ -10,7 +10,7 @@ import { withinRate } from './store';
  */
 const TTL = 3 * 86400, BOARD_SIZE = 10;
 const bestKey = (date: string): string => `kdaily:${date}`, boardKey = (date: string): string => `kboard:${date}`, namesKey = (date: string): string => `kdaily:names:${date}`;
-const streakKey = (uid: string): string => `kstreak:${uid}`;
+const streakKey = (uid: string): string => `kstreak:${uid}`, logsKey = (date: string): string => `kdaily:logs:${date}`;
 const fail = (status: Fail['status'], error: string): Fail => ({ ok: false, status, error });
 const dayBefore = (date: string): string => utcDate(Date.parse(`${date}T12:00:00Z`) - 86400000);
 export type DailyBoard = { date: string; level: number; top: { name: string; score: number }[]; mine: number | null; rank: number | null; streak: number };
@@ -32,10 +32,20 @@ export async function submitDaily(deps: Deps, user: Player, body: unknown): Prom
   const prev = Number(await deps.store.hGet(bestKey(date), user.id) ?? -Infinity);
   if (r.score > prev) {
     await deps.store.hSet(bestKey(date), { [user.id]: String(r.score) }); await deps.store.hSet(namesKey(date), { [user.id]: user.name });
+    await deps.store.hSet(logsKey(date), { [user.id]: JSON.stringify(log) }); // the run behind the best, for ghosts (V3)
     await deps.store.zAdd(boardKey(date), { member: user.id, score: r.score });
-    for (const k of [bestKey(date), namesKey(date), boardKey(date)]) await deps.store.expire(k, TTL);
+    for (const k of [bestKey(date), namesKey(date), boardKey(date), logsKey(date)]) await deps.store.expire(k, TTL);
   }
   const raw = await deps.store.get(streakKey(user.id)), was = raw ? JSON.parse(raw) as { last: string; count: number } : null;
   if (was?.last !== date) await deps.store.set(streakKey(user.id), JSON.stringify({ last: date, count: was?.last === dayBefore(date) ? was.count + 1 : 1 }));
   return { ok: true, value: { ...(await board(deps, user, date)), score: r.score, stars: r.stars } };
+}
+
+/** A ghost (V3): today's best run, or a named player's best, as its log. Only replayed runs are ever stored, so a ghost is a real run. */
+export async function dailyGhost(deps: Deps, name?: string): Promise<{ ok: true; value: { name: string; score: number; log: unknown } } | Fail> {
+  const date = utcDate(deps.now()), names = await deps.store.hGetAll(namesKey(date));
+  const uid = name ? Object.keys(names).find(id => names[id].toLowerCase() === name.toLowerCase()) : (await deps.store.zRange(boardKey(date), 0, 0, { reverse: true, by: 'rank' }))[0]?.member;
+  const raw = uid ? await deps.store.hGet(logsKey(date), uid) : undefined;
+  if (!uid || !raw) return fail(409, name ? `u/${name} has no Daily Kitchen run today.` : 'Nobody has run today’s Daily Kitchen yet.');
+  return { ok: true, value: { name: names[uid], score: Number(await deps.store.hGet(bestKey(date), uid)), log: JSON.parse(raw) } };
 }

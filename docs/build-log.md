@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Ghost runs in the Daily Kitchen (plan v5, V3)
+
+**Decision:** the server keeps the log behind each player's best Daily Kitchen run, and serves it as a ghost: the day's top run, or a named player's (`GET /api/kitchen/daily/ghost`). After a daily run there are two buttons. "Watch the best run" plays the ghost's log in your own kitchen from the start; a banner says whose run it is, and nothing is saved. "Race it" starts a new daily run with the ghost replayed beside you in lockstep, and its score shown next to yours. Off Reddit, both use your own last run.
+
+**Check:** a ghost replays to the score the server stored, as a full replay and stepped as a race. Watching a run gives the same score and leaves your bests and today's record untouched (`kitchen-daily.test.ts`, `kitchen-daily-server.test.ts`).
+
+**Refused:** a see-through ghost chef walking your kitchen (the race shows the ghost's score; drawing a second chef from a second engine is a later polish). Ghosts from earlier days (the logs expire with the day's board after three days).
+
+Devvit or third party: none new. Redis: `kdaily:logs:<date>` (the log behind each best), 3-day expiry. Code: `src/game/kitchen-replay.ts` (`LogPlayer`, `prepareReplay`, `GhostRace`), `engine.ts` (`watch`, `race`), `src/server/core/kitchen-daily.ts` (`dailyGhost`), `src/server/routes/api.ts`, `src/arcade/DailyKitchen.tsx`, `src/components/KitchenUI.tsx`.
+
 ## 2026-11-30 — The Daily Kitchen, replayed on the server (plan v5, V2)
 
 **Decision:** a "Daily Kitchen" button on the kitchen menu starts today's daily run:

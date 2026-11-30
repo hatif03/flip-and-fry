@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Medal, Trophy } from 'lucide-react';
+import { Eye, Ghost, Medal, Trophy } from 'lucide-react';
 import { arcadeHttp } from '@/client/arcade-sync';
 import { SHIFTS } from '@/game/config';
 import { engine } from '@/game/engine';
-import { dailyLevel } from '@/game/kitchen-replay';
+import { GhostRace, dailyLevel, validLog, type KitchenLog } from '@/game/kitchen-replay';
 
 type Board = { level: number; top: { name: string; score: number }[]; mine: number | null; rank: number | null; streak: number; score?: number };
 
@@ -32,5 +32,26 @@ export function DailyVerdict() {
       <p className="text-sm font-extrabold">Checked by the server: {state.board.score} points{state.board.rank ? ` · #${state.board.rank} today` : ''}{state.board.streak > 1 ? ` · ${state.board.streak}-day streak` : ''}</p>
       <ol className="mt-2 space-y-1 text-sm">{state.board.top.slice(0, 5).map((row, i) => <li key={`${row.name}-${i}`} className="flex justify-between font-bold"><span>{i + 1}. u/{row.name}</span><span className="tabular-nums">{row.score}</span></li>)}</ol>
     </>}
+    {state.kind !== 'sending' && <GhostButtons />}
   </section>;
+}
+
+/** V3: the day's best run (on Reddit) or your own last run, to watch in this kitchen or to race as a ghost beside a new daily run. */
+async function fetchGhost(): Promise<{ name: string; log: KitchenLog } | string> {
+  if (!arcadeHttp) return engine.lastLog ? { name: 'you', log: engine.lastLog } : 'Play a Daily Kitchen run first.';
+  const r = await arcadeHttp('GET', '/api/kitchen/daily/ghost');
+  const body = r.body as { name?: string; log?: unknown; error?: string } | null;
+  return r.status === 200 && body?.name && validLog(body.log) ? { name: body.name, log: body.log } : body?.error ?? 'No ghost today yet.';
+}
+export function GhostButtons() {
+  const [note, setNote] = useState<string | null>(null);
+  const go = async (race: boolean): Promise<void> => {
+    const g = await fetchGhost(); if (typeof g === 'string') { setNote(g); return; }
+    if (race) engine.startDaily(g.log.level, new GhostRace(g.log, g.name)); else engine.watch(g.log, g.name);
+  };
+  return <div className="mt-3 flex flex-wrap gap-2">
+    <button type="button" className="game-button min-h-11 gap-2 px-3 text-sm" onClick={() => void go(false)}><Eye className="size-4" aria-hidden />Watch the best run</button>
+    <button type="button" className="game-button min-h-11 gap-2 px-3 text-sm" onClick={() => void go(true)}><Ghost className="size-4" aria-hidden />Race it</button>
+    {note && <p role="status" className="w-full text-xs font-bold text-ink/60">{note}</p>}
+  </div>;
 }

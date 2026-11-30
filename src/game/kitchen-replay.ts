@@ -35,6 +35,35 @@ export function kitchenStateHash(e: KitchenEngine): string {
   return fnv(JSON.stringify([s.score, s.orderPoints, s.tips, s.penalties, s.served, s.missed, s.plates, s.dirty, s.elapsed.toFixed(3), s.orders.map(o => [o.id, o.recipe, o.remaining.toFixed(4), o.vip ?? false]), s.chefs.map(c => [c.x.toFixed(6), c.z.toFixed(6), c.facing.toFixed(6), c.held]), s.stations.map(st => [st.id, st.item, st.progress.toFixed(4), st.heat.toFixed(4), st.fire.toFixed(4)]), s.hazards]));
 }
 
+/** Feeds a log's inputs one fixed step at a time (V1 replay, V3 watching and racing). */
+export class LogPlayer {
+  private next = 0;
+  private held: PlayerInput[] = [{ x: 0, y: 0, pick: false, work: false, dash: false }, { x: 0, y: 0, pick: false, work: false, dash: false }];
+  constructor(readonly log: KitchenLog) {}
+  inputsAt(tick: number): PlayerInput[] {
+    const inputs = this.held.map(h => ({ ...h, pick: false, dash: false }));
+    while (this.next < this.log.steps.length && this.log.steps[this.next][0] === tick) { const [, chef, bits] = this.log.steps[this.next++], i = unpackInput(bits); this.held[chef] = { ...i, pick: false, dash: false }; inputs[chef] = i; }
+    return inputs;
+  }
+}
+/** A fresh kitchen set for a log: every shift open, no restaurant bonuses, and a best and day record out of reach so nothing is saved. */
+export function prepareReplay(g: KitchenEngine, log: KitchenLog): void {
+  const s = g.state;
+  s.progress = { solo: SHIFTS.map(() => 1e9), coop: SHIFTS.map(() => 1e9) };
+  g.house = { grill: 1, prep: 1, tier: 1 }; g.sous = null; g.tools = { knife: 0, fire: 0, rhythm: 0, charm: 0 }; g.garden = [];
+  g.select(log.level, log.mode); g.setDay(log.date, log.headline); g.start(false);
+  s.day = { date: log.date, best: SHIFTS.map(() => 1e9) };
+}
+/** A ghost to race (V3): another player's log replayed one step at a time beside your own run, in lockstep. */
+export class GhostRace {
+  readonly engine = new KitchenEngine();
+  private readonly player: LogPlayer;
+  private tick = 0;
+  constructor(readonly log: KitchenLog, readonly name: string) { prepareReplay(this.engine, log); this.player = new LogPlayer(log); }
+  step(): void { if (this.engine.state.phase === 'playing') this.engine.update(STEP, this.player.inputsAt(this.tick++), FIXED_BASIS); }
+  get score(): number { return this.engine.state.results?.score ?? this.engine.state.score; }
+}
+
 export function validLog(log: unknown): log is KitchenLog {
   if (!log || typeof log !== 'object') return false;
   const l = log as Partial<KitchenLog>;
@@ -47,19 +76,9 @@ export function validLog(log: unknown): log is KitchenLog {
 /** Plays a log from a fresh kitchen. `engine` is for the caller that wants the final state too (V3 ghosts). */
 export function replayKitchen(log: unknown, engine = new KitchenEngine()): KitchenReplay {
   if (!validLog(log)) return { error: 'That shift log is not valid.' };
-  const g = engine, s = g.state;
-  s.progress = { solo: SHIFTS.map(() => 1e9), coop: SHIFTS.map(() => 1e9) }; // every shift open: unlocking is checked elsewhere
-  g.house = { grill: 1, prep: 1, tier: 1 }; g.sous = null; g.tools = { knife: 0, fire: 0, rhythm: 0, charm: 0 }; g.garden = [];
-  g.select(log.level, log.mode); g.setDay(log.date, log.headline); g.start(false);
-  // A replay never writes a best or today's record: both are set out of reach for the replayed engine.
-  s.day = { date: log.date, best: SHIFTS.map(() => 1e9) };
-  const idle: PlayerInput = { x: 0, y: 0, pick: false, work: false, dash: false }, held: PlayerInput[] = [{ ...idle }, { ...idle }];
-  let next = 0, tick = 0;
-  for (; tick < MAX_TICKS && s.phase === 'playing'; tick++) {
-    const inputs = held.map(h => ({ ...h, pick: false, dash: false }));
-    while (next < log.steps.length && log.steps[next][0] === tick) { const [, chef, bits] = log.steps[next++], i = unpackInput(bits); held[chef] = { ...i, pick: false, dash: false }; inputs[chef] = i; }
-    g.update(STEP, inputs, FIXED_BASIS);
-  }
+  const g = engine, s = g.state; prepareReplay(g, log);
+  const player = new LogPlayer(log); let tick = 0;
+  for (; tick < MAX_TICKS && s.phase === 'playing'; tick++) g.update(STEP, player.inputsAt(tick), FIXED_BASIS);
   if (s.phase === 'playing') return { error: 'The shift did not finish.' };
   const score = s.results?.score ?? s.score;
   return { score, served: s.served, missed: s.missed, stars: starsFor(score, log.level, log.mode), ticks: tick, hash: kitchenStateHash(g) };

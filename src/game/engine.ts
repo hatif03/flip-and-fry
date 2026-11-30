@@ -11,7 +11,7 @@ import { CRATE_PLATES, CRATE_SECONDS, FLICKER_SECONDS, HAZARDS, HAZARD_LINES, MO
 import { NO_HOUSE, NO_TOOLS, NO_TWIST, TWISTS, burnAt, chopSeconds, gardenBonus, housePlates, houseSpeed, type House, type Tools, type Twist } from './kitchen-twist';
 import { sousInput } from './sous-chef';
 import { recordDay } from '../arcade/gig';
-import { packInput, unpackInput, type KitchenLog } from './kitchen-replay';
+import { LogPlayer, packInput, unpackInput, type GhostRace, type KitchenLog } from './kitchen-replay';
 import { coachStep } from './coach';
 import type { HeadlineId } from '../management/daily-headline';
 import { DEFAULT_OUTFIT, isOutfitColor, pinUnlocked, type ChefOutfit, type ChefOutfits, type OutfitPart, type PinId } from './chef-outfit';
@@ -60,6 +60,9 @@ export class KitchenEngine {
   private tick = 0;
   private lastBits = -1;
   private setAside: { house: House; tools: Tools; garden: string[]; sous: string | null } | null = null;
+  /** V3: a log being watched in this kitchen (it drives the chefs; nothing is saved), and a ghost racing beside a daily run. */
+  watching: { player: LogPlayer; name: string } | null = null;
+  race: GhostRace | null = null;
   constructor() {
     this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay(), endless: false, endlessBest: loadEndless(), spill: null, flicker: 0, crateLeft: 0, hazardNext: 0, hazards: { ...NO_HAZARDS } };
     this.snapshot = { ...this.state };
@@ -77,7 +80,8 @@ export class KitchenEngine {
   }
   select(level: number, mode: Mode): void { this.dining.reset(); this.chefHops.clear(); this.resetEmotions(); this.actionEffects = []; this.serviceRewards = []; this.state.mode = mode; this.state.level = this.unlocked(level, mode) ? level : 0; this.state.stations = makeStations(this.state.level); this.notify(); }
   setPhase(phase: GameState['phase']): void {
-    if (phase !== 'playing' && this.recording) this.endDaily(); this.dining.reset(); this.chefHops.clear(); this.resetEmotions(); this.actionEffects = []; this.serviceRewards = []; this.state.phase = phase; this.state.paused = false; this.state.chefs.forEach(c => { c.moving = false; c.working = false; }); this.notify(); }
+    if (phase !== 'playing' && (this.recording || this.watching)) this.endDaily();
+    if (phase !== 'playing') this.race = null; this.dining.reset(); this.chefHops.clear(); this.resetEmotions(); this.actionEffects = []; this.serviceRewards = []; this.state.phase = phase; this.state.paused = false; this.state.chefs.forEach(c => { c.moving = false; c.working = false; }); this.notify(); }
   /** The UTC date and its headline: today's shift then plays under the headline's twist, and solo results count for the catering gig. */
   setDay(date: string, headline: HeadlineId | null): void { this.state.date = date; this.state.headline = headline; if (this.state.day?.date !== date) this.state.day = undefined; this.notify(); }
   setAudio(key: 'sound' | 'music', value: boolean): void { this.state[key] = value; this.notify(); }
@@ -111,14 +115,23 @@ export class KitchenEngine {
    * Start today's Daily Kitchen (V2): the date's shift, solo, with the day's headline, and no restaurant bonuses, recorded as an input log
    * for the server to replay. The live kitchen steps at the replay's fixed step, so the server sees the same shift the player played.
    */
-  startDaily(level: number): void {
+  startDaily(level: number, race: GhostRace | null = null): void {
+    this.race = race;
     this.setAside = { house: this.house, tools: this.tools, garden: this.garden, sous: this.sous };
     this.house = NO_HOUSE; this.tools = NO_TOOLS; this.garden = []; this.sous = null;
     this.state.mode = 'solo'; this.state.level = level; this.state.stations = makeStations(level);
     this.start(false);
     this.recording = { v: 1, level, mode: 'solo', date: this.state.date, headline: this.state.headline, steps: [] }; this.tick = 0; this.lastBits = -1;
   }
+  /** Watch a recorded run (V3): the log plays the kitchen from the start, at the fixed step, under its own day and headline. */
+  watch(log: KitchenLog, name: string): void {
+    this.endDaily(); this.setAside = { house: this.house, tools: this.tools, garden: this.garden, sous: this.sous };
+    this.house = NO_HOUSE; this.tools = NO_TOOLS; this.garden = []; this.sous = null;
+    this.state.mode = log.mode; this.state.level = log.level; this.state.stations = makeStations(log.level); this.setDay(log.date, log.headline);
+    this.start(false); this.watching = { player: new LogPlayer(log), name }; this.tick = 0;
+  }
   private endDaily(): void {
+    this.watching = null;
     if (this.recording) { this.lastLog = this.recording; this.recording = null; }
     if (this.setAside) { ({ house: this.house, tools: this.tools, garden: this.garden, sous: this.sous } = this.setAside); this.setAside = null; }
   }
@@ -126,7 +139,7 @@ export class KitchenEngine {
   showMe(): void { const step = coachStep(this.state, this.state.chefs[0]); this.ghost = step.station ? { station: step.station, until: this.state.elapsed + 4 } : null; this.say(step.line); this.notify(); }
   pause(value: boolean): void { if (this.state.phase !== 'playing') return; this.state.paused = value; this.notify(); }
   start(practice = false, endless = false): void {
-    if (this.recording) this.endDaily(); // a new shift abandons an unfinished daily run
+    if (this.recording || this.watching) this.endDaily(); // a new shift abandons an unfinished daily run or a watched one
     this.dining.reset();
     this.chefHops.clear();
     this.resetEmotions();
@@ -328,6 +341,8 @@ export class KitchenEngine {
     const s = this.state;
     if (s.phase !== 'playing' || s.paused) return;
     dt = Math.min(dt, .05);
+    if (this.watching) { inputs = this.watching.player.inputsAt(this.tick++); this.race = null; }
+    this.race?.step();
     if (this.recording) {
       // The stick as the log stores it (eighths), so the live shift and its replay are the same shift.
       const bits = packInput(inputs[0] ?? EMPTY_INPUT); inputs = [unpackInput(bits), ...inputs.slice(1)];
@@ -444,7 +459,8 @@ export class KitchenEngine {
   finish(): void {
     const s = this.state;
     if (s.practice || s.phase !== 'playing') return;
-    const daily = this.recording !== null; this.endDaily();
+    const daily = this.recording !== null, watched = this.watching !== null; this.endDaily();
+    if (watched) { s.results = { score: s.score, orderPoints: s.orderPoints, tips: s.tips, penalties: s.penalties, served: s.served, missed: s.missed, stars: starsFor(s.score, s.level, s.mode), gained: 0, level: s.level, mode: s.mode, newBest: false, unlocked: false, hazards: { ...s.hazards }, watched: true }; this.actionEffects = []; this.serviceRewards = []; this.chefHops.clear(); this.resetEmotions(); this.dining.reset(); s.phase = 'results'; s.paused = false; this.notify(); return; }
     if (this.twist.dirty && s.dirty) { s.penalties += this.twist.dirty * s.dirty; s.score = s.orderPoints + s.tips - s.penalties; }
     if (s.endless) {
       const newBest = s.score > s.endlessBest; if (newBest) { s.endlessBest = Math.min(ENDLESS_MAX, s.score); saveEndless(s.endlessBest); }

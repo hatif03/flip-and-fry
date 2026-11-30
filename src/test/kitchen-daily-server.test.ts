@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pilotLog } from '@/game/kitchen-pilot';
-import { dailyLevel, replayKitchen, type KitchenLog } from '@/game/kitchen-replay';
+import { GhostRace, dailyLevel, replayKitchen, type KitchenLog } from '@/game/kitchen-replay';
 import { createDailyHeadline } from '@/management/daily-headline';
-import { dailyBoard, submitDaily } from '@/server/core/kitchen-daily';
+import { dailyBoard, dailyGhost, submitDaily } from '@/server/core/kitchen-daily';
 import type { Deps, Player } from '@/server/core/game';
 import { FakeStore } from './fake-store';
 
@@ -39,5 +39,13 @@ describe('the Daily Kitchen on the server', () => {
     good(await submitDaily(deps, alice, { log: today('2026-12-09') }));
     store.now = at('2026-12-10'); expect(good(await submitDaily(deps, alice, { log: today('2026-12-10') })).streak).toBe(2);
     store.now = at('2026-12-12'); expect(good(await dailyBoard(deps, alice)).streak).toBe(0); expect(good(await submitDaily(deps, alice, { log: today('2026-12-12') })).streak).toBe(1);
+  });
+  it('a ghost is the run behind a best: it replays to the stored score, for the top run or a named player (V3)', async () => {
+    expect(await dailyGhost(deps)).toMatchObject({ ok: false, status: 409 });
+    const log = today('2026-12-09'), best = good(await submitDaily(deps, alice, { log })); good(await submitDaily(deps, bob, { log: { ...log, steps: [] } }));
+    const top = good(await dailyGhost(deps)); expect(top.name).toBe('alice'); expect(top.score).toBe(best.score);
+    const again = replayKitchen(top.log); if ('error' in again) throw new Error(again.error); expect(again.score).toBe(top.score);
+    const race = new GhostRace(top.log as KitchenLog, top.name); for (let i = 0; i < 4000; i++) race.step(); expect(race.score).toBe(top.score);
+    expect(good(await dailyGhost(deps, 'BOB')).name).toBe('bob'); expect(await dailyGhost(deps, 'carol')).toMatchObject({ ok: false, status: 409 });
   });
 });

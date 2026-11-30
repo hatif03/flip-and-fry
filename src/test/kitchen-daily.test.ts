@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitchenEngine } from '@/game/engine';
-import { FIXED_BASIS, STEP, dailyLevel, kitchenStateHash, replayKitchen } from '@/game/kitchen-replay';
+import { FIXED_BASIS, GhostRace, STEP, dailyLevel, kitchenStateHash, replayKitchen } from '@/game/kitchen-replay';
+import { pilotLog } from '@/game/kitchen-pilot';
 import { createDailyHeadline } from '@/management/daily-headline';
 import type { PlayerInput } from '@/game/types';
 
@@ -33,5 +34,15 @@ describe('the Daily Kitchen', () => {
   });
   it('a practice or another shift started instead abandons the recording', () => {
     const g = new KitchenEngine(); g.setDay(DATE, null); g.startDaily(0); expect(g.recording).not.toBeNull(); g.start(true); expect(g.recording).toBeNull(); expect(g.lastLog?.steps.length).toBe(0);
+  });
+  it('watching a run plays it in your kitchen to the same score, and saves nothing (V3)', () => {
+    const { log, score } = pilotLog(dailyLevel(DATE), DATE, createDailyHeadline(DATE).id), g = new KitchenEngine(), before = JSON.stringify(g.state.progress);
+    g.watch(log, 'alice'); for (let i = 0; i < 4000 && g.state.phase === 'playing'; i++) g.update(STEP, [], FIXED_BASIS);
+    expect(g.state.results).toMatchObject({ score, watched: true, newBest: false }); expect(JSON.stringify(g.state.progress)).toBe(before); expect(g.state.day?.best.some(b => b > 0) ?? false).toBe(false);
+  });
+  it('a race steps the ghost beside your run, in lockstep', () => {
+    const { log, score } = pilotLog(dailyLevel(DATE), DATE, createDailyHeadline(DATE).id), g = new KitchenEngine(); g.setDay(DATE, createDailyHeadline(DATE).id);
+    g.startDaily(dailyLevel(DATE), new GhostRace(log, 'alice')); for (let i = 0; i < 4000 && g.state.phase === 'playing'; i++) g.update(STEP, [], FIXED_BASIS);
+    expect(g.race?.score).toBe(score); expect(g.state.results?.daily).toBe(true);
   });
 });
