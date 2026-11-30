@@ -36,6 +36,11 @@ export const FurnitureBody = memo(function FurnitureBody({ kind }: { kind: Furni
     <group position={[0, 0, -.3]}><Box position={[0, .94, 0]} size={[1.78, .14, 1.24]} color="#e3c998" /><Batch items={cloth} />{[-.64, .64].flatMap(x => [-.4, .4].map(z => <Box key={`${x}${z}`} position={[x, .46, z]} size={[.1, .9, .1]} color="#694c37" />))}<Cylinder position={[0, 1.15, 0]} radius={.09} height={.26} color="#F2B743" /><Sphere position={[0, 1.32, 0]} scale={[.04, .07, .04]} color="#fff8d4" /></group>
     {[-.59, .59].map(x => <group key={x} position={[x, 0, .77]}><Box position={[0, .43, 0]} size={[.62, .14, .6]} color="#224F4A" /><Box position={[0, .79, .3]} size={[.65, .67, .12]} color="#275A55" />{[-.22, .22].flatMap(dx => [-.22, .22].map(z => <Box key={`${dx}${z}`} position={[dx, .2, z]} size={[.07, .4, .07]} color="#73513d" />))}</group>)}
   </group>;
+  if (kind === 'window') return <group name="takeaway-window">
+    <Box position={[0, .5, -.25]} size={[.94, 1, .2]} color="#224F4A" /><Box position={[0, 1.12, -.25]} size={[.94, .24, .22]} color="#f2ebdd" />
+    <Box position={[0, .98, .06]} size={[.9, .05, .44]} color="#e3c998" /><Box position={[0, 1.42, -.05]} size={[1.02, .06, .62]} color="#DC533C" rotation={[.25, 0, 0]} />
+    {[-.3, .3].map(x => <Box key={x} position={[x, 1.08, .12]} size={[.18, .14, .16]} color="#c9a15c" />)}
+  </group>;
   if (kind === 'bar') return <group name="drinks-bar">
     <Box position={[0, .46, 0]} size={[.92, .92, .72]} color="#73513d" /><Box position={[0, .95, 0]} size={[1, .07, .8]} color="#e3c998" />
     <Box position={[0, .46, .37]} size={[.86, .6, .02]} color="#8a5a3c" />

@@ -48,6 +48,7 @@ function apply(engine: RestaurantEngine, a: Action): string | null {
     case 'order': return engine.order(a.guestId);
     case 'serve': return engine.serve(a.guestId);
     case 'pour': return engine.pour(a.guestId);
+    case 'box': return engine.box(a.guestId);
     case 'clear': return engine.clear(a.tableId, a.seat);
   }
 }

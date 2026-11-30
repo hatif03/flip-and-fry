@@ -4,6 +4,18 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-01 — The takeaway window (plan v5, P11)
+
+**Decision:** a takeaway window ($520, one tile, Dining) opens at tier 4. With a window in the room, a passer-by steps up to it every 24 seconds of service and orders one of the enabled dishes the kitchen can cook. The order is cooked like any other, by a chef or by you at the pass. When it is ready, the pass shows "Takeaway: sunset burger to box" with a **Box it** button (the menu price, no tip, a link in the hustle chain), and the team boxes it after five seconds if you don't. Servers never carry a takeaway, the passer-by stands at the window rather than sitting, and Serve on a takeaway order boxes it. The window is a teal kiosk with a red awning and two boxes on the counter.
+
+**Why:** plan v5 R1 and tier 4: revenue without a seat, and a second new job at the pass.
+
+**How it stays safe:** a takeaway order is a guest with table id -2 (`TAKEAWAY_TABLE`), created only when a window exists, and its arrival roll uses the random stream only then. Every park without a window, the replay fixtures and the bots hash exactly as before; the 96 golden hashes are unchanged. Box it is a recorded service action (`box`), replayed by the server, and a night with a Box it replays to one hash.
+
+**Refused:** a queue of passers-by in the street below the roof (the window is on the terrace, where the camera is). Tips on takeaway (no table service).
+
+Devvit or third party: none. Code: `src/management/types.ts`, `actions.ts`, `replay.ts`, `engine.ts` (`box`, `takeawayArrives`), `decor-sets.ts`, `Pass.tsx`, `Agents.tsx`, `Panels.tsx`, `InteriorsPanel.tsx`, `FurnitureView.tsx`, `help-content.ts`; test `takeaway.test.ts`.
+
 ## 2026-11-30 — The drinks bar and the bartender (plan v5, P10)
 
 **Decision:** a drinks bar ($480, one tile, Dining) opens at tier 4. With a bar in the room, two seated guests in five ask for a drink as they sit. A drink is $6 with no cooking. The pass shows "Table 2: a drink" with a **Pour** button; pouring adds to the hustle chain. A new staff role, the **bartender** (hired only once there is a bar; the usual $150 and a server's wage), stands at the bar and pours any waiting drink after three seconds. A guest who leaves takes the unpoured drink with them; there is no penalty. The bar is a counter with three bottles and two glasses; the bartender wears a gold apron and no hat.

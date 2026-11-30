@@ -1,6 +1,6 @@
 import { accessPoints, findPath, layoutError, localPoint, placementError, seatPoint } from './layout';
 import { pieceTier } from './decor-sets';
-import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, BARTENDER_POUR, DRINK_CHANCE, DRINK_PRICE, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
+import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, BARTENDER_POUR, DRINK_CHANCE, DRINK_PRICE, TAKEAWAY_GAP, TAKEAWAY_TABLE, TAKEAWAY_TEAM, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
 import { headlineEffects, mixSeed, type DailyHeadline, type HeadlineEffects } from './daily-headline';
@@ -587,9 +587,32 @@ export class RestaurantEngine {
     if (this.interceptFloor({ tick: this.tickCount(), kind: 'serve', guestId })) return null;
     const s = this.state; if (s.phase !== 'service') return 'The doors are closed.';
     const guest = s.guests.find(g => g.id === guestId); if (!guest || (guest.stage !== 'ready' && guest.stage !== 'delivering')) return 'There is no dish to carry.';
+    if (guest.tableId === TAKEAWAY_TABLE) return this.box(guestId);
     s.staff.filter(w => w.guestId === guest.id && w.role === 'server').forEach(resetStaff);
     this.deliverGuest(guest); this.hustleGood();
     this.record({ tick: this.tickCount(), kind: 'serve', guestId }); this.changed(); return null;
+  }
+  /** Box a ready takeaway order at the window (P11): the menu price, no tip, a link in the chain. The team does it after five seconds. */
+  box(guestId: number): string | null {
+    if (this.interceptFloor({ tick: this.tickCount(), kind: 'box', guestId })) return null;
+    const s = this.state; if (s.phase !== 'service') return 'The doors are closed.';
+    const guest = s.guests.find(g => g.id === guestId); if (!guest || guest.tableId !== TAKEAWAY_TABLE || guest.stage !== 'ready') return 'There is no takeaway to box.';
+    this.boxTakeaway(guest); this.hustleGood();
+    this.record({ tick: this.tickCount(), kind: 'box', guestId }); this.changed(); return null;
+  }
+  private boxTakeaway(guest: Guest): void {
+    const s = this.state;
+    s.cash += guest.price; s.totals.revenue += guest.price; s.totals.served++; s.lifetimeServed++; guest.paid = true; s.night.waitSeconds += guest.waiting;
+    this.cooked.served[guest.dish] = (this.cooked.served[guest.dish] ?? 0) + 1;
+    this.recordIncome(guest.price, 'service', guest.id); if (!this.catchingUp) cue('coin');
+    this.leave(guest, true);
+  }
+  /** A passer-by at the window (P11): they order an enabled dish and wait there; no seat, no order step. */
+  private takeawayArrives(window: Furniture): void {
+    const s = this.state, dishes = DISH_IDS.filter(d => s.menu[d].enabled && s.furniture.some(f => f.kind === DISHES[d].station)); if (!dishes.length) return;
+    const dish = dishes[Math.floor(this.random() * dishes.length)], front = localPoint(window, .5, 1.2);
+    s.guests.push({ id: s.nextId++, special: false, species: (['mouse', 'rabbit', 'bear', 'crocodile'] as const)[Math.floor(this.random() * 4)], dish, price: s.menu[dish].price, regular: null, visitor: null, x: front.x, z: front.z, yaw: Math.PI - window.rotation * Math.PI / 2, route: [], tableId: TAKEAWAY_TABLE, seat: 0, stage: 'waiting', waiting: 0, timer: 0, happy: false, stationId: null, paid: false, owner: false, cook: 0, quality: 0, priority: false, cozy: false, grown: false, prepped: false });
+    if (!this.catchingUp) cue('bell');
   }
   /** Pour a guest's drink at the pass (P10): $6 and a link in the chain. A bartender would pour it in three seconds. */
   pour(guestId: number): string | null {
@@ -772,7 +795,7 @@ export class RestaurantEngine {
           s.cash -= cost; s.totals.ingredients += cost; if (stock) this.spendStock(guest); this.spendPrepared(guest); break;
         }
       } else if (member.role === 'server') {
-        const guest = s.guests.find(g => g.stage === 'ready');
+        const guest = s.guests.find(g => g.stage === 'ready' && g.tableId !== TAKEAWAY_TABLE); // a server never carries a takeaway (P11)
         if (guest) {
           const station = s.furniture.find(f => f.id === guest.stationId);
           const route = station ? this.route(member, accessPoints(station)[0]) : null;
@@ -806,6 +829,10 @@ export class RestaurantEngine {
       if (s.drinks && !Object.keys(s.drinks).length) delete s.drinks;
     }
     const bar = s.furniture.find(f => f.kind === 'bar'), behind = bar ? localPoint(bar, 0, 1) : null; // the bartender stands at the bar's front
+    // P11: a passer-by at the takeaway window every TAKEAWAY_GAP seconds of service, and the team boxes a ready order after TAKEAWAY_TEAM.
+    const window = s.furniture.find(f => f.kind === 'window');
+    if (window && s.elapsed < this.len && Math.floor((s.elapsed - dt) / TAKEAWAY_GAP) < Math.floor(s.elapsed / TAKEAWAY_GAP)) this.takeawayArrives(window);
+    if (window) for (const g of [...s.guests]) if (g.tableId === TAKEAWAY_TABLE && g.stage === 'ready') { g.timer += dt; if (g.timer >= TAKEAWAY_TEAM) this.boxTakeaway(g); }
     if (behind && bar) for (const m of s.staff) if (m.role === 'bartender') { m.x = behind.x; m.z = behind.z; m.yaw = Math.PI - bar.rotation * Math.PI / 2; }
     for (const guest of s.guests) {
       if (guest.stage === 'arriving' && walk(guest, dt, 1.7 * fx.walk)) {

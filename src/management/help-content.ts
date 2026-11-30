@@ -32,6 +32,7 @@ export const HELP: HelpSection[] = [
   ] },
   { id: 'between', title: 'Between nights', Icon: Hammer, lines: [
     'Build: tables, decor and kitchen equipment. New equipment opens new dishes. Decor comes in sets of four (Garden, then Lantern, Retro and Seaside as your restaurant grows): a complete set adds 10 atmosphere.',
+    'From tier 4, a takeaway window: a passer-by orders every 24 seconds of service. Cook it as usual, then tap Box it at the pass, or the team boxes it after five seconds.',
     'From tier 4, a drinks bar: two seated guests in five ask for a drink ($6, no cooking). Tap Pour at the pass, or hire a bartender to pour it after three seconds.',
     'Menu: switch dishes on and set prices. Far above the fair price, guests walk away. Its recipe book counts your perfect plates: a dish you master becomes a signature that tips more.',
     'Team: hire and train chefs and servers. Past level 3 they also grow from the nights they work, and pick a trait at levels 4, 7 and 10.',

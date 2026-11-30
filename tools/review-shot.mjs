@@ -16,13 +16,13 @@ const args = process.argv.slice(2), flag = name => args.find(a => a.startsWith(`
 
 const [tag = 'review', out = 'tools/pixel/out/review'] = args.filter(a => !a.startsWith('--'));
 
-const PORT = 5197, tier = Number(flag('tier') ?? 0), level = Number(flag('level') ?? 0), dressed = Number(flag('dressed') ?? 0), sets = args.includes('--sets'), drinks = args.includes('--drinks'), only = flag('only')?.split(',');
+const PORT = 5197, tier = Number(flag('tier') ?? 0), level = Number(flag('level') ?? 0), dressed = Number(flag('dressed') ?? 0), sets = args.includes('--sets'), drinks = args.includes('--drinks'), takeaway = args.includes('--takeaway'), only = flag('only')?.split(',');
 
 await mkdir(out, { recursive: true });
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 
-const setup = async ({ tier, level, dressed, sets, drinks }) => {
+const setup = async ({ tier, level, dressed, sets, drinks, takeaway }) => {
   const find = path => performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith(path));
   const { restaurant } = await import(find('/src/management/engine.ts'));
   restaurant.reset(); restaurant.welcome(); restaurant.state.cash = 4000;
@@ -42,6 +42,7 @@ const setup = async ({ tier, level, dressed, sets, drinks }) => {
     const at = [['divider', 0, 8], ['bench', 1, 8], ['trellis', 2, 8], ['paperLanterns', 5, 8], ['candles', 6, 8], ['lanternArch', 7, 8], ['jukebox', 9, 8], ['neonSign', 10, 8], ['retroClock', 11, 8], ['phoneBooth', 12, 8], ['parasol', 11, 4], ['surfboard', 12, 4], ['shellPlanter', 13, 4], ['lifebuoy', 13, 6]];
     restaurant.state.furniture.push(...at.map(([kind, x, z], i) => ({ id: 200 + i, kind, x, z, rotation: 0 })));
   }
+  if (takeaway) { restaurant.state.tier = Math.max(4, restaurant.state.tier ?? 4); restaurant.state.expanded = true; restaurant.state.furniture.push({ id: 302, kind: 'window', x: 9, z: 6, rotation: 0 }); }
   if (drinks) { restaurant.state.tier = Math.max(4, restaurant.state.tier ?? 4); restaurant.state.expanded = true; restaurant.state.furniture.push({ id: 300, kind: 'bar', x: 9, z: 5, rotation: 0 }); }
   restaurant.notify();
 };
@@ -67,7 +68,7 @@ try {
 
     await page.getByRole('button', { name: /Open restaurant/ }).waitFor();
 
-    await page.evaluate(setup, { tier, level, dressed, sets, drinks });
+    await page.evaluate(setup, { tier, level, dressed, sets, drinks, takeaway });
 
     await page.getByText('Setting the tables…').waitFor({ state: 'detached', timeout: 60000 }).catch(() => undefined);
 
@@ -87,7 +88,7 @@ try {
     }
     // P10: a service with the drinks bar: Pour rows on the pass (desktop and phone), then a bartender at the bar.
     const pourScene = async () => {
-      await page.evaluate(async () => { const { restaurant } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/management/engine.ts'))); window.__r = restaurant; restaurant.open(); const r = restaurant, s = r.state; for (let i = 0; i < 4000 && s.phase === 'service'; i++) { r.update(.1); if (Object.keys(s.drinks ?? {}).length >= 2) break; } r.pause(true); });
+      await page.evaluate(async () => { const { restaurant } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/management/engine.ts'))); window.__r = restaurant; restaurant.open(); const r = restaurant, s = r.state; for (let i = 0; i < 4000 && s.phase === 'service'; i++) { r.update(.1); if (Object.keys(s.drinks ?? {}).length >= 2 || s.guests.some(g => g.tableId === -2 && g.stage === 'ready')) break; } r.pause(true); });
       await page.waitForTimeout(1500);
     };
     if (size === 'phone' && want('drinksphone')) { await pourScene(); await shot('phone-drinks'); await page.close(); continue; }
@@ -139,7 +140,7 @@ try {
 
       await page.evaluate(async () => { const { restaurant } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/management/engine.ts'))); restaurant.reset(); restaurant.welcome(); restaurant.notify(); });
 
-      await page.evaluate(setup, { tier, level, dressed, sets, drinks }); await page.getByRole('button', { name: 'Reset view' }).click(); await page.waitForTimeout(1500);
+      await page.evaluate(setup, { tier, level, dressed, sets, drinks, takeaway }); await page.getByRole('button', { name: 'Reset view' }).click(); await page.waitForTimeout(1500);
 
     }
 
@@ -156,6 +157,7 @@ try {
     }
     if (want('drinks')) {
       await pourScene(); await shot('drinks');
+      for (let i = 0; i < 2; i++) { await page.getByRole('button', { name: 'Zoom in' }).click().catch(() => undefined); await page.waitForTimeout(500); } await page.waitForTimeout(1200); await shot('drinks-close');
       await page.evaluate(() => { const r = window.__r; r.state.staff.push({ id: 301, name: 'Rye', role: 'bartender', level: 1, x: 9, z: 6, yaw: Math.PI, route: [], task: 'idle', guestId: null, stationId: null, timer: 0 }); r.notify(); });
       await page.waitForTimeout(1500); await shot('bartender');
     }

@@ -7,7 +7,7 @@ import { createChefArmPoser } from '@/scene/chef-arm';
 import { useReducedMotionQuery } from '@/hooks/use-reduced-motion';
 import { restaurant } from './engine';
 import { loadOutfits } from '@/game/storage';
-import { CELL, type Guest, type Staff } from './types';
+import { CELL, TAKEAWAY_TABLE, type Guest, type Staff } from './types';
 import { Meal } from './FurnitureView';
 import { MODELS } from '@/game/assets';
 import { guestMood, guestSatisfaction } from './satisfaction';
@@ -60,7 +60,7 @@ export function Customer({ guest, patienceSeconds }: { guest: Guest; patienceSec
   useEffect(() => () => rig.dispose(), [rig]);
   useFrame((_, dt) => {
     if (!group.current) return;
-    const seated = !['queued', 'arriving', 'leaving'].includes(guest.stage), eating = guest.stage === 'eating';
+    const seated = guest.tableId !== TAKEAWAY_TABLE && !['queued', 'arriving', 'leaving'].includes(guest.stage), eating = guest.stage === 'eating';
     const active = !restaurant.paused && restaurant.state.phase === 'service';
     if (active) visualTime.current += (restaurant.state.clock - visualTime.current) * (1 - Math.exp(-dt * 22));
     const t = visualTime.current, gait = !reduced.matches && guest.route.length > 0 ? Math.sin(t * 10 + guest.id) * .42 : 0;

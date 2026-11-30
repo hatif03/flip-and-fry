@@ -10,7 +10,7 @@ type Validated<T> = T extends (infer U)[] ? Validated<U>[] : T extends object ? 
 /** The two services of a day (see SHIFT_SECONDS). */
 export const SHIFTS = ['lunch', 'dinner'] as const;
 export type Shift = typeof SHIFTS[number];
-export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy', 'bar']);
+export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy', 'bar', 'window']);
 export type FurnitureKind = z.infer<typeof furnitureKind>;
 /** Every dish the kitchen can cook. The schemas, the menu, the guest orders and the challenges all derive from this one list. */
 export const DISH_IDS = ['salad', 'burger', 'bruschetta', 'soup', 'flatbread', 'skewers', 'steak', 'fries', 'ramen', 'dumplings', 'stirfry', 'friedrice'] as const;
@@ -129,6 +129,8 @@ export const HUSTLE_DECAY = 8, HUSTLE_TIP = .05, HUSTLE_TIP_MAX = 10;
 export const HOST_DELAY = 4, ORDER_DELAY = 3, QUEUE_MAX = 4;
 /** P10: a drink is $6 with no cooking; with a bar, two seated guests in five ask for one; a bartender pours it after three seconds. */
 export const DRINK_PRICE = 6, DRINK_CHANCE = .4, BARTENDER_POUR = 3;
+/** P11: a takeaway order is a guest with this table id, at the window; one steps up every TAKEAWAY_GAP seconds of service; the team boxes a ready one after TAKEAWAY_TEAM. */
+export const TAKEAWAY_TABLE = -2, TAKEAWAY_GAP = 24, TAKEAWAY_TEAM = 5;
 /** G5: on a new player's first three services the team waits longer before seating or taking an order, so the player has time to do it. Only a park the server opened with `rookie` gets this, so older parks, fixtures and bots keep the usual delays. */
 export const NEW_HOST_DELAY = 7, NEW_ORDER_DELAY = 5, NEW_NIGHTS = 3;
 const rookieNight = (s: Pick<RestaurantState, 'history' | 'rookie'>): boolean => Boolean(s.rookie) && s.history.length < NEW_NIGHTS;
@@ -218,6 +220,7 @@ export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   bench: { name: 'Window bench', description: '+10 atmosphere. A cushioned seat by the window.', price: 160, size: 1, category: 'Atmosphere', comfort: 10 },
   plant: { name: 'Olive planter', description: '+6 atmosphere. Happier guests leave better tips.', price: 65, size: 1, category: 'Atmosphere', comfort: 6 },
   divider: { name: 'Garden screen', description: '+4 atmosphere. Shape a cozy dining nook.', price: 80, size: 1, category: 'Atmosphere', comfort: 4 },
+  window: { name: 'Takeaway window', description: 'Passers-by buy a boxed dish here: revenue without a seat. Box it at the pass when it is ready, or the team does after five seconds. Opens at tier 4.', price: 520, size: 1, category: 'Dining', comfort: 0 },
   bar: { name: 'Drinks bar', description: 'Seated guests may order a drink: $6, no cooking. Pour it at the pass, or hire a bartender. Opens at tier 4.', price: 480, size: 1, category: 'Dining', comfort: 2 },
   lamp: { name: 'Warm lantern', description: '+8 atmosphere. A little golden-hour magic.', price: 110, size: 1, category: 'Atmosphere', comfort: 8 },
   // Decor sets (decor-sets.ts): a complete set adds 10 more.

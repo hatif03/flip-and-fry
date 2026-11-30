@@ -50,6 +50,7 @@ export const actionSchema = z.discriminatedUnion('kind', [
   z.object({ ...service, kind: z.literal('order'), guestId: z.number().int() }),
   z.object({ ...service, kind: z.literal('serve'), guestId: z.number().int() }),
   z.object({ ...service, kind: z.literal('pour'), guestId: z.number().int() }),
+  z.object({ ...service, kind: z.literal('box'), guestId: z.number().int() }),
   z.object({ ...service, kind: z.literal('clear'), tableId: z.number().int(), seat: z.number().int().min(0).max(1) }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
