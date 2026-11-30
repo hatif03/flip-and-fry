@@ -14,14 +14,14 @@ import { guestMood, guestSatisfaction } from './satisfaction';
 import { GeneratedProp } from '@/scene/GeneratedModel';
 
 export function Employee({ member }: { member: Staff }) {
-  const rig = useMemo(() => createChefRig(member.role === 'server' ? 1 : 0), [member.role]);
+  const rig = useMemo(() => createChefRig(member.role === 'chef' ? 0 : 1), [member.role]);
   const group = useRef<THREE.Group>(null), poseArm = useMemo(createChefArmPoser, []), reduced = useReducedMotionQuery();
   const visualTime = useRef<number>(restaurant.state.clock);
   const initial = useRef({ position: [member.x * CELL, .09, member.z * CELL] as [number, number, number], rotation: [0, member.yaw, 0] as [number, number, number] });
   const outfit = restaurant.state.outfit;
   // X7: the head chef wears your hat pin from the kitchen save (the server only keeps a pin your kitchen stars have earned).
   const head = restaurant.state.staff.find(m => m.role === 'chef')?.id === member.id, pin = head ? loadOutfits()[0].pin : undefined;
-  useEffect(() => { rig.setOutfit(member.role === 'chef' ? { hat: outfit.hat, apron: outfit.apron, ...(pin ? { pin } : {}) } : { hat: 'teal', apron: 'teal' }); if (member.role === 'server') rig.hat.visible = false; }, [rig, member.role, outfit.hat, outfit.apron, pin]);
+  useEffect(() => { rig.setOutfit(member.role === 'chef' ? { hat: outfit.hat, apron: outfit.apron, ...(pin ? { pin } : {}) } : member.role === 'bartender' ? { hat: 'dusk', apron: 'gold' } : { hat: 'teal', apron: 'teal' }); if (member.role !== 'chef') rig.hat.visible = false; }, [rig, member.role, outfit.hat, outfit.apron, pin]);
   useEffect(() => () => rig.dispose(), [rig]);
   useFrame((_, dt) => {
     if (!group.current) return;

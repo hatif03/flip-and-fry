@@ -528,7 +528,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | P7 | **Tier projects** through the builders (needs, cost, real time, settled at planning) | M | P6 | R1, R5 | Done | Server tests: refused without the needs, finished on the clock, never written during a live service |
 | P8 | **Player levels 11 to 20** and their unlocks | S | P6 | R1 | Done | `LEVEL_XP` extended; tests for the new gates |
 | P9 | **Lounge** (tier 3) | M | P6 | R1 | Done | Engine test: longer queue and slower patience loss; bots recalibrated if needed |
-| P10 | **Drinks bar and bartender** (tier 4) with the Pour job | L | P6 | R1 | Planned | Engine and replay tests; the bartender fallback; pass row and phone screenshot |
+| P10 | **Drinks bar and bartender** (tier 4) with the Pour job | L | P6 | R1 | Done | Engine and replay tests; the bartender fallback; pass row and phone screenshot |
 | P11 | **Takeaway window** (tier 4) with the Box it job | L | P6 | R1 | Planned | Same as P10 |
 | P12 | **Private room** (tier 5) | M | P6 | R1 | Done | Engine test for VIP tips and patience there |
 | P13 | **Second floor** (tier 6) | L | P6 | R1, R3 | Planned | Pathing tests across the stairs; camera and Build work on both floors; phone frame-time check |
@@ -689,6 +689,7 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Built, waiting for the author's screenshot approval: portraits on the left wall, the trophy shelf (the lock now records good award types in `world.awards`), festival pennants, street decorations by block level, the garden crate in the Test Kitchen, and four decor sets with a +10 atmosphere set bonus and set progress in the shop. |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Approved by the author from screenshots (review items R5 to R9). |
+| 2026-11-30 | P10 | Done: the drinks bar (tier 4), the Pour job at the pass, and the bartender who pours after 3 s; optional `drinks` key so old nights and the 96 goldens are unchanged; a Pour replays to one hash; pass row on desktop and phone. |
 | 2026-11-30 | V5 | Done: replayed Daily Kitchen stars count for the block party and so the block level; only stars above your best today, at most 3 a day; a cap test. |
 | 2026-11-30 | V3 | Done: the server keeps the log behind each daily best; watch the day's best (or a named player's) in your kitchen, or race it as a lockstep ghost score; a ghost replays to its stored score. |
 | 2026-11-30 | V2 | Done in code: the Daily Kitchen (the date's shift, plain for everyone) is recorded as an input log and replayed by the server, which keeps only replayed scores on the day's board, refuses forged or wrong logs, and counts a streak. The live kitchen steps at the replay's fixed step. The board on Reddit is the author's playtest step. |

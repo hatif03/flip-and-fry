@@ -10,7 +10,7 @@ type Validated<T> = T extends (infer U)[] ? Validated<U>[] : T extends object ? 
 /** The two services of a day (see SHIFT_SECONDS). */
 export const SHIFTS = ['lunch', 'dinner'] as const;
 export type Shift = typeof SHIFTS[number];
-export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy']);
+export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy', 'bar']);
 export type FurnitureKind = z.infer<typeof furnitureKind>;
 /** Every dish the kitchen can cook. The schemas, the menu, the guest orders and the challenges all derive from this one list. */
 export const DISH_IDS = ['salad', 'burger', 'bruschetta', 'soup', 'flatbread', 'skewers', 'steak', 'fries', 'ramen', 'dumplings', 'stirfry', 'friedrice'] as const;
@@ -40,7 +40,8 @@ export const pointSchema = z.object({ x: z.number().finite().min(-2).max(16), z:
 export type Point = Validated<z.infer<typeof pointSchema>>;
 const furnitureSchema = z.object({ id: z.number().int().nonnegative(), kind: furnitureKind, x: z.number().int().min(0).max(13), z: z.number().int().min(0).max(9), rotation: z.number().int().min(0).max(3) });
 export type Furniture = Validated<z.infer<typeof furnitureSchema>>;
-const roleSchema = z.enum(['chef', 'server']);
+/** A bartender (P10) pours drinks at the drinks bar; never a chef or a server. */
+const roleSchema = z.enum(['chef', 'server', 'bartender']);
 export type Role = z.infer<typeof roleSchema>;
 const agentSchema = pointSchema.extend({ yaw: z.number().finite(), route: z.array(pointSchema).max(200) });
 const staffSchema = agentSchema.extend({ id: z.number().int(), name: z.string().max(30), role: roleSchema, level: z.number().int().min(1).max(10), task: z.enum(['idle', 'toKitchen', 'cooking', 'collect', 'deliver', 'clean']), guestId: z.number().int().nullable(), stationId: z.number().int().nullable(), timer: z.number().finite().nonnegative() });
@@ -126,6 +127,8 @@ export type Hustle = z.infer<typeof hustleSchema>;
 export const HUSTLE_DECAY = 8, HUSTLE_TIP = .05, HUSTLE_TIP_MAX = 10;
 /** The team seats a party at the door after this many seconds, and takes an order after the second one. Your hands are quicker; that is the point. */
 export const HOST_DELAY = 4, ORDER_DELAY = 3, QUEUE_MAX = 4;
+/** P10: a drink is $6 with no cooking; with a bar, two seated guests in five ask for one; a bartender pours it after three seconds. */
+export const DRINK_PRICE = 6, DRINK_CHANCE = .4, BARTENDER_POUR = 3;
 /** G5: on a new player's first three services the team waits longer before seating or taking an order, so the player has time to do it. Only a park the server opened with `rookie` gets this, so older parks, fixtures and bots keep the usual delays. */
 export const NEW_HOST_DELAY = 7, NEW_ORDER_DELAY = 5, NEW_NIGHTS = 3;
 const rookieNight = (s: Pick<RestaurantState, 'history' | 'rookie'>): boolean => Boolean(s.rookie) && s.history.length < NEW_NIGHTS;
@@ -188,6 +191,8 @@ export const restaurantSchema = z.object({
   traits: traitSchema.optional(),
   /** VIP tables in the private room (Fine dining and up), by furniture id. Absent when none. */
   privateTables: z.array(z.number().int()).max(2).optional(),
+  /** Seated guests who asked for a drink (P10), by guest id, with the seconds they have waited. Absent with no drinks bar, so old nights hash as before. */
+  drinks: z.record(z.string(), z.number().nonnegative()).optional(),
   /** Set by the server on a park it opens for a new player: the team is slower on the first nights (G5, hostDelay). Absent on older parks. */
   rookie: z.literal(true).optional(),
   /** Regulars whose story is finished: their portraits on the wall (album.ts). Absent when empty. */
@@ -201,7 +206,7 @@ export const restaurantSchema = z.object({
   totals: totalsSchema, history: z.array(reportSchema).max(20), lifetimeServed: z.number().int().nonnegative(), claimed: z.array(z.string()).max(10), music: z.boolean(), welcomed: z.boolean(),
 });
 /** Keys the replay hash must not see when unset: `skills` (none chosen), `tier` (below 3) and a dinner receipt's `lunch` mark. */
-export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'signatures' | 'traits' | 'staffNights' | 'privateTables' | 'album' | 'history' | 'rookie'>> & { rookie?: true; skills?: Skills; tier?: number; signatures?: Dish[]; traits?: Traits; staffNights?: Record<string, number>; privateTables?: number[]; album?: { name: typeof REGULAR_NAMES[number]; species: typeof SPECIES[number] }[]; history: Report[] };
+export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'signatures' | 'traits' | 'staffNights' | 'privateTables' | 'album' | 'history' | 'rookie' | 'drinks'>> & { rookie?: true; drinks?: Record<string, number>; skills?: Skills; tier?: number; signatures?: Dish[]; traits?: Traits; staffNights?: Record<string, number>; privateTables?: number[]; album?: { name: typeof REGULAR_NAMES[number]; species: typeof SPECIES[number] }[]; history: Report[] };
 export type CatalogItem = { name: string; description: string; price: number; size: number; category: 'Dining' | 'Kitchen' | 'Atmosphere'; comfort: number };
 export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   table: { name: 'Bistro table', description: 'Two seats. A little room for good company.', price: 180, size: 2, category: 'Dining', comfort: 0 },
@@ -213,6 +218,7 @@ export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   bench: { name: 'Window bench', description: '+10 atmosphere. A cushioned seat by the window.', price: 160, size: 1, category: 'Atmosphere', comfort: 10 },
   plant: { name: 'Olive planter', description: '+6 atmosphere. Happier guests leave better tips.', price: 65, size: 1, category: 'Atmosphere', comfort: 6 },
   divider: { name: 'Garden screen', description: '+4 atmosphere. Shape a cozy dining nook.', price: 80, size: 1, category: 'Atmosphere', comfort: 4 },
+  bar: { name: 'Drinks bar', description: 'Seated guests may order a drink: $6, no cooking. Pour it at the pass, or hire a bartender. Opens at tier 4.', price: 480, size: 1, category: 'Dining', comfort: 2 },
   lamp: { name: 'Warm lantern', description: '+8 atmosphere. A little golden-hour magic.', price: 110, size: 1, category: 'Atmosphere', comfort: 8 },
   // Decor sets (decor-sets.ts): a complete set adds 10 more.
   trellis: { name: 'Rose trellis', description: '+8 atmosphere. Completes the Garden set.', price: 150, size: 1, category: 'Atmosphere', comfort: 8 },

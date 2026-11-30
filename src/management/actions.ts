@@ -17,7 +17,7 @@ export const restaurantName = z.string().min(1).max(28).regex(/^[\p{L}\p{N} ']+$
 export const actionSchema = z.discriminatedUnion('kind', [
   z.object({ ...planning, kind: z.literal('place'), item: z.object({ id: z.number().int(), kind: furnitureKind, x: z.number().int().min(0).max(13), z: z.number().int().min(0).max(9), rotation: z.number().int().min(0).max(3) }) }),
   z.object({ ...planning, kind: z.literal('sell'), id: z.number().int() }),
-  z.object({ ...planning, kind: z.literal('hire'), role: z.enum(['chef', 'server']) }),
+  z.object({ ...planning, kind: z.literal('hire'), role: z.enum(['chef', 'server', 'bartender']) }),
   z.object({ ...planning, kind: z.literal('train'), id: z.number().int() }),
   z.object({ ...planning, kind: z.literal('dish'), dish: z.enum(DISH_IDS), enabled: z.boolean(), price: z.number().int().min(PRICE_MIN).max(PRICE_MAX) }),
   z.object({ ...planning, kind: z.literal('expand') }),
@@ -49,6 +49,7 @@ export const actionSchema = z.discriminatedUnion('kind', [
   z.object({ ...service, kind: z.literal('seat'), guestId: z.number().int(), tableId: z.number().int(), seat: z.number().int().min(0).max(1) }),
   z.object({ ...service, kind: z.literal('order'), guestId: z.number().int() }),
   z.object({ ...service, kind: z.literal('serve'), guestId: z.number().int() }),
+  z.object({ ...service, kind: z.literal('pour'), guestId: z.number().int() }),
   z.object({ ...service, kind: z.literal('clear'), tableId: z.number().int(), seat: z.number().int().min(0).max(1) }),
 ]);
 export type Action = z.infer<typeof actionSchema>;

@@ -1,6 +1,6 @@
-import { accessPoints, findPath, layoutError, placementError, seatPoint } from './layout';
+import { accessPoints, findPath, layoutError, localPoint, placementError, seatPoint } from './layout';
 import { pieceTier } from './decor-sets';
-import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
+import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, BARTENDER_POUR, DRINK_CHANCE, DRINK_PRICE, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
 import { headlineEffects, mixSeed, type DailyHeadline, type HeadlineEffects } from './daily-headline';
@@ -269,7 +269,8 @@ export class RestaurantEngine {
     if (this.state.phase !== 'planning') return 'Hire before opening for the day.';
     if (this.state.staff.length >= tierInfo(this.state).staff) return `A ${tierInfo(this.state).name.toLowerCase()} has room for ${tierInfo(this.state).staff} people. A bigger restaurant takes more.`;
     if (this.state.cash < 150) return 'Recruitment costs $150.';
-    const names = role === 'chef' ? ['Basil', 'Miso', 'Clover', 'Pepper', 'Sage', 'Olive', 'Thyme', 'Ginger', 'Saffron', 'Nori'] : ['Pip', 'Hazel', 'Maple', 'Coco', 'Fern', 'Juniper', 'Wren', 'Poppy', 'Bramble', 'Kit'];
+    if (role === 'bartender' && !this.state.furniture.some(f => f.kind === 'bar')) return 'Build a drinks bar first: a bartender works there.';
+    const names = role === 'bartender' ? ['Rye', 'Lime', 'Tonic', 'Mint', 'Juniper', 'Bitters'] : role === 'chef' ? ['Basil', 'Miso', 'Clover', 'Pepper', 'Sage', 'Olive', 'Thyme', 'Ginger', 'Saffron', 'Nori'] : ['Pip', 'Hazel', 'Maple', 'Coco', 'Fern', 'Juniper', 'Wren', 'Poppy', 'Bramble', 'Kit'];
     const name = names.find(n => !this.state.staff.some(s => s.name === n)) ?? names[0];
     this.state.cash -= 150; this.state.staff.push({ id: this.state.nextId++, name, role, level: 1, ...entrance, yaw: 0, route: [], task: 'idle', guestId: null, stationId: null, timer: 0 });
     this.record({ tick: 0, kind: 'hire', role }); this.changed(`${name} joined your team. Welcome aboard!`); return null;
@@ -306,7 +307,7 @@ export class RestaurantEngine {
   dismiss(id: number): string | null {
     const member = this.state.staff.find(s => s.id === id);
     if (!member || this.state.phase !== 'planning') return 'Manage your team before opening.';
-    if (this.state.staff.filter(s => s.role === member.role).length <= 1) return 'Keep at least one chef and one server.';
+    if (member.role !== 'bartender' && this.state.staff.filter(s => s.role === member.role).length <= 1) return 'Keep at least one chef and one server.';
     this.state.staff = this.state.staff.filter(s => s.id !== id); delete this.state.assignments[String(id)];
     if (this.state.traits?.[String(id)]) { delete this.state.traits[String(id)]; if (!Object.keys(this.state.traits).length) delete this.state.traits; }
     if (this.state.staffNights?.[String(id)] !== undefined) { delete this.state.staffNights[String(id)]; if (!Object.keys(this.state.staffNights).length) delete this.state.staffNights; } this.record({ tick: 0, kind: 'dismiss', id }); this.changed(`${member.name} has left the team.`); return null;
@@ -392,7 +393,7 @@ export class RestaurantEngine {
     const renovate = this.state.renovation || !this.autoRoll;
     // A headline belongs to the service it opened. Days that roll on by themselves (autoRoll) run without one.
     if (this.autoRoll) this.state.headline = null;
-    this.state.day++; this.state.phase = 'planning'; this.state.guests = []; this.state.dirty = []; this.state.elapsed = 0; this.state.nextArrival = 1; this.state.totals = freshTotals(); this.relocateStaff();
+    this.state.day++; this.state.phase = 'planning'; this.state.guests = []; delete this.state.drinks; this.state.dirty = []; this.state.elapsed = 0; this.state.nextArrival = 1; this.state.totals = freshTotals(); this.relocateStaff();
     this.state.renovation = false; this.incomeReceipts = []; this.state.dailyChallenges = [];
     const errors = this.readiness();
     if (!renovate && !errors.length) { this.state.phase = 'service'; this.startChallenges(); this.event = `Day ${this.state.day}. Doors open again — yesterday’s receipt is in Ledger.`; }
@@ -590,6 +591,19 @@ export class RestaurantEngine {
     this.deliverGuest(guest); this.hustleGood();
     this.record({ tick: this.tickCount(), kind: 'serve', guestId }); this.changed(); return null;
   }
+  /** Pour a guest's drink at the pass (P10): $6 and a link in the chain. A bartender would pour it in three seconds. */
+  pour(guestId: number): string | null {
+    if (this.interceptFloor({ tick: this.tickCount(), kind: 'pour', guestId })) return null;
+    const s = this.state; if (s.phase !== 'service') return 'The doors are closed.';
+    const guest = s.guests.find(g => g.id === guestId); if (!guest || s.drinks?.[String(guestId)] === undefined) return 'Nobody there is waiting for a drink.';
+    this.pourDrink(guest); this.hustleGood();
+    this.record({ tick: this.tickCount(), kind: 'pour', guestId }); this.changed(); return null;
+  }
+  private pourDrink(guest: Guest): void {
+    const s = this.state; if (!s.drinks) return;
+    delete s.drinks[String(guest.id)]; if (!Object.keys(s.drinks).length) delete s.drinks;
+    s.cash += DRINK_PRICE; s.totals.revenue += DRINK_PRICE; this.recordIncome(DRINK_PRICE, 'service', guest.id); if (!this.catchingUp) cue('pop');
+  }
   /** Wipe a dirty seat straight away. A server would get to it in time. */
   clear(tableId: number, seat: number): string | null {
     if (this.interceptFloor({ tick: this.tickCount(), kind: 'clear', tableId, seat })) return null;
@@ -757,7 +771,7 @@ export class RestaurantEngine {
           guest.stage = 'cooking'; guest.stationId = station.id; member.guestId = guest.id; member.stationId = station.id; member.task = 'toKitchen'; member.route = route;
           s.cash -= cost; s.totals.ingredients += cost; if (stock) this.spendStock(guest); this.spendPrepared(guest); break;
         }
-      } else {
+      } else if (member.role === 'server') {
         const guest = s.guests.find(g => g.stage === 'ready');
         if (guest) {
           const station = s.furniture.find(f => f.id === guest.stationId);
@@ -782,9 +796,22 @@ export class RestaurantEngine {
     // The inspector counts the dirty seats once, at the moment the doors close.
     if (!s.night.closed && s.elapsed >= this.len) { s.night.closed = true; s.night.dirtyAtClose = s.dirty.length; }
     if (s.headline && !s.headline.closed && s.elapsed >= this.len) { s.headline.closed = true; s.headline.dirtyAtClose = s.dirty.length; }
+    if (s.drinks) {
+      const bartender = s.staff.some(m => m.role === 'bartender');
+      for (const [id, waited] of Object.entries(s.drinks)) {
+        const guest = s.guests.find(g => g.id === Number(id));
+        if (!guest || guest.stage === 'leaving') { delete s.drinks[id]; continue; }
+        s.drinks[id] = waited + dt; if (bartender && waited + dt >= BARTENDER_POUR) this.pourDrink(guest);
+      }
+      if (s.drinks && !Object.keys(s.drinks).length) delete s.drinks;
+    }
+    const bar = s.furniture.find(f => f.kind === 'bar'), behind = bar ? localPoint(bar, 0, 1) : null; // the bartender stands at the bar's front
+    if (behind && bar) for (const m of s.staff) if (m.role === 'bartender') { m.x = behind.x; m.z = behind.z; m.yaw = Math.PI - bar.rotation * Math.PI / 2; }
     for (const guest of s.guests) {
       if (guest.stage === 'arriving' && walk(guest, dt, 1.7 * fx.walk)) {
         guest.stage = 'seated'; guest.timer = 0; const table = s.furniture.find(f => f.id === guest.tableId); guest.yaw = Math.PI - (table?.rotation ?? 0) * Math.PI / 2;
+        // P10: with a drinks bar, some guests ask for a drink as they sit. The roll happens only when there is a bar, so old nights are unchanged.
+        if (s.furniture.some(f => f.kind === 'bar') && this.random() < DRINK_CHANCE) (s.drinks ??= {})[String(guest.id)] = 0;
       } else if (guest.stage === 'queued') {
         guest.waiting += dt; if (guest.waiting >= hostDelay(s)) this.autoSeat(guest);
         if (guest.stage === 'queued' && guest.waiting > guestPatienceSeconds(s) * (hasRoom(s, 'lounge') ? 2 : 1)) this.leave(guest, false);

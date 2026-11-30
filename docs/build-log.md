@@ -4,6 +4,18 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — The drinks bar and the bartender (plan v5, P10)
+
+**Decision:** a drinks bar ($480, one tile, Dining) opens at tier 4. With a bar in the room, two seated guests in five ask for a drink as they sit. A drink is $6 with no cooking. The pass shows "Table 2: a drink" with a **Pour** button; pouring adds to the hustle chain. A new staff role, the **bartender** (hired only once there is a bar; the usual $150 and a server's wage), stands at the bar and pours any waiting drink after three seconds. A guest who leaves takes the unpoured drink with them; there is no penalty. The bar is a counter with three bottles and two glasses; the bartender wears a gold apron and no hat.
+
+**Why:** plan v5 R1 and tier 4: a new job at the pass that needs no cooking, and a reason for a fourth kind of staff.
+
+**How it stays safe:** the waiting drinks live in one optional key (`drinks`, guest id to seconds waited), present only while someone is waiting, and the drink roll happens only when a bar exists. So every park without a bar, the replay fixtures and the bots hash exactly as before (the 96 golden hashes are unchanged). Pour is a recorded service action (`pour`), replayed by the server like Serve, and a night with a Pour replays to one hash. The staff loop now names servers explicitly, so a bartender never carries plates; the last bartender can be let go.
+
+**Refused:** the bartender walking to tables (the bar is where the work is; walking adds pathing for no decision). A drink order on the ticket rail (it is a pass job, not cooking).
+
+Devvit or third party: none. Redis: none new (the park's state gains the optional `drinks` key mid-service only). Code: `src/management/types.ts`, `actions.ts`, `replay.ts`, `engine.ts`, `decor-sets.ts` (`pieceTier` for the bar), `Pass.tsx`, `Panels.tsx`, `InteriorsPanel.tsx`, `FurnitureView.tsx`, `Agents.tsx`, `help-content.ts`; test `drinks-bar.test.ts`.
+
 ## 2026-11-30 — The kitchen cook-off: Daily Kitchen stars for the block party (plan v5, V5)
 
 **Decision:** the stars a replayed Daily Kitchen run earns count for the week's block party, through the same `addPartyStars` the verified restaurant nights use, so they also raise the block level when a party tier is reached. Only the stars above your best today count, so a day adds at most three per player (`KITCHEN_PARTY_MAX`), and sending the same run again adds nothing. The results card says "+2 stars for the block party".

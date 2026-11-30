@@ -7,7 +7,7 @@ import { tableNumber as tableAt } from './layout';
 import { ladderOn, unlocked } from './ladder';
 import { ladderCtx } from './Coach';
 import { skill } from './skills';
-import { COMPS_PER_NIGHT, COOK_BURN, DEAL_COST, INCIDENT_TTL, MOVE_AT, STATION_MOVE, SWAP_COST, hostDelay, orderDelay, shiftLength, DISHES, guestPatienceSeconds, idealPrep, isCozy, type Guest } from './types';
+import { COMPS_PER_NIGHT, COOK_BURN, DEAL_COST, INCIDENT_TTL, MOVE_AT, STATION_MOVE, SWAP_COST, hostDelay, orderDelay, BARTENDER_POUR, shiftLength, DISHES, guestPatienceSeconds, idealPrep, isCozy, type Guest } from './types';
 
 import { cookZone, type CookZone } from './cook-zone';
 export { cookZone, type CookZone };
@@ -29,7 +29,7 @@ export function Pass() {
   if (!restaurant.remote || s.phase !== 'service') return null;
   const cooking = restaurant.myDish(), patience = guestPatienceSeconds(s), left = (g: Guest): number => Math.max(0, 1 - g.waiting / patience);
   // One short list, most urgent first: floor jobs and tickets together. While your hands are full only the floor is listed.
-  const rows: { key: string; left: number; step: Step; node: React.ReactNode }[] = floorJobs().map(j => ({ key: j.key, left: j.left, step: j.kind, node: <FloorRow job={j} /> }));
+  const rows: { key: string; left: number; step: Step; node: React.ReactNode }[] = floorJobs().map(j => ({ key: j.key, left: j.left, step: j.kind === 'pour' ? 'serve' : j.kind, node: <FloorRow job={j} /> }));
   if (!cooking) for (const g of s.guests) if (g.stage === 'waiting' || restaurant.canTakeOver(g)) rows.push({ key: `t${g.id}`, left: left(g), step: 'cook', node: <TicketRow guest={g} /> });
   rows.sort((x, y) => x.left - y.left);
   const shown = rows.slice(0, cooking ? 2 : 3);
@@ -47,7 +47,7 @@ export function Pass() {
   </section>;
 }
 
-type Job = { key: string; left: number; kind: 'seat' | 'order' | 'serve' | 'clear'; guest?: Guest; tableId?: number; seat?: number };
+type Job = { key: string; left: number; kind: 'seat' | 'order' | 'serve' | 'clear' | 'pour'; guest?: Guest; tableId?: number; seat?: number };
 /**
  * What the floor needs right now, most urgent first: a party at the door, a guest ready to order, a dish ready to carry, a dirty seat. Each
  * has an automatic fallback (the team does it after a few seconds), so ignoring one is slower, never stuck.
@@ -59,6 +59,8 @@ export function floorJobs(): Job[] {
     else if (g.stage === 'seated') jobs.push({ key: `order${g.id}`, left: left(g), kind: 'order', guest: g });
     else if (g.stage === 'ready' || g.stage === 'delivering') jobs.push({ key: `serve${g.id}`, left: left(g), kind: 'serve', guest: g });
   }
+  // P10: a drink waits at the bar; the guest stays happy, but a bartender (or you) earns the $6.
+  for (const [id, waited] of Object.entries(s.drinks ?? {})) { const g = s.guests.find(x => x.id === Number(id)); if (g) jobs.push({ key: `pour${id}`, left: Math.max(.05, 1 - waited / 30), kind: 'pour', guest: g }); }
   for (const key of s.dirty) { const [tableId, seat] = key.split(':').map(Number); jobs.push({ key: `clear${key}`, left: .7, kind: 'clear', tableId, seat }); }
   return jobs.sort((a, b) => a.left - b.left);
 }
@@ -91,15 +93,15 @@ const bigButton = 'flex min-h-[44px] items-center justify-center rounded-xl bg-t
 function FloorRow({ job: j }: { job: Job }) {
   const s = restaurant.state, g = j.guest, value = g ? Math.max(0, 1 - g.waiting / guestPatienceSeconds(s)) : .7;
   const tables = s.furniture.filter(f => f.kind === 'table').map((table, i) => ({ table, n: i + 1, seat: [0, 1].find(k => restaurant.seatFree(table, k)), cozy: isCozy(s.furniture, table), vip: Boolean(s.privateTables?.includes(table.id)) })).filter(t => t.seat !== undefined).sort((a, b) => (g?.special ? Number(b.vip) - Number(a.vip) : 0) || Number(b.cozy) - Number(a.cozy));
-  const title = j.kind === 'seat' ? `${who(g!)} at the door` : j.kind === 'order' ? `Table ${tableNumber(g!.tableId)}: order` : j.kind === 'serve' ? `${DISHES[g!.dish].name} is ready` : `Table ${tableNumber(j.tableId!)} is dirty`;
-  const secs = j.kind === 'seat' ? Math.ceil(hostDelay(s) - g!.waiting) : j.kind === 'order' ? Math.ceil(orderDelay(s) - g!.timer) : null;
+  const title = j.kind === 'seat' ? `${who(g!)} at the door` : j.kind === 'order' ? `Table ${tableNumber(g!.tableId)}: order` : j.kind === 'pour' ? `Table ${tableNumber(g!.tableId)}: a drink` : j.kind === 'serve' ? `${DISHES[g!.dish].name} is ready` : `Table ${tableNumber(j.tableId!)} is dirty`;
+  const secs = j.kind === 'seat' ? Math.ceil(hostDelay(s) - g!.waiting) : j.kind === 'order' ? Math.ceil(orderDelay(s) - g!.timer) : j.kind === 'pour' && s.staff.some(m => m.role === 'bartender') ? Math.ceil(BARTENDER_POUR - (s.drinks?.[String(g!.id)] ?? 0)) : null;
   return <div className={rowClass(value < .3)}>
     <div className="min-w-0 flex-1">
       <p className="truncate text-sm font-extrabold leading-tight">{title}{g?.special && <Vip />}{secs !== null && <span className="ml-1.5 text-[10px] font-bold text-ink/50">team in {Math.max(0, secs)}s</span>}</p>
       <PatienceBar value={value} />
     </div>
     {j.kind === 'seat' ? <div className="flex shrink-0 gap-1">{tables.length ? tables.slice(0, 2).map(t => <button key={t.table.id} type="button" data-tour="seat" aria-label={`Seat ${who(g!)} at table ${t.n}${t.cozy ? ', a cosy table' : ''}${t.vip ? ', a VIP table' : ''}`} className={cn(bigButton, 'min-w-11 whitespace-nowrap px-2')} onClick={() => tell(restaurant.seat(g!.id, t.table.id, t.seat!))}>Table {t.n}{t.cozy ? <span aria-hidden className="ml-1 text-gold">✦</span> : ''}{t.vip ? <span aria-hidden className="ml-0.5 text-gold">♛</span> : ''}</button>) : <span className="text-[11px] font-bold text-ink/55">No free table</span>}</div>
-      : <button type="button" data-tour={j.kind} className={cn(bigButton, 'min-w-[4.25rem] shrink-0')} onClick={() => tell(j.kind === 'order' ? restaurant.order(g!.id) : j.kind === 'serve' ? restaurant.serve(g!.id) : restaurant.clear(j.tableId!, j.seat!))}>{j.kind === 'order' ? 'Take order' : j.kind === 'serve' ? 'Serve' : 'Clear'}</button>}
+      : <button type="button" data-tour={j.kind} className={cn(bigButton, 'min-w-[4.25rem] shrink-0')} onClick={() => tell(j.kind === 'order' ? restaurant.order(g!.id) : j.kind === 'serve' ? restaurant.serve(g!.id) : j.kind === 'pour' ? restaurant.pour(g!.id) : restaurant.clear(j.tableId!, j.seat!))}>{j.kind === 'order' ? 'Take order' : j.kind === 'serve' ? 'Serve' : j.kind === 'pour' ? 'Pour' : 'Clear'}</button>}
   </div>;
 }
 
