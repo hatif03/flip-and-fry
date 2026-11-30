@@ -115,6 +115,13 @@ try {
       await page.keyboard.press('Escape'); await page.evaluate(() => { const e = window.__k; e.state.progress.solo = e.state.progress.solo.map(() => 99999); e.state.progress.coop = e.state.progress.coop.map(() => 99999); e.setOutfitPin(0, 'crown'); e.select(0, 'solo'); e.start(true); });
       await page.waitForTimeout(2500); await shot('pin-crown');
     }
+    // V4: the online co-op panel on the kitchen menu (on Reddit it is connected at boot; here a stand-in network that answers nothing).
+    if (want('online')) {
+      await kitchen();
+      await page.evaluate(async () => { const m = await import('/src/client/kitchen-online.ts'); m.connectKitchenOnline(async () => ({ status: 200, body: { channel: 'kcoop_t2_you', level: 0, date: '2026-12-09', headline: 'rush', host: 'you', helper: null } }), () => undefined, () => undefined); });
+      await page.getByRole('radio', { name: /Couch co-op/ }).click(); await page.waitForTimeout(1200); await shot('online');
+      await page.getByRole('button', { name: 'Host online' }).click(); await page.waitForTimeout(800); await shot('online-waiting');
+    }
     if (want('banquet')) {
       await kitchen(); await page.getByRole('tab', { name: /Tier 3/ }).click(); await page.waitForTimeout(1200); await shot('tiers');
       await page.evaluate(() => { window.__k.select(8, 'solo'); window.__k.setPhase('briefing'); }); await page.waitForTimeout(1500); await shot('banquet-briefing');

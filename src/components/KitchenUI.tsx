@@ -18,7 +18,8 @@ import { TWISTS, gardenBonus, houseLine, toolLine } from '@/game/kitchen-twist';
 import { HighScoreCard } from './HighScoreCard';
 
 interface ScreenProps { state: GameState; go: (path: string) => void; start: (practice?: boolean) => void; }
-export function HomeScreen({ state, go, start }: ScreenProps) {
+/** `extra`: shown under the mode buttons, in the menu's own column (V4: the online co-op panel on Reddit). */
+export function HomeScreen({ state, go, start, extra }: ScreenProps & { extra?: React.ReactNode }) {
   const [tier, setTier] = useState(Math.floor(state.level / TIER_SIZE));
   return <main className="pointer-events-none relative flex min-h-[100svh] flex-col justify-between px-5 pb-6 pt-24 sm:px-8 md:h-[100svh] md:min-h-[690px] md:pb-6 md:pt-[12vh] lg:px-12">
     <section className="pointer-events-auto w-[min(330px,90vw)] pb-5">
@@ -29,6 +30,7 @@ export function HomeScreen({ state, go, start }: ScreenProps) {
         {(['solo','coop'] as Mode[]).map(mode => <button key={mode} role="radio" aria-checked={state.mode === mode} onClick={() => engine.select(state.level, mode)} className="mode-option"><ChefHat className={cn('size-8',mode === 'solo' ? 'fill-tomato/25 text-tomato' : 'fill-[#3b9c98]/25 text-[#33817b]')}/>{mode === 'solo' ? 'Solo' : 'Couch co-op'}<span className="radio-dot" /></button>)}
       </div>
       <button className="game-button game-button-primary mt-4 w-full py-3 text-3xl md:py-3.5 md:text-3xl" onClick={() => go('/briefing')}>Let’s cook <Play className="ml-auto size-8 fill-current" /></button>
+      {extra}
       <div className="mt-3 grid grid-cols-2 gap-3"><button className="game-button gap-2 px-3 py-2.5 text-lg" onClick={() => start(true)}><ChefHat className="size-5 shrink-0"/><span>Practice<span className="block font-body text-[10px] font-bold leading-tight opacity-60">No timer</span></span></button><ChefWardrobe className="gap-2 px-3 text-base [&>span]:hidden" /></div>
     </section>
     <section className="pointer-events-auto w-full" aria-label="Choose your shift">

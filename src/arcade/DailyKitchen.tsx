@@ -10,7 +10,7 @@ type Board = { level: number; top: { name: string; score: number }[]; mine: numb
 /** The Test Kitchen menu's way into today's Daily Kitchen (V2): the date's shift, plain, recorded for the server to replay. */
 export function DailyKitchenButton({ date }: { date: string }) {
   const level = dailyLevel(date);
-  return <button type="button" onClick={() => engine.startDaily(level)} className="pointer-events-auto fixed left-4 top-[120px] z-30 flex min-h-11 max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl bg-teal px-3 text-left text-sm font-extrabold text-paper shadow-md md:left-8">
+  return <button type="button" onClick={() => engine.startDaily(level)} className="pointer-events-auto mt-3 flex min-h-11 w-full items-center gap-2 rounded-xl bg-teal px-3 text-left text-sm font-extrabold text-paper shadow-md">
     <Trophy size={18} aria-hidden className="shrink-0" />Daily Kitchen · {SHIFTS[level].name}
   </button>;
 }
