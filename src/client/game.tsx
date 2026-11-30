@@ -1,6 +1,7 @@
 import { restaurant } from '../management/engine';
 import { redditJourneys } from './journeys.reddit';
 import { connectArcade } from './arcade-sync';
+import { connectKitchenOnline } from './kitchen-online';
 import { startPresence } from './presence';
 import { listenForVisits } from './visits-live';
 import { connectRealtime, context, disconnectRealtime } from '@devvit/web/client';
@@ -40,6 +41,8 @@ async function boot(): Promise<void> {
     // Changes are batched for under a second; make sure the last ones leave before the tab is hidden.
     document.addEventListener('visibilitychange', () => { if (document.hidden) void session.flush(); });
     window.addEventListener('pagehide', () => { void session.flush(); void arcade.flush(); });
+    // Online kitchen co-op (V4): a room and a realtime channel per shift, made when a player taps Host online or Join.
+    connectKitchenOnline(http, options => connectRealtime(options), channel => disconnectRealtime(channel));
     // The dish a visiting neighbor would order: the most expensive one on this menu.
     startPresence(http, () => houseDish(restaurant.state));
     // Hosted service: invite a neighbor to help at the pass, or help in theirs.

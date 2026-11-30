@@ -7,6 +7,7 @@ import KitchenScene from '@/scene/KitchenScene';
 import { ArcadeShare } from './ArcadeShare';
 import { DailyShiftCard } from './DailyShiftCard';
 import { DailyKitchenButton, DailyVerdict } from './DailyKitchen';
+import { OnlineCoop } from './OnlineCoop';
 import { isTouchDevice, TouchControls } from './TouchControls';
 import { createDailyHeadline } from '@/management/daily-headline';
 import type { Results } from '@/game/types';
@@ -43,10 +44,11 @@ export default function TestKitchen({ onExit, touch = isTouchDevice(), date = ne
     {state.phase === 'briefing' && <Briefing {...props} />}
     {state.phase === 'playing' && <GameHUD state={state} />}
     {state.phase === 'results' && <ResultsScreen {...props} share={result => <ArcadeShare result={result} />} reward={result => <>{reward?.(result)}{result.daily && <DailyVerdict />}</>} />}
-    {state.phase === 'playing' && touch && state.mode === 'solo' && !state.paused && <TouchControls />}
+    {state.phase === 'playing' && touch && (state.mode === 'solo' || engine.net !== null) && !state.paused && <TouchControls />}
     <Toolbar {...props} />
     {state.phase === 'menu' && <DailyShiftCard date={today} gig={gig} />}
     {state.phase === 'menu' && <DailyKitchenButton date={today} />}
+    {state.phase === 'menu' && state.mode === 'coop' && <OnlineCoop level={state.level} />}
     {state.phase !== 'playing' && <button type="button" aria-label="Back to your restaurant" onClick={onExit} className="pointer-events-auto fixed left-4 top-4 z-30 flex min-h-11 items-center gap-2 rounded-xl bg-ink/70 px-3 text-sm font-extrabold text-paper shadow-md md:left-8"><ArrowLeft size={18} aria-hidden /><span className="sm:hidden">Back</span><span className="hidden sm:inline">Back to your restaurant</span></button>}
   </div>;
 }

@@ -62,6 +62,10 @@ export class KitchenEngine {
   private setAside: { house: House; tools: Tools; garden: string[]; sous: string | null } | null = null;
   /** V3: a log being watched in this kitchen (it drives the chefs; nothing is saved), and a ghost racing beside a daily run. */
   watching: { player: LogPlayer; name: string } | null = null;
+  /** V4: an online co-op shift: the fixed-step loop hands this device's input to the lockstep instead of stepping the engine itself. */
+  net: { step(local: PlayerInput): void } | null = null;
+  /** Which chef this device plays (1 is the friend's chef in online co-op): the camera follows it and the prompt is for it. */
+  localChef = 0;
   race: GhostRace | null = null;
   constructor() {
     this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay(), endless: false, endlessBest: loadEndless(), spill: null, flicker: 0, crateLeft: 0, hazardNext: 0, hazards: { ...NO_HAZARDS } };

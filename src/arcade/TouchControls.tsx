@@ -53,7 +53,7 @@ export function actionFor(prompt: string): { label: string; hold: boolean } {
 }
 
 export function TouchControls() {
-  const ready = engine.state.chefs[0].cooldown <= 0, action = actionFor(engine.prompt(engine.state.chefs[0]));
+  const me = engine.state.chefs[engine.localChef], ready = me.cooldown <= 0, action = actionFor(engine.prompt(me)); // online co-op: this device's chef (V4)
   const press = (): void => { const input = getActiveInput(); if (!input) return; if (action.hold) input.touch.work = true; else input.touch.pick = true; };
   const lift = (): void => { const input = getActiveInput(); if (input) input.touch.work = false; };
   return <div data-testid="touch-controls" className="pointer-events-none fixed inset-x-0 bottom-0 z-[25] h-[320px]">

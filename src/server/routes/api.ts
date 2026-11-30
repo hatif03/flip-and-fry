@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { endKitchenRoom, joinKitchenRoom, relayKitchenHost, relayKitchenRequest, startKitchenRoom } from '../core/kitchen-coop';
 import { SHIFTS, type Shift } from '../../management/types';
 import { dailyBoard, dailyGhost, submitDaily } from '../core/kitchen-daily';
 import { bodyLimit } from 'hono/body-limit';
@@ -270,6 +271,12 @@ api.post('/coop/sync', async c => {
   const body = z.object({ tick: z.unknown(), hash: z.unknown() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
   const r = await publishSync(deps, user, body.data.tick, body.data.hash, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'coop-sync', ...r.value });
 });
+// ---- online kitchen co-op (V4): rooms and a relay; the lockstep keeps both kitchens one --------------------------------------
+api.post('/kitchen/coop/start', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const body = await c.req.json().catch(() => null) as { level?: unknown } | null; const r = await startKitchenRoom(deps, user, body?.level); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-room', ...r.value }); });
+api.post('/kitchen/coop/join', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const body = await c.req.json().catch(() => null) as { host?: unknown } | null; const r = await joinKitchenRoom(deps, user, body?.host, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-room', ...r.value }); });
+api.post('/kitchen/coop/request', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const body = await c.req.json().catch(() => null) as { host?: unknown; bits?: unknown } | null; const r = await relayKitchenRequest(deps, user, body?.host, body?.bits, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-relay', ...r.value }); });
+api.post('/kitchen/coop/host', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const r = await relayKitchenHost(deps, user, await c.req.json().catch(() => null), coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-relay', ...r.value }); });
+api.post('/kitchen/coop/end', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const body = await c.req.json().catch(() => null) as { host?: unknown } | null; const r = await endKitchenRoom(deps, user, body?.host, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-relay', ...r.value }); });
 api.post('/coop/end', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
   const body = z.object({ helperOf: z.string().max(40).optional() }).safeParse(await c.req.json().catch(() => ({})));

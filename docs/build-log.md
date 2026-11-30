@@ -4,6 +4,25 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-01 — Online kitchen co-op in lockstep (plan v5, V4)
+
+**Decision:** two friends can cook one Test Kitchen shift on two devices. In co-op mode, "Host online" opens a room for the chosen shift; the friend types the host's username and taps Join. The host plays chef 1 and the friend chef 2, each with their own keyboard or touch controls. Two chefs on one keyboard is unchanged.
+
+**How it works:** the hosted-service pattern of the restaurant (`src/management/coop.ts`), at the kitchen's 20 steps a second (`src/game/kitchen-coop.ts`).
+- **Only inputs cross the wire.** The host stamps every change of either chef's stick or buttons six ticks (0.3 s) ahead of its own clock: its own at once, the friend's when the request arrives. Every device applies a stamp on its tick.
+- **The heartbeat.** Every ten ticks the host promises that every stamp up to a tick has been sent, with a hash of its kitchen.
+- **The friend never steps past that promise.** A slow message makes the friend's kitchen wait, never drift, and a differing hash ends the shift with a message to start again.
+- **Both start alike.** Both kitchens start from the same plain shift (no restaurant bonuses) and use the deterministic core (V1).
+- **The server only relays** (`src/server/core/kitchen-coop.ts`): the friend's requests to the host, and the host's stamps and heartbeats to everyone, on one realtime channel per room. It checks who may send what: only the room's friend may request, only the host may stamp, the input bits must be valid, and there is one friend per room.
+
+**Checks:** the lockstep rig runs two kitchens through a pretend network with lag, random hands on both sides, on a quick network, an uneven one, and one that pauses now and then. Both end as one kitchen (same hash, same score); the friend waits rather than running ahead, and a drifted kitchen is caught by the heartbeat. A two-account test cooks 30 seconds as alice and bob through the server's relay functions and a captured channel, ending identical, and checks the refusals.
+
+**Platform:** realtime only works on Reddit, so playing it for real on two accounts is a playtest step for the author. Nothing was published.
+
+**Refused:** each device simulating its own chef ahead of the other (rollback); the stamp delay is simpler and 0.3 s is below what a kitchen needs. Scoring online co-op on the server (the kitchen is not replayed outside the Daily Kitchen; this is for fun).
+
+Devvit or third party: Devvit realtime (already used by the restaurant's hosted service). Redis: `kcoop:<uid>` rooms and `kcoop:names`, one-hour expiry. Code: `src/game/kitchen-coop.ts`, `engine.ts` (`net`, `localChef`), `src/server/core/kitchen-coop.ts`, `src/server/routes/api.ts`, `src/client/kitchen-online.ts`, `src/client/game.tsx`, `src/arcade/OnlineCoop.tsx`, `TestKitchen.tsx`, `TouchControls.tsx`, `src/scene/KitchenScene.tsx`, `src/components/KitchenUI.tsx`; tests `kitchen-coop.test.ts`, `kitchen-coop-server.test.ts`.
+
 ## 2026-12-01 — The chef's table: a weekly banquet (plan v5, P14)
 
 **Decision:** a third shift, the **Chef's table** (240 s), sits beside lunch and dinner in the shift picker on Sundays (UTC) for a restaurant at tier 7 (`src/management/banquet.ts`).

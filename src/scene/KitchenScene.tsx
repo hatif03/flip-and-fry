@@ -40,10 +40,10 @@ function CameraAndSimulation({phase}:{phase:GameState['phase']}) {
  useEffect(()=>{activeInput=new KitchenInput(()=>engine.state.phase==='playing'&&!engine.state.paused,()=>{if(engine.state.phase==='playing')engine.pause(!engine.state.paused);});const visibility=()=>{if(document.hidden){activeInput?.clear();engine.pause(true);}};const blur=()=>{activeInput?.clear();engine.pause(true);};document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',blur);return()=>{activeInput?.dispose();activeInput=null;document.removeEventListener('visibilitychange',visibility);window.removeEventListener('blur',blur);};},[]);
  const acc=useRef(0),taps=useRef({pick:[false,false],dash:[false,false]});
  // The simulation steps at the replay's fixed 50 ms (V1, V2): frame rate never changes a shift. A tap between steps waits for the next one.
- useFrame((_,dt)=>{if(frame.current.follow){const target=Math.max(-FOLLOW_LIMIT,Math.min(FOLLOW_LIMIT,engine.state.chefs[0].x));camera.position.x+=(target-camera.position.x)*Math.min(1,dt*5);camera.lookAt(camera.position.x,0,-.5);}
+ useFrame((_,dt)=>{if(frame.current.follow){const target=Math.max(-FOLLOW_LIMIT,Math.min(FOLLOW_LIMIT,engine.state.chefs[engine.localChef].x));camera.position.x+=(target-camera.position.x)*Math.min(1,dt*5);camera.lookAt(camera.position.x,0,-.5);}
   const inputs=activeInput?.read()??[];inputs.forEach((input,i)=>{taps.current.pick[i]||=input.pick;taps.current.dash[i]||=input.dash;});
   acc.current=Math.min(acc.current+dt,.25);
-  while(acc.current>=STEP){acc.current-=STEP;const step=inputs.map((input,i)=>({...input,pick:taps.current.pick[i],dash:taps.current.dash[i]}));taps.current={pick:[false,false],dash:[false,false]};engine.update(STEP,step,FIXED_BASIS);}
+  while(acc.current>=STEP){acc.current-=STEP;const step=inputs.map((input,i)=>({...input,pick:taps.current.pick[i],dash:taps.current.dash[i]}));taps.current={pick:[false,false],dash:[false,false]};if(engine.net){if(step[0])engine.net.step(step[0]);}else engine.update(STEP,step,FIXED_BASIS);}
  },-2);
  return null;
 }
