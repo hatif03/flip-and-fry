@@ -32,7 +32,7 @@ export default function TestKitchen({ onExit, touch = isTouchDevice(), date = ne
   const start = (practice = false): void => engine.start(practice);
   const props = { state, go, start };
   return <div className="fixed inset-0 z-0 overflow-hidden bg-teal" data-testid="test-kitchen">
-    <KitchenScene state={state} />
+    <div className="absolute inset-0"><KitchenScene state={state} /></div>
     {state.phase === 'menu' && <HomeScreen {...props} />}
     {state.phase === 'briefing' && <Briefing {...props} />}
     {state.phase === 'playing' && <GameHUD state={state} />}
