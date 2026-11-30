@@ -572,7 +572,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 | X6 | **Better practice**: per recipe, a coach line from real state, a "show me" ghost | M | X1, B2 | Planned | A new player serves within 60 seconds in a scripted browser run |
 | X7 | **Chef cosmetics** unlocked by stars, shown in the kitchen and on the rooftop | S | K7 | Planned | Unlocks are server-checked |
 | X8 | **Phone controls and performance**: one-thumb stick with a contextual action, landscape layout, quality tiers in the kitchen scene | M | none | Planned | Phone screenshots and a frame-time check |
-| X9 | **Sound from the shared mixer**: chop, serve, fire and miss synthesised, so the speaker switch rules both games and the audio files can go | S | none | Planned | The audio budget falls; the switch silences the kitchen |
+| X9 | **Sound from the shared mixer**: chop, serve, fire and miss synthesised, so the speaker switch rules both games and the audio files can go | S | none | Done | The audio budget falls; the switch silences the kitchen |
 
 ### V. Verified and social kitchen (from plan v4, road 2)
 
@@ -689,5 +689,6 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Built, waiting for the author's screenshot approval: portraits on the left wall, the trophy shelf (the lock now records good award types in `world.awards`), festival pennants, street decorations by block level, the garden crate in the Test Kitchen, and four decor sets with a +10 atmosphere set bonus and set progress in the shop. |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Approved by the author from screenshots (review items R5 to R9). |
+| 2026-11-30 | X9 | Done: the kitchen plays through the rooftop's mixer (five new synthesised cues), one speaker switch for both games, three MP3s deleted; audio in the build 356 KB to 29 KB. |
 | 2026-11-30 | P19 | Done: an open door keeps the host's trophy shelf from when it opened, and the list of kitchens to visit shows it. |
 | 2026-11-30 | G5, L6 | Done: a park the server opens for a new player carries `rookie`, and on its first three services the team seats after 7 s (not 4) and takes orders after 5 s (not 3). The starter's second planter moves to (4,3), so the table nearest the door is cosy. Team-alone guests served unchanged (118 on the judging week); bots pass; 96 goldens refreshed. |

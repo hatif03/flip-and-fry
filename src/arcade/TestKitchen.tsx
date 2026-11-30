@@ -19,14 +19,15 @@ export type GigOffer = { level: number; target: number; cash: number; done: bool
  * It replaces the rooftop view while it is open, so only one WebGL context is alive. Scores and outfits are kept by the storage
  * driver (the server on Reddit, the browser elsewhere); nothing here can touch the restaurant's money or its score.
  */
-export default function TestKitchen({ onExit, touch = isTouchDevice(), date = new Date().toISOString().slice(0, 10), gig, reward, garden = [], tools = NO_TOOLS }: { onExit: () => void; touch?: boolean; date?: string; gig?: GigOffer; reward?: (result: Results) => ReactNode; garden?: string[]; tools?: Tools }) {
+export default function TestKitchen({ onExit, touch = isTouchDevice(), date = new Date().toISOString().slice(0, 10), gig, reward, garden = [], tools = NO_TOOLS, speaker, onSpeaker }: { onExit: () => void; touch?: boolean; date?: string; gig?: GigOffer; reward?: (result: Results) => ReactNode; garden?: string[]; tools?: Tools; /** The rooftop's speaker switch: the kitchen starts with it and writes changes back (X9). */ speaker?: boolean; onSpeaker?: (on: boolean) => void }) {
   const state = useSyncExternalStore(engine.subscribe, engine.getSnapshot), today = date;
   useEffect(() => {
-    engine.setPhase('menu'); engine.setDay(today, createDailyHeadline(today).id); engine.garden = garden; engine.tools = tools;
+    engine.setPhase('menu'); engine.setDay(today, createDailyHeadline(today).id); engine.garden = garden; engine.tools = tools; if (speaker !== undefined) engine.setAudio('music', speaker);
     const audio = new KitchenAudio();
     return () => { audio.dispose(); engine.setPhase('menu'); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today]);
+  useEffect(() => { if (speaker !== undefined && state.music !== speaker) onSpeaker?.(state.music); }, [state.music]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (path: string): void => engine.setPhase(path === '/briefing' ? 'briefing' : 'menu');
   const start = (practice = false): void => engine.start(practice);
   const props = { state, go, start };

@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — The Test Kitchen plays through the restaurant's mixer (plan v5, X9)
+
+**Decision:** the Test Kitchen's music and effects now come from the same generated mixer as the rooftop (`src/audio/mixer.ts`). Five new synthesised cues (chop, wash, fire, miss, dash) join the existing ones; picking up uses the pop and serving the bell. The kitchen's speaker button is the rooftop's soundtrack switch: the kitchen opens with the rooftop's setting and writes a change back, so one switch silences both games. `music.mp3`, `served.mp3` and `chop.mp3` are deleted (327 KB); the audio in the build falls from 356 KB to 29 KB (the two city traffic files stay).
+
+**Why:** plan v5 X9. Two audio systems with two switches meant muting the rooftop did not mute the kitchen, and the files were the largest assets after the models.
+
+**Refused:** keeping the recorded chop as a sample (the synthesised click and thud is close enough, and the file meant a fetch, a decode and a second code path). A separate effects switch (the rooftop has one switch; effects already follow it).
+
+Devvit or third party: none. Code: `src/game/audio.ts`, `src/audio/mixer.ts`, `src/audio/cues.ts`, `src/arcade/TestKitchen.tsx`, `src/pages/Index.tsx`; tests `chopping-audio.test.ts`, `audio.test.ts`.
+
 ## 2026-11-30 — Trophies on an open door (plan v5, P19 on visits)
 
 **Decision:** when a player leaves their door open, the door keeps their trophy shelf as it stood then (labels only), and the neighbours' list of kitchens to visit shows it under the kitchen's line ("3 trophies: Season 1 finished, Tier 3, Best food").
