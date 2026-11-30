@@ -1,4 +1,5 @@
 import type { Progress } from './types';
+import { SHIFTS } from './config';
 import { cleanOutfits, type ChefOutfits } from './chef-outfit';
 import type { KitchenDay } from '../arcade/gig';
 const KEY = 'kitchen-rush-progress-v1';
@@ -39,14 +40,14 @@ export const localDriver: ArcadeDriver = {
         return { solo: cleanScores(value.solo), coop: cleanScores(value.coop) };
       }
     } catch { /* Storage may be disabled in private browsing. */ }
-    return { solo: [0, 0, 0], coop: [0, 0, 0] };
+    return { solo: cleanScores(null), coop: cleanScores(null) };
   },
   saveProgress(progress) {
     try { localStorage.setItem(KEY, JSON.stringify(progress)); return true; } catch { return false; }
   },
 };
-/** Three non-negative whole scores, one per shift, whatever was stored. */
-export const cleanScores = (scores: unknown): number[] => Array.isArray(scores) ? [0, 1, 2].map(i => typeof scores[i] === 'number' && Number.isSafeInteger(scores[i]) ? Math.max(0, scores[i]) : 0) : [0, 0, 0];
+/** One non-negative whole score per shift, whatever was stored (an older save of three is padded). */
+export const cleanScores = (scores: unknown): number[] => SHIFTS.map((_, i) => Array.isArray(scores) && typeof scores[i] === 'number' && Number.isSafeInteger(scores[i]) ? Math.max(0, scores[i]) : 0);
 
 let driver: ArcadeDriver = localDriver;
 export const setArcadeDriver = (next: ArcadeDriver): void => { driver = next; };

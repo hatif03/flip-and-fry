@@ -4,6 +4,33 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Four new recipes and nine shifts in the Test Kitchen (plan v5, X1 and X2)
+
+**Decision (X1):** four recipes, each with its own station and rule.
+- **Tomato soup** (60 points): a chopped tomato in the stock pot, stirred by holding Work for 3 s.
+- **Rooftop flatbread** (70): dough bakes in the oven by itself in 6 s and burns at 16 s; plated with chopped tomato.
+- **Hot fries** (50): a potato in the fryer beeps at 4 s and burns at 9 s.
+- **Wok noodles** (90): noodles cook only while a chef holds Work at the wok (3 s); plated with chopped lettuce.
+
+A cooker takes only its own ingredient and says so. A plate accepts only parts of a real recipe. The briefing shows each recipe's ingredients, its "prep → plate → serve" line and a one-line how-to; that line is the per-recipe practice step for now (X6 adds a coach). Ramen and dumplings are left for later.
+
+**Decision (X2):** nine shifts in three tiers of three.
+- **Tier 1:** the original Golden Hour, Dinner Rush and Last Call, unchanged. A fixture test holds their layouts to the old ones.
+- **Tier 2:** Garden Party (salad, soup), Rain Rush (fries, burger; wet floor and faster arrivals) and Critic's Night (flatbread, soup, salad; a missed order costs 40).
+- **Tier 3:** Wok Night (noodles, salad, soup), Fry-Up (burger, fries, flatbread) and Banquet (five dishes, every station).
+
+Each layout is built from its recipes: cookers along the back row, supply crates along the front. A shift's theme stacks on the day's headline. The menu has a tier picker; the menu board and briefing show the shift's own dishes. Hazards (X4) follow the shift's position in its tier.
+
+**Star lines:** set by a scripted kitchen bot (`src/game/kitchen-bot.ts`): one chef, one order at a time, paying walking time. On the original shifts it reaches three, two and one stars, so each new shift's lines are the same fractions of the bot's score as the original shift in the same tier position. A test plays every shift on three dates and fails if the bot's best day misses one star, or if three stars is more than 1.7 times its best (a player who cooks two things at once does far better).
+
+**Saves:** a kitchen save now holds nine scores per mode; an older save of three is padded with zeros, on the server (`arcade-save.ts`) and in the browser (`storage.ts`). The daily shift and the catering gig still rotate through the first tier, so the gig's targets and payouts are unchanged. The recipe book's kitchen shortcut (K4) now covers soup, fries, flatbread and stir-fry from their tier-2 and tier-3 shifts.
+
+**Fixed on the way:** the kitchen's menu and briefing could not scroll, so on a short window the shift cards and the Start button sat below the fold. On a phone, "Back to your restaurant" overlapped the speaker and help buttons; it now reads "Back" there.
+
+**Refused:** new 3D models for the four stations (built from boxes and cylinders like the rest of the kitchen; no new asset or licence). Random order mixes (orders stay date-seeded, so a date's shift is the same for everyone).
+
+Devvit or third party: none. Redis: the existing kitchen save holds nine scores instead of three. Code: `src/game/config.ts`, `engine.ts`, `types.ts`, `kitchen-bot.ts`, `arcade-save.ts`, `storage.ts`, `src/arcade/daily-shift.ts`, `gig.ts`, `src/management/mastery.ts`, `src/components/KitchenUI.tsx`, `MenuBoard.tsx`, `GameBits.tsx`, `RecipeIngredients.tsx`, `src/scene/Stations.tsx`, `Food.tsx`, `Diners.tsx`, `src/arcade/TestKitchen.tsx`; tests `kitchen-recipes.test.ts` and the save tests (scores padded); fixture `src/test/fixtures/kitchen-layouts.json`.
+
 ## 2026-11-30 — Hazards and events in the Test Kitchen (plan v5, X4)
 
 **Decision:** five kitchen events on a fixed timetable per shift (`src/game/hazards.ts`): Golden Hour has a delivery and a VIP; Dinner Rush adds a spill and a rush; Last Call has all five, power flicker included.
@@ -22,6 +49,8 @@ Each event plays a mixer cue and a line in the message bar. The results card cou
 **Refused:** a crate dropped in the middle aisle (first try): the front row of counters hides it from the camera, and it could land on a chef. Random event times (they would break the shared daily). A hazard in endless (its own rule set; later).
 
 **Fixed on the way:** in the joined game the kitchen's menu, briefing and results screens rendered below the 3D canvas, off screen (the canvas took the container's full height). The canvas now sits behind them. Fixed on `plan-v5` too.
+
+**Review:** the author approved the hazards and the kitchen screens from screenshots on 2026-11-30 (review items R10 and R11).
 
 Devvit or third party: none. Code: `src/game/hazards.ts`, `engine.ts`, `types.ts`, `config.ts`, `audio.ts`, `src/scene/KitchenScene.tsx` (puddle, dimmed lights), `Food.tsx` (crate), `src/components/KitchenUI.tsx` (VIP ticket, results line), `src/arcade/TestKitchen.tsx` (layering); tests `hazards.test.ts`, `service-pace.test.ts`.
 

@@ -34,7 +34,7 @@ export const handsStars = (day: KitchenDay | undefined, date: string): number =>
 
 /** A new solo result folded into today's record (a new date starts it again). */
 export function recordDay(day: KitchenDay | undefined, date: string, level: number, score: number): KitchenDay {
-  const best = day?.date === date ? [...day.best] : [0, 0, 0];
+  const best = day?.date === date ? [...day.best] : SHIFTS.map(() => 0);
   best[level] = Math.max(best[level] ?? 0, score);
   return { date, best };
 }

@@ -24,7 +24,7 @@ describe('the line for a Test Kitchen result', () => {
 describe('posting it', () => {
   it('needs a played shift, and a shift that exists', async () => {
     expect(await arcadePreview(deps, alice, 0, 'solo')).toMatchObject({ ok: false, status: 409, error: 'Play that shift first.' });
-    for (const [l, m] of [[5, 'solo'], [-1, 'solo'], [0.5, 'solo'], [0, 'quad'], ['0', 'solo'], [null, null]] as const) expect(await arcadePreview(deps, alice, l, m), `${l} ${m}`).toMatchObject({ ok: false, status: 400 });
+    for (const [l, m] of [[9, 'solo'], [-1, 'solo'], [0.5, 'solo'], [0, 'quad'], ['0', 'solo'], [null, null]] as const) expect(await arcadePreview(deps, alice, l, m), `${l} ${m}`).toMatchObject({ ok: false, status: 400 });
   });
   it('builds the text from the saved best, so a number from the browser can never be posted', async () => {
     good(await saveArcade(deps, alice, save([300, 0, 0]))); const text = good(await arcadePreview(deps, alice, 0, 'solo')); expect(text).toBe('Test Kitchen · Golden Hour · solo · best 300 points · 2 stars');

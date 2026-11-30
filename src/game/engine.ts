@@ -1,4 +1,4 @@
-import { CHEF_DASH_SPEED, CHEF_WALK_SPEED, DASH_COOLDOWN_SECONDS, DASH_DURATION_SECONDS, GRILL_COOK_SECONDS, LABELS, makeStations, MAX_ACTIVE_ORDERS, recipeFor, RECIPES, SHIFTS, starsFor } from './config';
+import { CHEF_DASH_SPEED, CHEF_WALK_SPEED, cookerOf, DASH_COOLDOWN_SECONDS, DASH_DURATION_SECONDS, GRILL_COOK_SECONDS, LABELS, makeStations, MAX_ACTIVE_ORDERS, recipeFor, RECIPES, SHIFTS, starsFor } from './config';
 import { loadDay, loadEndless, loadOutfits, loadProgress, saveDay, saveEndless, saveOutfits, saveProgress } from './storage';
 import { ENDLESS_MAX } from './arcade-save';
 
@@ -17,10 +17,11 @@ import { EMOTION_SECONDS, sampleChefEmotion, type ChefEmotion, type ChefEmotionC
 import { CHEF_HOP_SECONDS, type ChefHopCue } from './chef-hop';
 import { DiningRoom } from './diners';
 import { MAX_SERVICE_REWARDS, SERVICE_REWARD_SECONDS, type ServiceReward } from './service-reward';
-import type { Chef, ChefActionEffect, GameState, Ingredient, Item, Mode, PlayerInput, Progress, SoundEvent, Station } from './types';
+import type { Chef, ChefActionEffect, GameState, Ingredient, Item, Mode, PlayerInput, Progress, Recipe, SoundEvent, Station } from './types';
 
 const EMPTY_INPUT: PlayerInput = { x: 0, y: 0, pick: false, work: false, dash: false };
-const INGREDIENTS: string[] = ['lettuce', 'tomato', 'patty', 'bun'];
+const INGREDIENTS: string[] = ['lettuce', 'tomato', 'patty', 'bun', 'dough', 'potato', 'noodles'];
+const partOf = (item: Item | null): string | null => item && 'state' in item ? `${item.kind}:${item.state}` : null;
 /** Frame-rate independent simulation. React only receives a throttled HUD snapshot. */
 export class KitchenEngine {
   state: GameState;
@@ -91,16 +92,20 @@ export class KitchenEngine {
     this.resetEmotions();
     this.actionEffects = []; this.serviceRewards = [];
     const { level, mode, progress, sound, music } = this.state;
-    this.twist = practice || !this.state.headline ? NO_TWIST : TWISTS[this.state.headline];
+    const base = practice || !this.state.headline ? NO_TWIST : TWISTS[this.state.headline], theme = practice ? undefined : SHIFTS[level].theme;
+    // A shift's theme (X2) sits on top of the day's headline.
+    this.twist = theme ? { ...base, walk: base.walk * (theme.walk ?? 1), arrival: base.arrival * (theme.arrival ?? 1), patience: base.patience * (theme.patience ?? 1), tip: base.tip * (theme.tip ?? 1), miss: Math.max(base.miss, theme.miss ?? 0) } : base;
     Object.assign(this.state, { phase: 'playing', practice, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(level), chefs: this.makeChefs(), plates: mode === 'solo' ? 4 : 6, dirty: 0, returns: [], nextOrder: SHIFTS[level].service[mode].arrivalSeconds * this.twist.arrival, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress, sound, music, endless: endless && !practice, spill: null, flicker: 0, crateLeft: 0, hazardNext: 0, hazards: { ...NO_HAZARDS } });
-    this.addOrder('salad'); if (!practice) this.addOrder('burger');
+    const menu = SHIFTS[level].recipes; this.addOrder(menu[0]); if (!practice) this.addOrder(menu[1] ?? menu[0]);
     this.notify();
   }
-  private addOrder(recipe?: 'salad' | 'burger', vip = false): void {
+  private addOrder(recipe?: Recipe, vip = false): void {
     const s = this.state;
     const duration = SHIFTS[s.level].service[s.mode].patienceSeconds * this.twist.patience * (vip ? VIP_PATIENCE : 1);
-    const pick = s.date ? orderSeed(s.date, s.nextId) % 3 === 0 : (s.nextId + 1) % 3 === 0; // the old rule read the id after it was taken
-    s.orders.push({ id: s.nextId++, recipe: recipe ?? (pick ? 'burger' : 'salad'), remaining: duration, duration, ...(vip ? { vip: true } : {}) });
+    // Two recipes keep the original rule (the second every third order); longer menus take turns by the same number.
+    const n = s.date ? orderSeed(s.date, s.nextId) : s.nextId + 1, menu = SHIFTS[s.level].recipes; // the old rule read the id after it was taken
+    const pick = menu.length === 2 ? menu[n % 3 === 0 ? 1 : 0] : menu[n % menu.length];
+    s.orders.push({ id: s.nextId++, recipe: recipe ?? pick, remaining: duration, duration, ...(vip ? { vip: true } : {}) });
     this.dining.order(s.orders[s.orders.length - 1], s.elapsed);
   }
   say(message: string, kind: GameState['messageKind'] = 'info'): void { this.state.message = message; this.state.messageKind = kind; this.state.messageTime = 3; }
@@ -151,8 +156,8 @@ export class KitchenEngine {
     const plate = a?.kind === 'plate' ? a : b?.kind === 'plate' ? b : null;
     const food = a?.kind === 'plate' ? b : a;
     if (!plate || !food || !('state' in food)) return null;
-    const part = `${food.kind}:${food.state}`;
-    if (!RECIPES.burger.parts.includes(part) || plate.parts.includes(part)) return null;
+    const part = `${food.kind}:${food.state}`, parts = [...plate.parts, part];
+    if (plate.parts.includes(part) || !Object.values(RECIPES).some(r => parts.every(p => r.parts.includes(p)))) return null;
     return { kind: 'plate', parts: [...plate.parts, part] };
   }
   /** Only highlight ingredients an active chef's pick action can actually collect. */
@@ -217,11 +222,13 @@ export class KitchenEngine {
       s.orders.splice(index, 1); s.returns.push(7); chef.held = null;
       this.say(`Beautifully served! +${points}  +${tip} tip`, 'service'); this.sound('serve');
       this.react(chef.id, 'happy');
-      if (s.practice) { s.tutorial = Math.max(s.tutorial, 6); this.addOrder('burger'); }
+      if (s.practice) { s.tutorial = Math.max(s.tutorial, 6); this.addOrder(SHIFTS[s.level].recipes[1] ?? SHIFTS[s.level].recipes[0]); }
       else if (s.orders.length < 2) this.addOrder();
       return;
     }
     if (station.kind === 'grill' && chef.held && !(chef.held.kind === 'patty' && chef.held.state === 'raw') && !station.item) { this.say('Only a raw patty goes on the grill.'); return; }
+    const cooker = cookerOf(station.kind);
+    if (cooker && station.kind !== 'grill' && chef.held && partOf(chef.held) !== cooker.input && !station.item) { this.say(`Only ${cooker.inputLabel} goes in the ${LABELS[station.kind].toLowerCase()}.`); return; }
     if (station.kind === 'sink' && chef.held && chef.held.kind !== 'dirty' && !station.item) { this.say('Place a dirty plate here, then hold Work to wash.'); return; }
     const combined = this.combine(chef.held, station.item);
     if (combined) {
@@ -248,6 +255,14 @@ export class KitchenEngine {
       return;
     }
     if (station.fire > 0 || chef.held) return;
+    // The pot and the wok cook only while a chef holds Work (X1).
+    const cooker = cookerOf(station.kind);
+    if (cooker?.work && station.item && 'state' in station.item && partOf(station.item) === cooker.input) {
+      chef.working = true; station.progress = Math.min(1, station.progress + dt / cooker.ready);
+      if (this.audioClock <= 0) { this.sound('wash'); this.audioClock = .3; }
+      if (station.progress >= 1 - 1e-9) { station.progress = 0; station.item.state = 'cooked'; this.say(station.kind === 'pot' ? 'Soup is ready. Bring a plate.' : 'Noodles tossed. Bring a plate.'); }
+      return;
+    }
     const chopping = station.kind === 'board' && isVegetable(station.item) && station.item.state === 'raw';
     const washing = station.kind === 'sink' && station.item?.kind === 'dirty';
     if (!chopping && !washing) return;
@@ -327,6 +342,14 @@ export class KitchenEngine {
       }
       if (station.heat >= burnAt(this.tools) + 6) { station.fire = 1; this.sound('fire'); this.say('Watch the grill! Grab the extinguisher.'); }
     }
+    // The oven and the fryer cook by themselves and burn if left (X1). The fryer beeps when it is done.
+    for (const station of s.stations) {
+      const cooker = cookerOf(station.kind);
+      if (!cooker || cooker.work || station.kind === 'grill' || !station.item || !('state' in station.item) || station.item.kind !== cooker.input.split(':')[0] || s.flicker > 0) continue;
+      station.heat += dt; station.progress = station.item.state === 'raw' ? Math.min(.99, station.heat / cooker.ready) : 0;
+      if (station.heat >= cooker.ready && station.item.state === 'raw') { station.item.state = 'cooked'; station.progress = 0; this.say(station.kind === 'fryer' ? 'Beep! Lift the fries.' : 'Flatbread baked. Take it out.'); this.sound('beep'); }
+      if (cooker.burn && station.heat >= cooker.burn && station.item.state === 'cooked') { station.item.state = 'burnt'; this.say(`Burnt in the ${LABELS[station.kind].toLowerCase()}. Discard it.`); }
+    }
     s.returns = s.returns.map(t => t - dt).filter(t => { if (t <= 0) { s.dirty++; return false; } return true; });
     if (!s.practice) {
       for (const order of s.orders) order.remaining -= dt;
@@ -350,7 +373,7 @@ export class KitchenEngine {
   }
   /** Start the timetable's hazards as their time comes, and run down the ones in play. */
   private hazardTick(dt: number): void {
-    const s = this.state, plan = HAZARDS[s.level] ?? [];
+    const s = this.state, plan = HAZARDS[s.level % HAZARDS.length] ?? [];
     while (s.hazardNext < plan.length && s.elapsed >= plan[s.hazardNext].at && this.trigger(plan[s.hazardNext].kind)) s.hazardNext++;
     if (s.spill) { s.spill.left -= dt; if (s.spill.left <= 0) s.spill = null; }
     s.flicker = Math.max(0, s.flicker - dt);
@@ -383,11 +406,11 @@ export class KitchenEngine {
     }
     const stars = starsFor(s.score, s.level, s.mode), before = starsFor(s.progress[s.mode][s.level], s.level, s.mode);
     const newBest = s.score > s.progress[s.mode][s.level];
-    const wasUnlocked = s.level < 2 && this.unlocked(s.level + 1);
+    const wasUnlocked = s.level < SHIFTS.length - 1 && this.unlocked(s.level + 1);
     if (newBest) s.progress = { ...s.progress, [s.mode]: s.progress[s.mode].map((n, i) => i === s.level ? s.score : n) };
     if (newBest || s.progressSaveFailed) s.progressSaveFailed = !saveProgress(s.progress);
     if (s.mode === 'solo' && s.date && s.score > ((s.day?.date === s.date ? s.day.best[s.level] : 0) ?? 0)) { s.day = recordDay(s.day, s.date, s.level, s.score); saveDay(s.day); }
-    s.results = { score: s.score, orderPoints: s.orderPoints, tips: s.tips, penalties: s.penalties, served: s.served, missed: s.missed, stars, gained: Math.max(0, stars - before), level: s.level, mode: s.mode, newBest, unlocked: !wasUnlocked && stars > 0 && s.level < 2, hazards: { ...s.hazards } };
+    s.results = { score: s.score, orderPoints: s.orderPoints, tips: s.tips, penalties: s.penalties, served: s.served, missed: s.missed, stars, gained: Math.max(0, stars - before), level: s.level, mode: s.mode, newBest, unlocked: !wasUnlocked && stars > 0 && s.level < SHIFTS.length - 1, hazards: { ...s.hazards } };
     this.actionEffects = []; this.serviceRewards = [];
     this.chefHops.clear();
     this.resetEmotions();
@@ -400,6 +423,8 @@ export class KitchenEngine {
     if (station.fire > 0) return chef.held?.kind === 'extinguisher' ? 'Hold Work · Extinguish' : 'Fire! Find extinguisher';
     if (station.kind === 'board' && station.item && 'state' in station.item && station.item.state === 'raw') return 'Hold Work · Chop';
     if (station.kind === 'sink' && station.item?.kind === 'dirty') return 'Hold Work · Wash';
+    const cooker = cookerOf(station.kind);
+    if (cooker?.work && partOf(station.item) === cooker.input) return station.kind === 'pot' ? 'Hold Work · Stir' : 'Hold Work · Toss';
     if (station.kind === 'plates' && chef.held?.kind === 'crate') return 'Place · Stock the plates';
     return `${chef.held ? 'Place' : 'Pick up'} · ${LABELS[station.kind]}`;
   }

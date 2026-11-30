@@ -8,6 +8,10 @@ const INGREDIENTS: Record<string, { kind: Ingredient; label: string }> = {
   'tomato:chopped': { kind: 'tomato', label: 'Chopped tomato' },
   'patty:cooked': { kind: 'patty', label: 'Grilled patty' },
   'bun:raw': { kind: 'bun', label: 'Bun' },
+  'tomato:cooked': { kind: 'tomato', label: 'Stewed tomato' },
+  'dough:cooked': { kind: 'dough', label: 'Baked dough' },
+  'potato:cooked': { kind: 'potato', label: 'Fried potato' },
+  'noodles:cooked': { kind: 'noodles', label: 'Tossed noodles' },
 };
 
 /** Small, consistent food illustrations; independent of platform emoji and remote images. */
@@ -33,6 +37,18 @@ const IngredientIcon = memo(function IngredientIcon({ kind, label, compact }: { 
       <path d="M5 27C5 3 43 3 43 27L41 34C36 43 12 43 7 34Z" fill="#F2B743" stroke="#b77d2e" strokeWidth="2" />
       <path d="M6 28Q24 39 42 28L40 35Q24 45 8 35Z" fill="#d88723" />
       <path d="M14 18L17 16M25 14L28 15M31 22L34 20M21 24L24 23" stroke="#FFF2D7" strokeWidth="2.5" strokeLinecap="round" />
+    </>}
+    {kind === 'dough' && <>
+      <ellipse cx="24" cy="28" rx="19" ry="11" fill="#e2a85a" stroke="#a8743a" strokeWidth="2" />
+      <path d="M13 26L17 25M24 22L28 23M30 31L34 30" stroke="#8a5a2b" strokeWidth="2.5" strokeLinecap="round" />
+    </>}
+    {kind === 'potato' && <>
+      <path d="M14 40L10 16H38L34 40Z" fill="#c94a35" stroke="#93322a" strokeWidth="2" />
+      <path d="M15 18V6M20 18V4M25 18V7M30 18V5M35 18V9" stroke="#f2c14e" strokeWidth="4" strokeLinecap="round" />
+    </>}
+    {kind === 'noodles' && <>
+      <path d="M6 24H42C41 35 34 42 24 42S7 35 6 24Z" fill="#224F4A" stroke="#163633" strokeWidth="2" />
+      <path d="M10 23C16 14 22 30 28 20S38 20 40 22M12 22C18 17 24 26 32 17" fill="none" stroke="#e0a63b" strokeWidth="3" strokeLinecap="round" />
     </>}
   </svg>;
 });

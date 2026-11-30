@@ -1,3 +1,4 @@
+import { pad } from './scores';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Action } from '@/management/actions';
 import { RestaurantEngine } from '@/management/engine';
@@ -112,10 +113,10 @@ describe('the catering gig (K2)', () => {
   });
   it('the save keeps only today’s record and its best per shift', () => {
     const a = { ...emptyArcade(), day: { date: '2026-12-09', best: [100, 0, 0] } }, b = { ...emptyArcade(), day: { date: '2026-12-09', best: [50, 70, 0] } };
-    expect(mergeArcade(a, b, '2026-12-09').day).toEqual({ date: '2026-12-09', best: [100, 70, 0] });
+    expect(mergeArcade(a, b, '2026-12-09').day).toEqual({ date: '2026-12-09', best: pad([100, 70, 0]) });
     expect(mergeArcade(a, b, '2026-12-10').day).toBeUndefined();
-    expect(recordDay(recordDay(undefined, '2026-12-09', 1, 200), '2026-12-09', 1, 150)).toEqual({ date: '2026-12-09', best: [0, 200, 0] });
-    expect(recordDay({ date: '2026-12-08', best: [300, 0, 0] }, '2026-12-09', 0, 10).best).toEqual([10, 0, 0]);
+    expect(recordDay(recordDay(undefined, '2026-12-09', 1, 200), '2026-12-09', 1, 150)).toEqual({ date: '2026-12-09', best: pad([0, 200, 0]) });
+    expect(recordDay({ date: '2026-12-08', best: pad([300, 0, 0]) }, '2026-12-09', 0, 10).best).toEqual(pad([10, 0, 0]));
   });
 });
 
@@ -147,7 +148,7 @@ describe('today’s headline in the kitchen (K3)', () => {
   it('practice has no twist, and a solo result is kept for today’s gig', () => {
     expect(play('quiet', true).state.orders[0].duration).toBe(110);
     play(null); game.state.score = 250; game.state.time = .01; game.update(.02, []);
-    expect(game.state.day).toEqual({ date: '2026-12-09', best: [250, 0, 0] }); expect(game.state.results?.gained).toBe(1);
+    expect(game.state.day).toEqual({ date: '2026-12-09', best: pad([250, 0, 0]) }); expect(game.state.results?.gained).toBe(1);
   });
 });
 
@@ -199,7 +200,7 @@ describe('the daily orders and endless mode (X3)', () => {
     expect(g.state.time).toBe(180); expect(g.state.phase).toBe('playing');
     let guard = 0; while (g.state.phase === 'playing' && guard++ < 100000) { g.state.orders.forEach(o => { o.remaining = .01; }); g.update(.05, []); }
     expect(g.state.missed).toBeGreaterThanOrEqual(ENDLESS_MISSES); expect(g.state.results?.endless).toBe(true); expect(g.state.results?.stars).toBe(0);
-    expect(g.state.progress.solo).toEqual([0, 0, 0]); // an endless run is not a shift score
+    expect(g.state.progress.solo).toEqual(pad([0, 0, 0])); // an endless run is not a shift score
     expect(mergeArcade({ ...emptyArcade(), endless: 900 }, { ...emptyArcade(), endless: 400 }).endless).toBe(900);
   });
 });

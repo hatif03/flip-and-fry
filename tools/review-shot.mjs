@@ -56,7 +56,7 @@ try {
 
   for (const [size, viewport, dpr] of [['desktop', { width: 1440, height: 810 }, 2], ['phone', { width: 360, height: 760 }, 2]]) {
 
-    if (size === 'phone' && !want('phone')) continue;
+    if (size === 'phone' && !want('phone') && !want('kitchenphone')) continue;
 
     const page = await browser.newPage({ viewport, deviceScaleFactor: dpr, hasTouch: size === 'phone' });
 
@@ -74,7 +74,21 @@ try {
 
     const shot = async (name, clip) => writeFile(`${out}/${tag}-${name}.png`, await page.screenshot({ type: 'png', clip, timeout: 120000 }));
 
+    const kitchen = async () => { await page.getByRole('button', { name: /Test Kitchen/ }).first().click(); await page.waitForTimeout(4000); return page.evaluate(async () => { const { engine } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/game/engine.ts'))); window.__k = engine; engine.state.progress.solo = engine.state.progress.solo.map(() => 99999); engine.notify(); }); };
+    // X4 hazards and the kitchen menu on a phone: Last Call with every event in play.
+    if (size === 'phone' && want('kitchenphone')) {
+      await kitchen(); await page.waitForTimeout(1500); await shot('phone-kitchen-menu');
+      await page.evaluate(() => { const e = window.__k; e.select(2, 'solo'); e.start(); e.state.elapsed = 139.9; e.state.time = 40; e.update(.05, []); e.update(.05, []); e.state.flicker = 0; e.state.messageTime = 0; e.notify(); });
+      await page.waitForTimeout(2500); await shot('phone-hazards'); await page.close(); continue;
+    }
     if (size === 'phone') { await shot('phone'); await page.close(); continue; }
+    // X1 and X2: the tier picker, a Banquet briefing and the Banquet kitchen with every new station cooking.
+    if (want('banquet')) {
+      await kitchen(); await page.getByRole('tab', { name: /Tier 3/ }).click(); await page.waitForTimeout(1200); await shot('tiers');
+      await page.evaluate(() => { window.__k.select(8, 'solo'); window.__k.setPhase('briefing'); }); await page.waitForTimeout(1500); await shot('banquet-briefing');
+      await page.evaluate(() => { const e = window.__k; e.start(); e.state.hazardNext = 99; const put = (kind, item) => { const st = e.state.stations.find(s => s.kind === kind && !s.item); if (st) st.item = item; }; put('pot', { kind: 'tomato', state: 'cooked' }); put('oven', { kind: 'dough', state: 'cooked' }); put('fryer', { kind: 'potato', state: 'cooked' }); put('wok', { kind: 'noodles', state: 'cooked' }); put('grill', { kind: 'patty', state: 'cooked' }); put('counter', { kind: 'plate', parts: ['dough:cooked', 'tomato:chopped'] }); e.state.time = 150; e.notify(); });
+      await page.waitForTimeout(3000); await shot('banquet');
+    }
 
     if (want('rooftop')) await shot('rooftop');
 

@@ -25,6 +25,18 @@ function dishBubble(recipe: Diner['recipe']): THREE.CanvasTexture {
     for (const [y, h, color] of [[92, 14, '#F2B743'], [78, 17, '#634B38'], [68, 12, '#78A64B'], [58, 12, '#DC533C']] as const) { c.fillStyle = color; c.beginPath(); c.roundRect(43, y, 106, h, 7); c.fill(); }
     c.fillStyle = '#F2B743'; c.beginPath(); c.ellipse(96, 58, 55, 29, 0, Math.PI, 0); c.fill();
     c.fillStyle = '#FFF2D7'; for (const x of [65, 88, 113, 126]) { c.beginPath(); c.ellipse(x, 45 + x % 7, 4, 2, -.4, 0, Math.PI * 2); c.fill(); }
+  } else if (recipe === 'soup') {
+    c.fillStyle = '#F2EBDD'; c.beginPath(); c.ellipse(96, 80, 56, 26, 0, 0, Math.PI); c.fill(); c.fillStyle = '#C94A35'; c.beginPath(); c.ellipse(96, 80, 50, 14, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#F7B79F'; c.beginPath(); c.ellipse(84, 77, 12, 4, 0, 0, Math.PI * 2); c.fill();
+  } else if (recipe === 'flatbread') {
+    c.fillStyle = '#E2A85A'; c.beginPath(); c.ellipse(96, 84, 58, 22, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#DC533C'; for (const [x, y] of [[72, 80], [100, 90], [122, 78], [92, 74]]) { c.beginPath(); c.ellipse(x, y, 9, 5, 0, 0, Math.PI * 2); c.fill(); }
+  } else if (recipe === 'fries') {
+    c.fillStyle = '#F2C14E'; for (let i = 0; i < 7; i++) { c.beginPath(); c.roundRect(66 + i * 9, 34 + (i % 3) * 6, 8, 52, 3); c.fill(); }
+    c.fillStyle = '#C94A35'; c.beginPath(); c.moveTo(62, 70); c.lineTo(130, 70); c.lineTo(120, 112); c.lineTo(72, 112); c.closePath(); c.fill();
+  } else if (recipe === 'stirfry') {
+    c.fillStyle = '#2F4F4A'; c.beginPath(); c.ellipse(96, 82, 56, 26, 0, 0, Math.PI); c.fill(); c.strokeStyle = '#E0A63B'; c.lineWidth = 5;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(52 + i * 3, 76 + i * 2); c.bezierCurveTo(80, 56 + i * 4, 110, 94 - i * 3, 140 - i * 3, 74 + i * 2); c.stroke(); }
+    c.fillStyle = '#78A64B'; for (const x of [70, 104, 124]) { c.beginPath(); c.ellipse(x, 70, 9, 6, .4, 0, Math.PI * 2); c.fill(); }
   } else {
     for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#78A64B' : '#98A949'; c.beginPath(); c.ellipse(53 + i * 17 % 85, 62 + i * 13 % 38, 20, 16, i, 0, Math.PI * 2); c.fill(); }
     c.fillStyle = '#DC533C'; for (const [x, y] of [[62, 70], [110, 85], [119, 57]]) { c.beginPath(); c.arc(x, y, 10, 0, Math.PI * 2); c.fill(); }
@@ -97,8 +109,8 @@ function AmbientDiners({ maps }: { maps: Record<Diner['recipe'], THREE.Texture> 
 
 /** Bounded rendering; active diners take priority over the small entrance waiting area. */
 export function Diners({ phase }: { phase: GameState['phase'] }) {
-  const maps = useMemo(() => ({ salad: dishBubble('salad'), burger: dishBubble('burger') }), []);
-  useEffect(() => () => { maps.salad.dispose(); maps.burger.dispose(); }, [maps]);
+  const maps = useMemo(() => Object.fromEntries((Object.keys(RECIPES) as Diner['recipe'][]).map(r => [r, dishBubble(r)])) as Record<Diner['recipe'], THREE.CanvasTexture>, []);
+  useEffect(() => () => { Object.values(maps).forEach(m => m.dispose()); }, [maps]);
   const visible = engine.dining.guests.filter(g => g.stage !== 'queued' && g.stage !== 'gone').slice(0, MAX_VISIBLE_GUESTS);
   return <group name="dining-room">{phase === 'menu' || phase === 'briefing' ? <AmbientDiners maps={maps}/> : phase === 'playing' ? visible.map(g => <DinerView key={g.id} guest={g} bubbleMaps={maps}/>) : null}</group>;
 }

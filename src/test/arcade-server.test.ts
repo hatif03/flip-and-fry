@@ -1,3 +1,4 @@
+import { pad } from './scores';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ARCADE_MAX_SCORE, emptyArcade, mergeArcade, type ArcadeSave } from '@/game/arcade-save';
 import { loadArcade, saveArcade } from '@/server/core/arcade';
@@ -14,12 +15,12 @@ describe('the Test Kitchen save', () => {
   it('starts empty for a new player', async () => { expect(good(await loadArcade(deps, alice))).toEqual(emptyArcade()); });
   it('keeps what a player saved, per player', async () => {
     good(await saveArcade(deps, alice, save([120, 0, 0]))); good(await saveArcade(deps, bob, save([0, 90, 0])));
-    expect(good(await loadArcade(deps, alice)).progress.solo).toEqual([120, 0, 0]); expect(good(await loadArcade(deps, bob)).progress.solo).toEqual([0, 90, 0]);
+    expect(good(await loadArcade(deps, alice)).progress.solo).toEqual(pad([120, 0, 0])); expect(good(await loadArcade(deps, bob)).progress.solo).toEqual(pad([0, 90, 0]));
   });
   it('never lowers a best, and takes the newest outfit', async () => {
     good(await saveArcade(deps, alice, save([300, 200, 100], [50, 0, 0], 'cream')));
     const after = good(await saveArcade(deps, alice, save([100, 400, 0], [0, 0, 0], 'gold')));
-    expect(after.progress).toEqual({ solo: [300, 400, 100], coop: [50, 0, 0] }); expect(after.outfits[0].hat).toBe('gold');
+    expect(after.progress).toEqual({ solo: pad([300, 400, 100]), coop: pad([50, 0, 0]) }); expect(after.outfits[0].hat).toBe('gold');
     expect(good(await loadArcade(deps, alice))).toEqual({ progress: after.progress, outfits: after.outfits });
   });
   it('refuses scores that cannot be right, and saves nothing', async () => {
@@ -30,8 +31,8 @@ describe('the Test Kitchen save', () => {
   it('accepts the highest allowed score and no more', async () => { expect(good(await saveArcade(deps, alice, save([ARCADE_MAX_SCORE, 0, 0]))).progress.solo[0]).toBe(ARCADE_MAX_SCORE); });
   it('reads a damaged stored value as empty rather than failing the player', async () => {
     await store.set('arcade:t2_alice', '{not json'); expect(good(await loadArcade(deps, alice))).toEqual(emptyArcade());
-    await store.set('arcade:t2_alice', JSON.stringify({ progress: { solo: [1, 2, 3] } })); expect(good(await loadArcade(deps, alice))).toEqual(emptyArcade());
-    expect(good(await saveArcade(deps, alice, save([5, 0, 0]))).progress.solo).toEqual([5, 0, 0]);
+    await store.set('arcade:t2_alice', JSON.stringify({ progress: { solo: pad([1, 2, 3]) } })); expect(good(await loadArcade(deps, alice))).toEqual(emptyArcade());
+    expect(good(await saveArcade(deps, alice, save([5, 0, 0]))).progress.solo).toEqual(pad([5, 0, 0]));
   });
   it('expires a year after the last save, not on the first', async () => {
     good(await saveArcade(deps, alice, save([5, 0, 0]))); expect(store.ttl('arcade:t2_alice')).toBeGreaterThan(399 * 86400);
@@ -42,7 +43,7 @@ describe('the Test Kitchen save', () => {
   });
   it('merges two simultaneous saves without losing either best', async () => {
     await Promise.all([saveArcade(deps, alice, save([200, 0, 0])), saveArcade(deps, alice, save([0, 300, 0]))]);
-    expect(good(await loadArcade(deps, alice)).progress.solo).toEqual([200, 300, 0]);
+    expect(good(await loadArcade(deps, alice)).progress.solo).toEqual(pad([200, 300, 0]));
   });
 });
 

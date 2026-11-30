@@ -5,7 +5,7 @@ import { engine } from './engine';
 import type { SoundEvent } from './types';
 
 /** Each kitchen sound as one of the mixer's synthesised cues (X9): no audio files. */
-export const KITCHEN_CUES: Record<SoundEvent, Cue> = { pick: 'pop', chop: 'chop', wash: 'wash', serve: 'bell', miss: 'miss', fire: 'fire', dash: 'dash', spill: 'plop', flicker: 'flip', vip: 'ding', crate: 'hammer', rush: 'chain' };
+export const KITCHEN_CUES: Record<SoundEvent, Cue> = { pick: 'pop', chop: 'chop', wash: 'wash', serve: 'bell', miss: 'miss', fire: 'fire', dash: 'dash', spill: 'plop', flicker: 'flip', vip: 'ding', crate: 'hammer', rush: 'chain', beep: 'ding' };
 
 /**
  * The kitchen's sound is the restaurant's mixer: the same generated soundtrack and effects, made while they play. It follows the one

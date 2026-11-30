@@ -17,7 +17,7 @@ export const signaturesOf = (m: Mastery): Dish[] => (Object.keys(m) as Dish[]).f
  * The Test Kitchen's shortcut (K4): two stars in solo on Golden Hour is the garden salad's first mastery star, on Dinner Rush the burger's.
  * Once a dish has it, only real perfect plates take it further. Read from the stored kitchen save, so it cannot be claimed twice.
  */
-export const KITCHEN_DISH: readonly { level: number; dish: Dish }[] = [{ level: 0, dish: 'salad' }, { level: 1, dish: 'burger' }];
+export const KITCHEN_DISH: readonly { level: number; dish: Dish }[] = [{ level: 0, dish: 'salad' }, { level: 1, dish: 'burger' }, { level: 3, dish: 'soup' }, { level: 4, dish: 'fries' }, { level: 5, dish: 'flatbread' }, { level: 6, dish: 'stirfry' }];
 export function withKitchen(m: Mastery, progress: Progress): Mastery {
   const out = { ...m };
   for (const { level, dish } of KITCHEN_DISH) if (starsFor(progress.solo[level] ?? 0, level, 'solo') >= 2) out[dish] = Math.max(out[dish] ?? 0, MASTERY_AT[0]);

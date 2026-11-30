@@ -4,7 +4,7 @@ import { MenuBoard } from '@/components/MenuBoard';
 import { GameHUD } from '@/components/KitchenUI';
 import { KitchenEngine } from '@/game/engine';
 import { KitchenInput } from '@/game/input';
-import { RECIPES } from '@/game/config';
+import { RECIPES, SHIFTS } from '@/game/config';
 import type { Order, Recipe } from '@/game/types';
 import '@/index.css';
 
@@ -19,7 +19,7 @@ const orders: Order[] = [
 test('lists the actual dishes, ingredients, preparation and base points even without tickets', async () => {
   const screen = await render(<MenuBoard orders={[]} practice={false} />);
   const board = screen.getByRole('complementary', { name: 'Kitchen menu' });
-  for (const recipe of Object.keys(RECIPES) as Recipe[]) {
+  for (const recipe of SHIFTS[0].recipes) {
     const dish = board.getByRole('article', { name: RECIPES[recipe].name });
     await expect.element(dish.getByRole('heading')).toHaveTextContent(RECIPES[recipe].name);
     await expect.element(dish.getByText(`${RECIPES[recipe].points} base pts`)).toBeVisible();
@@ -44,7 +44,7 @@ test('counts multiple matching tickets and updates after serve, timeout and rest
   await screen.rerender(<GameHUD state={{ ...game.state }} />);
   expect(game.state.missed).toBe(2);
   expect(game.state.orders.every(order => order.id >= 4)).toBe(true);
-  for (const recipe of Object.keys(RECIPES) as Recipe[]) {
+  for (const recipe of SHIFTS[0].recipes) {
     const count = game.state.orders.filter(order => order.recipe === recipe).length;
     await expect.element(board.getByRole('article', { name: RECIPES[recipe].name }).getByText(count ? `${count} ordered` : 'No orders', { exact: true })).toBeVisible();
   }

@@ -138,8 +138,8 @@ describe.each(cases)('$mode shift $level service pacing', ({ level, mode, arriva
   });
 });
 
-it.each(['solo', 'coop'] as const)('%s has strictly faster arrivals and less patience with every shift', mode => {
-  const paces = SHIFTS.map(shift => shift.service[mode]);
+it.each(['solo', 'coop'] as const)('%s has strictly faster arrivals and less patience with every shift of the first tier', mode => {
+  const paces = SHIFTS.slice(0, 3).map(shift => shift.service[mode]);
   for (let level = 1; level < paces.length; level++) {
     expect(paces[level].arrivalSeconds).toBeLessThan(paces[level - 1].arrivalSeconds);
     expect(paces[level].patienceSeconds).toBeLessThan(paces[level - 1].patienceSeconds);

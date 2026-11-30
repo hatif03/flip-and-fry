@@ -1,3 +1,4 @@
+import { pad } from './scores';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectArcade } from '@/client/arcade-sync';
 import { emptyArcade } from '@/game/arcade-save';
@@ -12,7 +13,7 @@ afterEach(() => { vi.useRealTimers(); setArcadeDriver(localDriver); });
 
 describe('keeping the Test Kitchen on the server', () => {
   it('hands the engine the server\'s copy as its starting point', async () => {
-    await connectArcade(http); expect(loadProgress().solo).toEqual([210, 0, 0]); expect(loadOutfits()[0].hat).toBe('gold');
+    await connectArcade(http); expect(loadProgress().solo).toEqual(pad([210, 0, 0])); expect(loadOutfits()[0].hat).toBe('gold');
   });
   it('starts empty and still plays when the server cannot be reached or sends nonsense', async () => {
     getStatus = 500; await connectArcade(http); expect(loadProgress()).toEqual(emptyArcade().progress);
@@ -42,8 +43,8 @@ describe('the research bonus message', () => {
     const earned: number[] = []; let bonus = 5;
     const reply: Http = async (method) => method === 'GET' ? { status: 200, body: serverSave } : { status: 200, body: { bonus } };
     const { flush } = await connectArcade(reply, 600, n => earned.push(n));
-    saveProgress({ solo: [180, 0, 0], coop: [0, 0, 0] }); await flush(); expect(earned).toEqual([5]);
-    bonus = 0; saveProgress({ solo: [190, 0, 0], coop: [0, 0, 0] }); await flush(); expect(earned).toEqual([5]);
-    bonus = 'x' as unknown as number; saveProgress({ solo: [195, 0, 0], coop: [0, 0, 0] }); await flush(); expect(earned).toEqual([5]);
+    saveProgress({ solo: pad([180, 0, 0]), coop: pad([0, 0, 0]) }); await flush(); expect(earned).toEqual([5]);
+    bonus = 0; saveProgress({ solo: pad([190, 0, 0]), coop: pad([0, 0, 0]) }); await flush(); expect(earned).toEqual([5]);
+    bonus = 'x' as unknown as number; saveProgress({ solo: pad([195, 0, 0]), coop: pad([0, 0, 0]) }); await flush(); expect(earned).toEqual([5]);
   });
 });

@@ -31,8 +31,8 @@ export default function TestKitchen({ onExit, touch = isTouchDevice(), date = ne
   const go = (path: string): void => engine.setPhase(path === '/briefing' ? 'briefing' : 'menu');
   const start = (practice = false): void => engine.start(practice);
   const props = { state, go, start };
-  return <div className="fixed inset-0 z-0 overflow-hidden bg-teal" data-testid="test-kitchen">
-    <div className="absolute inset-0"><KitchenScene state={state} /></div>
+  return <div className="fixed inset-0 z-0 overflow-y-auto overflow-x-hidden bg-teal" data-testid="test-kitchen">
+    <div className="fixed inset-0"><KitchenScene state={state} /></div>
     {state.phase === 'menu' && <HomeScreen {...props} />}
     {state.phase === 'briefing' && <Briefing {...props} />}
     {state.phase === 'playing' && <GameHUD state={state} />}
@@ -40,6 +40,6 @@ export default function TestKitchen({ onExit, touch = isTouchDevice(), date = ne
     {state.phase === 'playing' && touch && state.mode === 'solo' && !state.paused && <TouchControls />}
     <Toolbar {...props} />
     {state.phase === 'menu' && <DailyShiftCard date={today} gig={gig} />}
-    {state.phase !== 'playing' && <button type="button" onClick={onExit} className="pointer-events-auto fixed left-4 top-4 z-30 flex min-h-11 items-center gap-2 rounded-xl bg-ink/70 px-3 text-sm font-extrabold text-paper shadow-md md:left-8"><ArrowLeft size={18} aria-hidden />Back to your restaurant</button>}
+    {state.phase !== 'playing' && <button type="button" aria-label="Back to your restaurant" onClick={onExit} className="pointer-events-auto fixed left-4 top-4 z-30 flex min-h-11 items-center gap-2 rounded-xl bg-ink/70 px-3 text-sm font-extrabold text-paper shadow-md md:left-8"><ArrowLeft size={18} aria-hidden /><span className="sm:hidden">Back</span><span className="hidden sm:inline">Back to your restaurant</span></button>}
   </div>;
 }
