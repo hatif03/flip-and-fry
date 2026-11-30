@@ -578,7 +578,7 @@ Status: **Planned**, **Doing**, **Done**. Size: **S** under a day, **M** one to 
 
 | ID | Item | Size | Needs | Status | Done when |
 |---|---|---|---|---|---|
-| V1 | **A deterministic kitchen core** (7.3) | L | X1, X2 settled | Planned | Golden hashes for scripted runs agree in Chromium, Firefox and WebKit |
+| V1 | **A deterministic kitchen core** (7.3) | L | X1, X2 settled | Done | Golden hashes for scripted runs agree in Chromium, Firefox and WebKit |
 | V2 | **Daily Kitchen on the server**: the input log replayed; its own stars, board and streak; the bounded rewards stay | L | V1 | Planned | A run replays to the same score; a forged log is rejected; the board only holds replayed scores |
 | V3 | **Ghost runs**: watch the day's best run or race a friend's | M | V2 | Planned | A ghost replays to the stored score |
 | V4 | **Online co-op** in lockstep over realtime, reusing the hosted-service code; local two-chef mode stays | L | V1 | Planned | The lockstep rig test and a two-account test |
@@ -689,6 +689,7 @@ If time runs short before the freeze, ship **M1 and M2**. If L0 does not fit, P1
 | 2026-11-30 | F1, F2, P26 | Done, approved by the author from screenshots: a host stand and door mat at the entrance, a steel shelf and bell on every cooking station where a ready dish waits, and the restaurant's building rising one storey per tier behind the terrace (`RoomDressing.tsx`). |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Built, waiting for the author's screenshot approval: portraits on the left wall, the trophy shelf (the lock now records good award types in `world.awards`), festival pennants, street decorations by block level, the garden crate in the Test Kitchen, and four decor sets with a +10 atmosphere set bonus and set progress in the shop. |
 | 2026-11-30 | P17, P18, P19, P20, P22, K6 | Approved by the author from screenshots (review items R5 to R9). |
+| 2026-11-30 | V1 | Done: the kitchen as an input log replayed at a fixed step with deterministic trig; seven scripted shifts (two that really serve) hash the same in Node, Chromium, Firefox and WebKit. |
 | 2026-11-30 | V6 | Done in code: the kitchen result comment can carry a half-size scorecard picture, shown before "Post as me" and uploaded through Devvit media; tested with a fake uploader. Posting one real image is the author's playtest step. |
 | 2026-11-30 | X7 | Done: hat pins (star, heart, leaf, crown at 3, 9, 18 and 30 kitchen stars), worn in the kitchen and by the rooftop head chef; the server's save merge strips an unearned pin. |
 | 2026-11-30 | K7 | Done: the restaurant's grill and prep levels speed the kitchen's grill and chopping, its tier adds clean plates, a hired second chef washes up as a sous-chef in solo, and the researched staff cloth is your kitchen outfit both ways. |

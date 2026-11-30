@@ -4,6 +4,27 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — A deterministic kitchen core (plan v5, V1)
+
+**Decision:** a Test Kitchen shift can be stored as an input log (what the player pressed, tick by tick, at 20 steps a second) and replayed from a fresh kitchen to the same score and the same state hash in every JavaScript engine (`src/game/kitchen-replay.ts`).
+- **Inputs:** the stick is stored in eighths, and Pick and Dash are taps on their tick.
+- **Exact maths:** the simulation's `Math.sin`, `cos`, `atan2` and `hypot` are replaced by `dmath.ts`, which uses only arithmetic that IEEE 754 fixes exactly. It is accurate to about 1e-7.
+- **A replay writes nothing:** no best and no day record.
+- **Bad logs are refused:** a malformed log (out of order, a second chef in solo, unknown bits) is rejected.
+
+**Check:** seven scripted shifts have golden hashes, held in Node and in Chromium, Firefox and WebKit (`kitchen-replay.engines.test.ts`; all six engine runs pass):
+- an idle shift;
+- four seeded wanderers across Golden Hour, Last Call, Banquet and co-op Wok Night;
+- two "pilot" shifts, played through the stick and buttons alone by a chef that follows the practice coach (`kitchen-pilot.ts`), which serve real dishes.
+
+A pilot's recorded log replays to exactly the score it played.
+
+**On the way:** the sous-chef's and pilot's path grid now keeps a little clearance from counters, so a walker never grazes an edge and stops.
+
+**Refused:** sending the live game's variable frame times in the log (the replay would depend on frame rate). The live kitchen still steps by frame; recording a live shift at the fixed step is V2's job, with the server replay.
+
+Devvit or third party: none. Code: `src/game/dmath.ts`, `kitchen-replay.ts`, `kitchen-pilot.ts`, `engine.ts`, `sous-chef.ts`; tests `dmath.test.ts`, `kitchen-golden.test.ts`, `kitchen-replay.engines.test.ts`; fixtures `src/test/kitchen-replay-fixtures.ts`, `src/test/fixtures/kitchen-golden.json`.
+
 ## 2026-11-30 — Share a kitchen shift with its scorecard picture (plan v5, V6)
 
 **Decision:** the Test Kitchen's "post this result" dialog now draws the scorecard at half size (540 by 675) and shows it under the exact comment text. It is posted only after "Post as me", and only if "Include my scorecard picture" stays ticked. The server checks that the picture is a genuine PNG under 300 KB, uploads it through Devvit's media capability (`media.upload`, the same path kitchen posts already use), and adds a "[My scorecard](…)" link under the result line. A bad picture or a failed upload posts the line alone; the picture is never needed.

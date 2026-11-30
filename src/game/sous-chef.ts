@@ -11,12 +11,20 @@ let cache: { stations: Station[]; open: boolean[] } | null = null;
 
 const cell = (x: number, z: number): number => Math.round((z - ZS[0]) / STEP) * XS.length + Math.round((x - XS[0]) / STEP);
 function grid(e: Engine): boolean[] {
-  if (cache?.stations !== e.state.stations) cache = { stations: e.state.stations, open: ZS.flatMap(z => XS.map(x => e.canMove(x, z))) };
+  // A cell is open only with a little clearance all round, so a walker on a cell centre never grazes a counter's edge.
+  const M = .12, clear = (x: number, z: number): boolean => e.canMove(x, z) && e.canMove(x - M, z) && e.canMove(x + M, z) && e.canMove(x, z - M) && e.canMove(x, z + M);
+  if (cache?.stations !== e.state.stations) cache = { stations: e.state.stations, open: ZS.flatMap(z => XS.map(x => clear(x, z))) };
   return cache.open;
 }
 /** The next point on the shortest walkable route, or null when there is none. */
 export function nextWaypoint(e: Engine, from: { x: number; z: number }, to: { x: number; z: number }): { x: number; z: number } | null {
-  const open = grid(e), goal = cell(to.x, to.z), start = cell(from.x, from.z), prev = new Map<number, number>([[start, start]]), queue = [start];
+  const open = grid(e), goal = cell(to.x, to.z), here = cell(from.x, from.z);
+  // Start from the nearest open cell, and walk to its centre first if the walker is off it.
+  const cx0 = here % XS.length, cz0 = Math.floor(here / XS.length);
+  const start = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([dx, dz]) => (cz0 + dz) * XS.length + cx0 + dx).filter(c => c >= 0 && c < open.length && open[c]).sort((a, b) => Math.hypot(XS[a % XS.length] - from.x, ZS[Math.floor(a / XS.length)] - from.z) - Math.hypot(XS[b % XS.length] - from.x, ZS[Math.floor(b / XS.length)] - from.z))[0] ?? here;
+  const centre = { x: XS[start % XS.length], z: ZS[Math.floor(start / XS.length)] };
+  if (start !== goal && Math.hypot(centre.x - from.x, centre.z - from.z) > .3) return centre;
+  const prev = new Map<number, number>([[start, start]]), queue = [start];
   while (queue.length) {
     const c = queue.shift()!; if (c === goal) break;
     const cx = c % XS.length, cz = Math.floor(c / XS.length);

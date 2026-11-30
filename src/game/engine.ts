@@ -1,4 +1,5 @@
 import { CHEF_DASH_SPEED, CHEF_WALK_SPEED, cookerOf, DASH_COOLDOWN_SECONDS, DASH_DURATION_SECONDS, GRILL_COOK_SECONDS, LABELS, makeStations, MAX_ACTIVE_ORDERS, recipeFor, RECIPES, SHIFTS, starsFor } from './config';
+import { dcos, dhypot, dsin, datan2 } from './dmath';
 import { loadDay, loadEndless, loadOutfits, loadProgress, saveDay, saveEndless, saveOutfits, saveProgress } from './storage';
 import { ENDLESS_MAX } from './arcade-save';
 
@@ -148,8 +149,8 @@ export class KitchenEngine {
     let nearest: Station | null = null, best = 1.8;
     for (const station of this.state.stations) {
       const dx = station.x - chef.x, dz = station.z - chef.z;
-      const distance = Math.hypot(dx, dz);
-      const dot = distance > 0 ? (Math.sin(chef.facing) * dx + Math.cos(chef.facing) * dz) / distance : 0;
+      const distance = dhypot(dx, dz);
+      const dot = distance > 0 ? (dsin(chef.facing) * dx + dcos(chef.facing) * dz) / distance : 0;
       const adjusted = distance + (1 - dot) * .16;
       if (adjusted < best) { best = adjusted; nearest = station; }
     }
@@ -161,7 +162,7 @@ export class KitchenEngine {
   }
   private move(chef: Chef, dx: number, dz: number): void {
     // Small substeps keep dashes from tunnelling through counter footprints.
-    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .12));
+    const steps = Math.max(1, Math.ceil(dhypot(dx, dz) / .12));
     for (let i = 0; i < steps; i++) {
       if (this.canMove(chef.x + dx / steps, chef.z)) chef.x += dx / steps;
       if (this.canMove(chef.x, chef.z + dz / steps)) chef.z += dz / steps;
@@ -312,11 +313,11 @@ export class KitchenEngine {
     for (const chef of s.chefs.slice(0, s.mode === 'solo' && !this.sous ? 1 : 2)) {
       const input = s.mode === 'solo' && chef.id === 1 ? sousInput(this, chef, basis) : inputs[chef.id] ?? EMPTY_INPUT;
       chef.working = false;
-      const magnitude = Math.hypot(input.x, input.y);
+      const magnitude = dhypot(input.x, input.y);
       const hasDirection = magnitude > .1;
       const x = (basis.rx * input.x + basis.fx * input.y) / Math.max(1, magnitude);
       const z = (basis.rz * input.x + basis.fz * input.y) / Math.max(1, magnitude);
-      if (chef.dash === 0 && hasDirection) chef.facing = Math.atan2(x, z);
+      if (chef.dash === 0 && hasDirection) chef.facing = datan2(x, z);
       if (input.dash && chef.cooldown <= 1e-9) {
         chef.dash = DASH_DURATION_SECONDS;
         chef.cooldown = DASH_COOLDOWN_SECONDS;
@@ -327,9 +328,9 @@ export class KitchenEngine {
       const dashTime = Math.min(dt, chef.dash);
       const walkTime = dt - dashTime;
       chef.moving = hasDirection || dashTime > 0;
-      if (dashTime > 0) this.move(chef, Math.sin(chef.facing) * CHEF_DASH_SPEED * dashTime, Math.cos(chef.facing) * CHEF_DASH_SPEED * dashTime);
+      if (dashTime > 0) this.move(chef, dsin(chef.facing) * CHEF_DASH_SPEED * dashTime, dcos(chef.facing) * CHEF_DASH_SPEED * dashTime);
       if (walkTime > 0 && hasDirection) {
-        chef.facing = Math.atan2(x, z); const wet = this.inSpill(chef) ? SPILL_SLOW : 1;
+        chef.facing = datan2(x, z); const wet = this.inSpill(chef) ? SPILL_SLOW : 1;
         this.move(chef, x * CHEF_WALK_SPEED * this.twist.walk * wet * walkTime, z * CHEF_WALK_SPEED * this.twist.walk * wet * walkTime);
       }
       chef.dash = Math.max(0, chef.dash - dt);
@@ -381,7 +382,7 @@ export class KitchenEngine {
     this.lastNotify += dt;
     if (this.lastNotify >= .08) { this.lastNotify = 0; this.notify(); }
   }
-  private inSpill(chef: Chef): boolean { const p = this.state.spill; return p !== null && Math.hypot(chef.x - p.x, chef.z - p.z) < SPILL_RADIUS; }
+  private inSpill(chef: Chef): boolean { const p = this.state.spill; return p !== null && dhypot(chef.x - p.x, chef.z - p.z) < SPILL_RADIUS; }
   private mop(chef: Chef, dt: number): void {
     const s = this.state; if (!s.spill) return; chef.working = true; s.spill.mop += dt;
     if (s.spill.mop >= MOP_SECONDS) { s.spill = null; s.hazards.spill++; this.say('Floor mopped. Mind your step!'); this.sound('wash'); }
@@ -398,7 +399,7 @@ export class KitchenEngine {
   private trigger(kind: HazardKind): boolean {
     const s = this.state;
     if (kind === 'crate') {
-      const plates = s.stations.find(st => st.kind === 'plates')!, free = s.stations.filter(st => st.kind === 'counter' && !st.item && st.z > 3).sort((a, b) => Math.hypot(a.x - plates.x, a.z - plates.z) - Math.hypot(b.x - plates.x, b.z - plates.z))[0];
+      const plates = s.stations.find(st => st.kind === 'plates')!, free = s.stations.filter(st => st.kind === 'counter' && !st.item && st.z > 3).sort((a, b) => dhypot(a.x - plates.x, a.z - plates.z) - dhypot(b.x - plates.x, b.z - plates.z))[0];
       if (!free) return false;
       free.item = { kind: 'crate' }; s.crateLeft = CRATE_SECONDS;
     }
