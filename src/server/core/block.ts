@@ -18,14 +18,26 @@ const fridgeKey = (): string => 'fridge', fridgeDay = (date: string, kind: 'left
 export async function addPartyStars(store: Store, date: string, uid: string, delta: number): Promise<void> {
   if (delta <= 0) return;
   const week = weekOf(date);
-  await store.hIncrBy(partyKey(week), 'stars', delta); await store.expire(partyKey(week), PARTY_TTL);
+  const after = await store.hIncrBy(partyKey(week), 'stars', delta); await store.expire(partyKey(week), PARTY_TTL);
+  // Block XP (P22): one for every party tier the community reaches. The counter only goes up.
+  const reached = PARTY_TIERS.filter(t => after - delta < t.at && after >= t.at).length;
+  if (reached) await store.hIncrBy(BLOCK_KEY, 'xp', reached);
   await store.hIncrBy(byKey(week), uid, delta); await store.expire(byKey(week), PARTY_TTL);
 }
 
+/**
+ * Block level (plan v5, P22): one counter per community, raised by reaching party tiers. Each level adds 10% to the party gifts, up to
+ * +50% at level 6. Street decorations for the level are a later, visual step.
+ */
+export const BLOCK_KEY = 'block', BLOCK_XP_PER_LEVEL = 3, BLOCK_BONUS = .1, BLOCK_BONUS_MAX = .5;
+export const blockLevelOf = (xp: number): number => 1 + Math.floor(xp / BLOCK_XP_PER_LEVEL);
+export const partyReward = (reward: number, level: number): number => Math.round(reward * (1 + Math.min(BLOCK_BONUS_MAX, (level - 1) * BLOCK_BONUS)));
+export async function blockLevel(store: Store): Promise<{ level: number; xp: number; next: number }> { const xp = Number(await store.hGet(BLOCK_KEY, 'xp') ?? 0); const level = blockLevelOf(xp); return { level, xp, next: level * BLOCK_XP_PER_LEVEL }; }
+
 export type PartyView = { week: string; stars: number; mine: number; tiers: { at: number; reward: number; reached: boolean; claimed: boolean; canClaim: boolean }[] };
 export async function partyView(store: Store, date: string, uid: string): Promise<PartyView> {
-  const week = weekOf(date), stars = Number(await store.hGet(partyKey(week), 'stars') ?? 0), mine = Number(await store.hGet(byKey(week), uid) ?? 0);
-  const tiers = await Promise.all(PARTY_TIERS.map(async (t, i) => { const claimed = (await store.hGet(claimKey(week), `${uid}:${i}`)) === '1', reached = stars >= t.at; return { at: t.at, reward: t.reward, reached, claimed, canClaim: reached && !claimed && mine > 0 }; }));
+  const week = weekOf(date), stars = Number(await store.hGet(partyKey(week), 'stars') ?? 0), mine = Number(await store.hGet(byKey(week), uid) ?? 0), { level } = await blockLevel(store);
+  const tiers = await Promise.all(PARTY_TIERS.map(async (t, i) => { const claimed = (await store.hGet(claimKey(week), `${uid}:${i}`)) === '1', reached = stars >= t.at; return { at: t.at, reward: partyReward(t.reward, level), reached, claimed, canClaim: reached && !claimed && mine > 0 }; }));
   return { week, stars, mine, tiers };
 }
 /** Mark a tier claimed. Returns false if it was already, so a gift is paid once. */
@@ -56,3 +68,45 @@ export async function fridgeTake(store: Store, date: string, uid: string, crop: 
   return 'ok';
 }
 export async function fridgeUntake(store: Store, date: string, uid: string, crop: CropId): Promise<void> { await store.hIncrBy(fridgeKey(), crop, 1); await store.hDel(fridgeDay(date, 'took'), [uid]); }
+
+// ---- help requests (plan v5, P24) ----------------------------------------------------------------------------------------------------
+/**
+ * Ask the block for one crop, once a day. A neighbor who sends one (once a day) earns XP; the asker collects it into their own pantry.
+ * Requests are shown by an opaque token, never by who asked. Nothing is taken from anyone who did not choose to give.
+ */
+export const HELP_LIST = 8;
+export { HELP_XP } from '../../management/crops';
+const helpKey = (date: string, part = ''): string => `help:${date}${part}`;
+/** An opaque, stable token for a request: who asked is not shown to the street. */
+export function helpToken(uid: string, date: string): string { let h = 0x811c9dc5; for (const c of `${uid}|${date}|help`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); }
+export type HelpView = { mine: { crop: CropId; filled: boolean; collected: boolean } | null; open: { id: string; crop: CropId }[]; gave: boolean };
+export async function helpView(store: Store, date: string, uid: string): Promise<HelpView> {
+  const asks = await store.hGetAll(helpKey(date)), filled = await store.hGetAll(helpKey(date, ':filled')), got = await store.hGetAll(helpKey(date, ':got'));
+  const own = asks[uid] as CropId | undefined;
+  const open = Object.entries(asks).filter(([who, crop]) => who !== uid && !filled[who] && (CROP_IDS as readonly string[]).includes(crop)).slice(0, HELP_LIST).map(([who, crop]) => ({ id: helpToken(who, date), crop: crop as CropId }));
+  return { mine: own ? { crop: own, filled: Boolean(filled[uid]), collected: got[uid] === '1' } : null, open, gave: (await store.hGet(helpKey(date, ':gave'), uid)) === '1' };
+}
+export async function helpAsk(store: Store, date: string, uid: string, crop: CropId): Promise<boolean> {
+  const ok = (await store.hSetNX(helpKey(date), uid, crop)) === 1; await store.expire(helpKey(date), FRIDGE_TTL); return ok;
+}
+/** Fill a request by its token. Returns the asker's id, or a reason it could not be filled. */
+export async function helpGive(store: Store, date: string, giver: string, token: string): Promise<{ asker: string; crop: CropId } | string> {
+  const asks = await store.hGetAll(helpKey(date)), entry = Object.entries(asks).find(([who]) => helpToken(who, date) === token);
+  if (!entry) return 'That request has gone.';
+  const [asker, crop] = entry as [string, CropId];
+  if (asker === giver) return 'That is your own request.';
+  if ((await store.hSetNX(helpKey(date, ':gave'), giver, '1')) !== 1) return 'You already helped someone today.';
+  await store.expire(helpKey(date, ':gave'), FRIDGE_TTL);
+  if ((await store.hSetNX(helpKey(date, ':filled'), asker, giver)) !== 1) { await store.hDel(helpKey(date, ':gave'), [giver]); return 'Someone got there first.'; }
+  await store.expire(helpKey(date, ':filled'), FRIDGE_TTL);
+  return { asker, crop };
+}
+export async function helpUngive(store: Store, date: string, giver: string, asker: string): Promise<void> { await store.hDel(helpKey(date, ':gave'), [giver]); await store.hDel(helpKey(date, ':filled'), [asker]); }
+/** Collect what a neighbor sent. Once. */
+export async function helpCollect(store: Store, date: string, uid: string): Promise<CropId | string> {
+  const crop = await store.hGet(helpKey(date), uid) as CropId | undefined;
+  if (!crop || !(await store.hGet(helpKey(date, ':filled'), uid))) return 'Nobody has sent it yet.';
+  if ((await store.hSetNX(helpKey(date, ':got'), uid, '1')) !== 1) return 'You already collected it.';
+  await store.expire(helpKey(date, ':got'), FRIDGE_TTL); return crop;
+}
+export async function helpUncollect(store: Store, date: string, uid: string): Promise<void> { await store.hDel(helpKey(date, ':got'), [uid]); }

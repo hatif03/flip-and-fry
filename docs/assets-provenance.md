@@ -24,7 +24,7 @@ Inspected on 19 November: every GLB carries only `generator: glTF-Transform v4.4
 |---|---|---|---|
 | `models/grill.glb`, `burger.glb`, `salad.glb`, `tomato.glb`, `lettuce.glb`, `knife.glb` | Kitchen props and dishes | Imported in commit `b454cef` ("import glTF props"). The original README states some 3D models were AI-generated and hosted by the original project | Author's statement: made by the author with free, partly AI-assisted tools (tools not named) |
 | `models/bench.glb`, `bulletin.glb`, `car.glb` | City street life | Same | Author's statement: same |
-| `audio/music.mp3`, `served.mp3`, `chop.mp3`, `engine.mp3`, `horn.mp3` | Test Kitchen music and effects, city traffic. The restaurant view no longer plays `music.mp3`: its soundtrack is generated in code (`src/audio/`) | Imported in commit `3a84ec0`. The original README states the audio was AI-generated | Author's statement: made by the author with free, partly AI-assisted tools (tools not named) |
+| `audio/engine.mp3`, `horn.mp3` | City traffic. `music.mp3`, `served.mp3` and `chop.mp3` were removed on 2026-11-30 (X9): the rooftop and the Test Kitchen both play the soundtrack and effects generated in code (`src/audio/`) | Imported in commit `3a84ec0`. The original README states the audio was AI-generated | Author's statement: made by the author with free, partly AI-assisted tools (tools not named) |
 
 All of these files were once loaded from remote URLs and were copied into `public/` so the game makes no outside requests on Reddit. If a tool's terms turn out to forbid this use, replace the file before the final upload; the dishes and the soundtrack are the only places the player would notice. The author has said the work is theirs, so no replacement is planned.
 

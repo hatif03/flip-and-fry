@@ -97,5 +97,6 @@ describe('the mixer', () => {
     const rising = (n: number) => { const c = ctx.nodes.osc.length; mixer.cue('chain', n); return ctx.nodes.osc[c].frequency.calls[0][1]; }; expect(rising(5)).toBeGreaterThan(rising(1));
     mixer.set(mix({ music: false })); const off = ctx.nodes.osc.length; mixer.cue('bell'); expect(ctx.nodes.osc.length).toBe(off);
     mixer.set(mix()); mixer.setHidden(true); mixer.cue('bell'); expect(ctx.nodes.osc.length).toBe(off);
+    mixer.setHidden(false); for (const k of ['chop', 'wash', 'fire', 'miss', 'dash'] as const) { const n = ctx.nodes.source.length + ctx.nodes.osc.length; mixer.cue(k); expect(ctx.nodes.source.length + ctx.nodes.osc.length, k).toBeGreaterThan(n); }
   });
 });

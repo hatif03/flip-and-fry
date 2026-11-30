@@ -1,3 +1,4 @@
+import { pad } from './scores';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { KitchenEngine } from '@/game/engine';
 import { highScoreFor } from '@/game/high-score';
@@ -59,7 +60,7 @@ describe('mode high scores', () => {
     finish(500); game.select(1, 'solo'); finish(800);
     game.select(0, 'coop'); finish(950);
     game.select(0, 'solo'); finish(650);
-    expect(new KitchenEngine().state.progress).toEqual({ solo: [650, 800, 0], coop: [950, 0, 0] });
+    expect(new KitchenEngine().state.progress).toEqual({ solo: pad([650, 800, 0]), coop: pad([950, 0, 0]) });
     expect(highScoreFor(game.state.progress, 'solo')).toEqual({ score: 800, level: 1 });
   });
   it('does not let practice, leaving or restarting a shift overwrite records', () => {
@@ -73,7 +74,7 @@ describe('mode high scores', () => {
   });
   it.each(['broken json', 'null', '{"solo":["999",-1,1.5],"coop":[null,1e999,9007199254740992]}'])('recovers safely from malformed storage: %s', data => {
     store.set(key, data);
-    expect(loadProgress()).toEqual({ solo: [0, 0, 0], coop: [0, 0, 0] });
+    expect(loadProgress()).toEqual({ solo: pad([0, 0, 0]), coop: pad([0, 0, 0]) });
   });
   it('retains a new record in memory if storage is blocked and can retry saving', () => {
     write.mockImplementation(() => { throw new Error('blocked'); });

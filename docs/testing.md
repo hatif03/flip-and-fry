@@ -31,6 +31,10 @@ What is tested, how, and what the tests cannot prove. Run them with the commands
 - **Pixel and assets:** the lookup-table colour distance, the render pass against real palettes, the real models loading after compression.
 - **Hosted service core:** two engines and a pretend network with latency, lag, reordering, a deliberately late message caught by the checksum, and late joining.
 
+## Watching the guide in a playtest
+
+Every guide step a player reaches is sent once as a journeys interaction `tour` with the step's id from the allowlist in `src/shared/api.ts` (`welcome`, `lunch`, `card`, `build`, `done`, `skip`, the `intro-*` cards and the `tip-*` tips). Read as a funnel, welcome → lunch → card → build → done says where new owners stop, and `skip` says how many leave the guide. During a playtest the events show in `devvit logs` with the other journey events; Reddit's journey maps need approval, so they may be dropped there, and nothing in the game depends on them.
+
 ## What tests cannot prove
 
 Listed, not assumed, in [`devvit-and-reddit.md`](devvit-and-reddit.md): behaviours that depend on Reddit approving a permission or on a real device (flair rights, comment and post as the user, media upload, push notifications, avatars on the CDN, realtime latency, the soundtrack on a phone speaker, the inline card on a real feed).

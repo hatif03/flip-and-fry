@@ -198,11 +198,21 @@ export function createChefRig(id: number): ChefRig {
     mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
   };
   batch(root);
+  // Hat pins (X7), added after batching so each can be shown on its own; the outfit picks one.
+  const pins = joint(hat, 'hat-pins', [0, .11, .335]);
+  const octa = new THREE.OctahedronGeometry(.075), cone = new THREE.ConeGeometry(.045, .07, 4), ring = new THREE.CylinderGeometry(.14, .13, .07, 12, 1, true);
+  [octa, cone, ring].forEach(g => geometries.add(g));
+  const pin = (name: string, build: (g: THREE.Group) => void): void => { const g = joint(pins, `pin-${name}`); build(g); g.visible = false; };
+  pin('star', g => { add(g, octa, '#F2B743', [0, 0, .012], [1, 1, .35]); });
+  pin('heart', g => { oval(g, '#DC533C', [-.03, .015, .012], [.042, .042, .02]); oval(g, '#DC533C', [.03, .015, .012], [.042, .042, .02]); add(g, cone, '#DC533C', [0, -.035, .012], [1.15, 1, .4], [Math.PI, 0, 0]); });
+  pin('leaf', g => { oval(g, '#78A64B', [0, 0, .012], [.045, .085, .018], [0, 0, .5]); });
+  pin('crown', g => { g.position.set(0, .55, -.33); add(g, ring, '#F2B743', [0, 0, 0]); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(g, cone, '#F2B743', [Math.sin(a) * .13, .065, Math.cos(a) * .13]); } });
   const face = createChefFace(head, mouse);
   const setOutfit = (outfit: ChefOutfit): void => {
     // Tint dedicated materials, not shared vertex paint, so joints and facial morphs survive.
     if (root.userData.hatColor !== outfit.hat) { hatMaterial.color.set(outfitColor(outfit.hat).hex); root.userData.hatColor = outfit.hat; }
     if (root.userData.apronColor !== outfit.apron) { apronMaterial.color.set(outfitColor(outfit.apron).hex); root.userData.apronColor = outfit.apron; }
+    if (root.userData.pin !== outfit.pin) { pins.children.forEach(c => { c.visible = c.name === `pin-${outfit.pin}`; }); root.userData.pin = outfit.pin; }
   };
   setOutfit(DEFAULT_OUTFIT);
   return { root, head, hat, eyes: face.eyes, face, ears, scarf, tail, legs, arms, food, setOutfit, dispose: () => { face.dispose(); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); } };

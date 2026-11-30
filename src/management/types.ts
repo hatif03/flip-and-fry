@@ -1,13 +1,16 @@
 import { z } from 'zod';
+import { SET_BONUS, completeSets } from './decor-sets';
 import { headlineEffects, headlineId } from './daily-headline';
+import { skillsSchema, type Skills } from './skills';
+import { traitSchema, type Traits } from './staff';
 
 // Zod validates required fields at runtime; preserve them in the legacy non-strict TS project too.
 type Validated<T> = T extends (infer U)[] ? Validated<U>[] : T extends object ? { [K in keyof T]-?: Validated<T[K]> } : T;
 
 /** The two services of a day (see SHIFT_SECONDS). */
-export const SHIFTS = ['lunch', 'dinner'] as const;
+export const SHIFTS = ['lunch', 'dinner', 'banquet'] as const;
 export type Shift = typeof SHIFTS[number];
-export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench']);
+export const furnitureKind = z.enum(['table', 'prep', 'grill', 'pot', 'wok', 'oven', 'plant', 'divider', 'lamp', 'bench', 'trellis', 'paperLanterns', 'candles', 'lanternArch', 'jukebox', 'neonSign', 'retroClock', 'phoneBooth', 'parasol', 'surfboard', 'shellPlanter', 'lifebuoy', 'bar', 'window', 'stairs']);
 export type FurnitureKind = z.infer<typeof furnitureKind>;
 /** Every dish the kitchen can cook. The schemas, the menu, the guest orders and the challenges all derive from this one list. */
 export const DISH_IDS = ['salad', 'burger', 'bruschetta', 'soup', 'flatbread', 'skewers', 'steak', 'fries', 'ramen', 'dumplings', 'stirfry', 'friedrice'] as const;
@@ -35,12 +38,13 @@ export const DISHES: Record<Dish, DishInfo> = {
 
 export const pointSchema = z.object({ x: z.number().finite().min(-2).max(16), z: z.number().finite().min(-2).max(16) });
 export type Point = Validated<z.infer<typeof pointSchema>>;
-const furnitureSchema = z.object({ id: z.number().int().nonnegative(), kind: furnitureKind, x: z.number().int().min(0).max(13), z: z.number().int().min(0).max(9), rotation: z.number().int().min(0).max(3) });
+const furnitureSchema = z.object({ id: z.number().int().nonnegative(), kind: furnitureKind, x: z.number().int().min(0).max(23), z: z.number().int().min(0).max(9), rotation: z.number().int().min(0).max(3) });
 export type Furniture = Validated<z.infer<typeof furnitureSchema>>;
-const roleSchema = z.enum(['chef', 'server']);
+/** A bartender (P10) pours drinks at the drinks bar; never a chef or a server. */
+const roleSchema = z.enum(['chef', 'server', 'bartender']);
 export type Role = z.infer<typeof roleSchema>;
 const agentSchema = pointSchema.extend({ yaw: z.number().finite(), route: z.array(pointSchema).max(200) });
-const staffSchema = agentSchema.extend({ id: z.number().int(), name: z.string().max(30), role: roleSchema, level: z.number().int().min(1).max(3), task: z.enum(['idle', 'toKitchen', 'cooking', 'collect', 'deliver', 'clean']), guestId: z.number().int().nullable(), stationId: z.number().int().nullable(), timer: z.number().finite().nonnegative() });
+const staffSchema = agentSchema.extend({ id: z.number().int(), name: z.string().max(30), role: roleSchema, level: z.number().int().min(1).max(10), task: z.enum(['idle', 'toKitchen', 'cooking', 'collect', 'deliver', 'clean']), guestId: z.number().int().nullable(), stationId: z.number().int().nullable(), timer: z.number().finite().nonnegative() });
 export type Staff = Validated<z.infer<typeof staffSchema>>;
 export const SPECIES = ['mouse', 'crocodile', 'rabbit', 'bear'] as const;
 const guestSchema = agentSchema.extend({ id: z.number().int(), species: z.enum(SPECIES), tableId: z.number().int(), seat: z.number().int().min(0).max(1), dish: z.enum(DISH_IDS), price: z.number().min(0).max(PRICE_MAX), stage: z.enum(['queued', 'arriving', 'seated', 'waiting', 'cooking', 'ready', 'delivering', 'eating', 'leaving']), waiting: z.number().nonnegative(), timer: z.number().nonnegative(), happy: z.boolean(), stationId: z.number().int().nullable(), paid: z.boolean(), special: z.boolean().default(false), owner: z.boolean().default(false), cook: z.number().nonnegative().default(0), quality: z.number().int().min(0).max(3).default(0), priority: z.boolean().default(false), regular: z.string().max(20).nullable().default(null), visitor: z.string().max(20).nullable().default(null), cozy: z.boolean().default(false), grown: z.boolean().default(false), prepped: z.boolean().default(false) });
@@ -91,7 +95,7 @@ export type Hands = Validated<z.infer<typeof handsSchema>>;
 /** How long a good prep takes: a share of the dish's cooking time, never less than two seconds. */
 export const idealPrep = (dish: Dish): number => Math.max(2, DISHES[dish].seconds * .4);
 /** Prep quality from how long the button was held, against the ideal: 3 within a fifth of it, 2 within half, 1 otherwise. */
-export const prepQuality = (held: number, dish: Dish): 1 | 2 | 3 => { const off = Math.abs(held / idealPrep(dish) - 1); return off <= .2 ? 3 : off <= .5 ? 2 : 1; };
+export const prepQuality = (held: number, dish: Dish, perfect = .2): 1 | 2 | 3 => { const off = Math.abs(held / idealPrep(dish) - 1); return off <= perfect ? 3 : off <= .5 ? 2 : 1; };
 /**
  * The plate's quality from the cooking time and the prep. A dish that was never prepped by hand is judged on its cooking alone, so a
  * night with no hand prep is exactly what it always was. A perfect prep forgives a slightly late plate; a messy one costs perfection.
@@ -112,8 +116,8 @@ const bestSchema = z.object({ value: z.number().default(0), day: z.number().int(
 /** The headline a service ran under, with the counters its star line and rating rules read. */
 const headlineStateSchema = z.object({ id: headlineId, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), seed: z.number().int().nonnegative(), walkouts: z.number().int().nonnegative().default(0), dirtyAtClose: z.number().int().nonnegative().default(0), closed: z.boolean().default(false) });
 export type HeadlineState = Validated<z.infer<typeof headlineStateSchema>>;
-const reportSchema = totalsSchema.extend({ headline: headlineId.nullable().default(null), challenges: challengesSchema, day: z.number().int().positive(), wages: z.number().nonnegative(), rent: z.number().nonnegative(), debtPayment: z.number().nonnegative(), research: z.number().nonnegative().default(0), profit: z.number().finite(), rating: z.number().min(1).max(5), /** Set only on a lunch's receipt, so a dinner's receipt (and its replay hash) is as it always was. */ lunch: z.literal(true).optional() });
-export type Report = Validated<Omit<z.infer<typeof reportSchema>, 'lunch'>> & { lunch?: true };
+const reportSchema = totalsSchema.extend({ headline: headlineId.nullable().default(null), challenges: challengesSchema, day: z.number().int().positive(), wages: z.number().nonnegative(), rent: z.number().nonnegative(), debtPayment: z.number().nonnegative(), research: z.number().nonnegative().default(0), profit: z.number().finite(), rating: z.number().min(1).max(5), /** Set only on a lunch's receipt, so a dinner's receipt (and its replay hash) is as it always was. */ lunch: z.literal(true).optional(), /** Set only on a chef's table receipt (P14). */ banquet: z.literal(true).optional() });
+export type Report = Validated<Omit<z.infer<typeof reportSchema>, 'lunch' | 'banquet'>> & { lunch?: true; banquet?: true };
 /**
  * The hustle chain: each good move at the pass (a quick seating, a quick order, a perfect plate, a hand-off, a cleared table) adds one; the
  * chain drops to nothing after HUSTLE_DECAY idle seconds. A live chain multiplies tips. It is computed from the tick-stamped actions only.
@@ -123,15 +127,24 @@ export type Hustle = z.infer<typeof hustleSchema>;
 export const HUSTLE_DECAY = 8, HUSTLE_TIP = .05, HUSTLE_TIP_MAX = 10;
 /** The team seats a party at the door after this many seconds, and takes an order after the second one. Your hands are quicker; that is the point. */
 export const HOST_DELAY = 4, ORDER_DELAY = 3, QUEUE_MAX = 4;
+/** P10: a drink is $6 with no cooking; with a bar, two seated guests in five ask for one; a bartender pours it after three seconds. */
+export const DRINK_PRICE = 6, DRINK_CHANCE = .4, BARTENDER_POUR = 3;
+/** P11: a takeaway order is a guest with this table id, at the window; one steps up every TAKEAWAY_GAP seconds of service; the team boxes a ready one after TAKEAWAY_TEAM. */
+export const TAKEAWAY_TABLE = -2, TAKEAWAY_GAP = 24, TAKEAWAY_TEAM = 5;
+/** G5: on a new player's first three services the team waits longer before seating or taking an order, so the player has time to do it. Only a park the server opened with `rookie` gets this, so older parks, fixtures and bots keep the usual delays. */
+export const NEW_HOST_DELAY = 7, NEW_ORDER_DELAY = 5, NEW_NIGHTS = 3;
+const rookieNight = (s: Pick<RestaurantState, 'history' | 'rookie'>): boolean => Boolean(s.rookie) && s.history.length < NEW_NIGHTS;
+export const hostDelay = (s: Pick<RestaurantState, 'history' | 'rookie'>): number => rookieNight(s) ? NEW_HOST_DELAY : HOST_DELAY;
+export const orderDelay = (s: Pick<RestaurantState, 'history' | 'rookie'>): number => rookieNight(s) ? NEW_ORDER_DELAY : ORDER_DELAY;
 /** A quick seating is one made within this many seconds of the party arriving, and a quick order within this many of sitting down. */
 export const QUICK_SEAT = 3, QUICK_ORDER = 2;
 /** A table is cozy when a plant, lantern, bench or screen stands within two tiles of it. A party seated there by hand tips ten percent more. */
 export const COZY_TIP = 1.1;
-export const isCozy = (furniture: readonly Furniture[], table: Furniture): boolean => furniture.some(f => CATALOG[f.kind].comfort > 0 && Math.max(Math.abs(f.x - table.x), Math.abs(f.z - table.z)) <= 2);
+export const isCozy = (furniture: readonly Furniture[], table: Furniture): boolean => furniture.some(f => CATALOG[f.kind].comfort > 0 && f.x >= UPSTAIRS_X === table.x >= UPSTAIRS_X && Math.max(Math.abs(f.x - table.x), Math.abs(f.z - table.z)) <= 2);
 /** The station move: one tap while a dish cooks, best near the middle of its cooking time. */
 export const MOVE_AT = .5, MOVE_PERFECT = .15, MOVE_GOOD = .3;
-export const moveQuality = (ratio: number): 1 | 2 | 3 => { const off = Math.abs(ratio - MOVE_AT); return off <= MOVE_PERFECT ? 3 : off <= MOVE_GOOD ? 2 : 1; };
-export const STATION_MOVE: Record<FurnitureKind, string> = { prep: 'Chop', grill: 'Flip', pot: 'Stir', wok: 'Toss', oven: 'Turn', table: '', plant: '', divider: '', lamp: '', bench: '' };
+export const moveQuality = (ratio: number, perfect = MOVE_PERFECT): 1 | 2 | 3 => { const off = Math.abs(ratio - MOVE_AT); return off <= perfect ? 3 : off <= MOVE_GOOD ? 2 : 1; };
+export const STATION_MOVE: Partial<Record<FurnitureKind, string>> = { prep: 'Chop', grill: 'Flip', pot: 'Stir', wok: 'Toss', oven: 'Turn' };
 
 /**
  * One decision at a time while the doors are open, from the date: a guest with a complaint, a guest with an allergy, a supplier at the
@@ -159,7 +172,7 @@ const menuSchema = z.object(Object.fromEntries(DISH_IDS.map(id => [id, menuItem.
 /** Validated versioned save. Arcade records live under a different key. */
 export const restaurantSchema = z.object({
   version: z.literal(1), name: z.string().min(1).max(28), day: z.number().int().min(1), cash: z.number().finite(), reputation: z.number().min(1).max(5), debt: z.number().nonnegative(), expanded: z.boolean(),
-  furniture: z.array(furnitureSchema).min(1).max(100), staff: z.array(staffSchema).min(2).max(6), guests: z.array(guestSchema).max(24), dirty: z.array(z.string().max(30)).max(40),
+  furniture: z.array(furnitureSchema).min(1).max(100), staff: z.array(staffSchema).min(2).max(10), guests: z.array(guestSchema).max(24), dirty: z.array(z.string().max(30)).max(40),
   menu: menuSchema,
   shift: z.enum(SHIFTS).default('dinner'),
   hustle: hustleSchema.default({ chain: 0, best: 0, at: -100 }),
@@ -167,17 +180,35 @@ export const restaurantSchema = z.object({
   /** Produce from the rooftop garden, spent by dishes that find all they need in stock (see crops.ts). Written by the server's world routes between nights. */
   pantry: z.record(z.string(), z.number().int().nonnegative()).default({}),
   /** Station upgrades, by furniture id (a piece not listed is level 1). Written by the server when a builder finishes a job. */
-  levels: z.record(z.string(), z.number().int().min(1).max(3)).default({}),
+  levels: z.record(z.string(), z.number().int().min(1).max(5)).default({}),
   /** A chef's chosen station, by staff id: a specialist takes that station's tickets first and cooks them faster. Not listed means any. */
   assignments: z.record(z.string(), z.enum(['prep', 'grill', 'pot', 'wok', 'oven'])).default({}),
+  /** The owner's chef skills from the Test Kitchen (skills.ts). Absent when none are set, so a save without them is unchanged. */
+  skills: skillsSchema.optional(),
+  /** The restaurant's tier from 3 up (tiers.ts), written by the server when a builder finishes the project. Absent below 3. */
+  tier: z.number().int().min(3).max(7).optional(),
+  /** Signature dishes (mastery 3 in the recipe book, mastery.ts), copied in by the server at the lock. Absent when there are none. */
+  signatures: z.array(z.enum(DISH_IDS)).max(DISH_IDS.length).optional(),
+  /** Traits picked at staff levels 4, 7 and 10, by staff id (staff.ts). Absent when none. */
+  traits: traitSchema.optional(),
+  /** VIP tables in the private room (Fine dining and up), by furniture id. Absent when none. */
+  privateTables: z.array(z.number().int()).max(2).optional(),
+  /** Seated guests who asked for a drink (P10), by guest id, with the seconds they have waited. Absent with no drinks bar, so old nights hash as before. */
+  drinks: z.record(z.string(), z.number().nonnegative()).optional(),
+  /** Set by the server on a park it opens for a new player: the team is slower on the first nights (G5, hostDelay). Absent on older parks. */
+  rookie: z.literal(true).optional(),
+  /** Regulars whose story is finished: their portraits on the wall (album.ts). Absent when empty. */
+  album: z.array(z.object({ name: z.enum(REGULAR_NAMES), species: z.enum(SPECIES) })).max(REGULAR_NAMES.length).optional(),
+  /** Verified nights worked toward the next level, for staff past level 3, by staff id. Written only by the lock. Absent when none. */
+  staffNights: z.record(z.string(), z.number().int().nonnegative()).optional(),
   notice: z.number().int().min(0).max(1).default(0), storage: z.array(furnitureKind).max(30).default([]), foreclosure: foreclosureSchema.nullable().default(null),
   phase: z.enum(['planning', 'service', 'report']), elapsed: z.number().finite().nonnegative(), nextArrival: z.number().finite().nonnegative(), clock: z.number().finite().nonnegative(), nextId: z.number().int().positive(), seed: z.number().finite(),
   headline: headlineStateSchema.nullable().default(null), comps: z.number().int().nonnegative().default(0), night: nightSchema.default(freshNight()), best: bestSchema.default({ value: 0, day: 0 }), streaks: streaksSchema.default(freshStreaks()), regulars: z.array(regularSchema).max(MAX_REGULARS).default([]), visitors: z.array(visitorSchema).max(MAX_VISITORS).default([]), research: researchSchema.default({ budget: 0, points: 0 }), hands: z.preprocess(v => v ?? [], z.array(handsSchema).max(2)).default([]), outfit: outfitSchema.default({ hat: 'cream', apron: 'tomato' }), lastActiveAt: z.number().finite().nonnegative().default(0), isPaused: z.boolean().default(false), renovation: z.boolean().default(false),
   dailyChallenges: challengesSchema, lifetimeChallengeBonus: z.number().int().nonnegative().default(0),
   totals: totalsSchema, history: z.array(reportSchema).max(20), lifetimeServed: z.number().int().nonnegative(), claimed: z.array(z.string()).max(10), music: z.boolean(), welcomed: z.boolean(),
 });
-/** `history` holds receipts whose `lunch` mark is absent on dinners (the replay hash reads every key). */
-export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'history'>> & { history: Report[] };
+/** Keys the replay hash must not see when unset: `skills` (none chosen), `tier` (below 3) and a dinner receipt's `lunch` mark. */
+export type RestaurantState = Validated<Omit<z.infer<typeof restaurantSchema>, 'skills' | 'tier' | 'signatures' | 'traits' | 'staffNights' | 'privateTables' | 'album' | 'history' | 'rookie' | 'drinks'>> & { rookie?: true; drinks?: Record<string, number>; skills?: Skills; tier?: number; signatures?: Dish[]; traits?: Traits; staffNights?: Record<string, number>; privateTables?: number[]; album?: { name: typeof REGULAR_NAMES[number]; species: typeof SPECIES[number] }[]; history: Report[] };
 export type CatalogItem = { name: string; description: string; price: number; size: number; category: 'Dining' | 'Kitchen' | 'Atmosphere'; comfort: number };
 export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   table: { name: 'Bistro table', description: 'Two seats. A little room for good company.', price: 180, size: 2, category: 'Dining', comfort: 0 },
@@ -189,7 +220,23 @@ export const CATALOG: Record<FurnitureKind, CatalogItem> = {
   bench: { name: 'Window bench', description: '+10 atmosphere. A cushioned seat by the window.', price: 160, size: 1, category: 'Atmosphere', comfort: 10 },
   plant: { name: 'Olive planter', description: '+6 atmosphere. Happier guests leave better tips.', price: 65, size: 1, category: 'Atmosphere', comfort: 6 },
   divider: { name: 'Garden screen', description: '+4 atmosphere. Shape a cozy dining nook.', price: 80, size: 1, category: 'Atmosphere', comfort: 4 },
+  stairs: { name: 'Staircase', description: 'Opens your second floor: a 10 by 10 room upstairs, reached by these stairs. Servers walk farther to reach it. Opens at tier 6.', price: 900, size: 1, category: 'Dining', comfort: 0 },
+  window: { name: 'Takeaway window', description: 'Passers-by buy a boxed dish here: revenue without a seat. Box it at the pass when it is ready, or the team does after five seconds. Opens at tier 4.', price: 520, size: 1, category: 'Dining', comfort: 0 },
+  bar: { name: 'Drinks bar', description: 'Seated guests may order a drink: $6, no cooking. Pour it at the pass, or hire a bartender. Opens at tier 4.', price: 480, size: 1, category: 'Dining', comfort: 2 },
   lamp: { name: 'Warm lantern', description: '+8 atmosphere. A little golden-hour magic.', price: 110, size: 1, category: 'Atmosphere', comfort: 8 },
+  // Decor sets (decor-sets.ts): a complete set adds 10 more.
+  trellis: { name: 'Rose trellis', description: '+8 atmosphere. Completes the Garden set.', price: 150, size: 1, category: 'Atmosphere', comfort: 8 },
+  paperLanterns: { name: 'Paper lanterns', description: '+8 atmosphere. Part of the Lantern set.', price: 190, size: 1, category: 'Atmosphere', comfort: 8 },
+  candles: { name: 'Candle stand', description: '+6 atmosphere. Part of the Lantern set.', price: 170, size: 1, category: 'Atmosphere', comfort: 6 },
+  lanternArch: { name: 'Lantern arch', description: '+10 atmosphere. Part of the Lantern set.', price: 240, size: 1, category: 'Atmosphere', comfort: 10 },
+  jukebox: { name: 'Jukebox', description: '+10 atmosphere. Part of the Retro set.', price: 320, size: 1, category: 'Atmosphere', comfort: 10 },
+  neonSign: { name: 'Neon cup sign', description: '+8 atmosphere. Part of the Retro set.', price: 280, size: 1, category: 'Atmosphere', comfort: 8 },
+  retroClock: { name: 'Station clock', description: '+6 atmosphere. Part of the Retro set.', price: 220, size: 1, category: 'Atmosphere', comfort: 6 },
+  phoneBooth: { name: 'Phone booth', description: '+8 atmosphere. Part of the Retro set.', price: 300, size: 1, category: 'Atmosphere', comfort: 8 },
+  parasol: { name: 'Beach parasol', description: '+8 atmosphere. Part of the Seaside set.', price: 300, size: 1, category: 'Atmosphere', comfort: 8 },
+  surfboard: { name: 'Surfboard', description: '+6 atmosphere. Part of the Seaside set.', price: 260, size: 1, category: 'Atmosphere', comfort: 6 },
+  shellPlanter: { name: 'Shell planter', description: '+8 atmosphere. Part of the Seaside set.', price: 240, size: 1, category: 'Atmosphere', comfort: 8 },
+  lifebuoy: { name: 'Lifebuoy stand', description: '+6 atmosphere. Part of the Seaside set.', price: 200, size: 1, category: 'Atmosphere', comfort: 6 },
 };
 export const researched = (state: Pick<RestaurantState, 'research'>, id: ResearchId): boolean => state.research.points >= RESEARCH.find(r => r.id === id)!.at;
 /** What a piece costs to put in the room: a piece from storage (after a foreclosure) is 60% of its price, anything else the full price. */
@@ -203,11 +250,11 @@ export const DAY_LENGTH = 150;
  * A service is a lunch (a short shift: the first night, and a second official service each day) or a dinner (the full one). The shift is
  * stored in the saved state, so the replay reads the length from the opening snapshot and every consumer asks shiftLength(), never the constant.
  */
-export const SHIFT_SECONDS: Record<Shift, number> = { lunch: 60, dinner: DAY_LENGTH };
-export const SHIFT_NAMES: Record<Shift, string> = { lunch: 'Lunch', dinner: 'Dinner' };
+export const SHIFT_SECONDS: Record<Shift, number> = { lunch: 60, dinner: DAY_LENGTH, banquet: 240 };
+export const SHIFT_NAMES: Record<Shift, string> = { lunch: 'Lunch', dinner: 'Dinner', banquet: 'Chef\u2019s table' };
 export const shiftLength = (state: { shift: Shift }): number => SHIFT_SECONDS[state.shift];
 /** Wages, rent and the loan instalment are daily: a lunch pays its share (60 of 150 seconds), a dinner the whole. Whole dollars, so a dinner is exactly as it was. */
-export const billsShare = (state: { shift: Shift }): number => SHIFT_SECONDS[state.shift] / DAY_LENGTH;
+export const billsShare = (state: { shift: Shift }): number => state.shift === 'banquet' ? 0 : SHIFT_SECONDS[state.shift] / DAY_LENGTH; // a banquet (P14) is the day's extra: dinner pays the bills
 /** Tables the owner may comp in one service. A comp trades the sale for a guest who would have walked out. */
 export const COMPS_PER_NIGHT = 2;
 /** A dish the owner is cooking burns, by itself, after this many times its normal cooking time. */
@@ -228,11 +275,18 @@ export const DISCOUNT_LIFT_MAX = .15;
 export const SAVE_KEY = 'kitchen-rush-restaurant-v1';
 export const CELL = 1.4;
 export const HEIGHT = 10;
+/**
+ * The second floor (P13): ten more columns of the same grid, x 14 to 23, that exist once there is a staircase. They never touch the ground
+ * floor side by side: the only way up is the staircase tile. The scene shows one floor at a time.
+ */
+export const UPSTAIRS_X = 14, UPSTAIRS_WIDTH = 10;
+export const upstairs = (x: number): boolean => x >= UPSTAIRS_X - .5;
 export const width = (state: Pick<RestaurantState, 'expanded'>): number => state.expanded ? 14 : 10;
 export const entrance: Point = { x: 4, z: 9 };
 export const freshTotals = (): Totals => ({ revenue: 0, ingredients: 0, served: 0, missed: 0, tips: 0 });
 export const staffWage = (staff: Staff): number => (staff.role === 'chef' ? 34 : 26) + (staff.level - 1) * 12;
-export const comfort = (state: RestaurantState): number => Math.min(100, state.furniture.reduce((total, item) => total + CATALOG[item.kind].comfort, 20));
+/** Atmosphere: the furniture's, plus two for each regular's portrait on the wall (none in a restaurant without an album, so unchanged), plus ten for each complete decor set (none before the set pieces existed, so unchanged). */
+export const comfort = (state: RestaurantState): number => Math.min(100, state.furniture.reduce((total, item) => total + CATALOG[item.kind].comfort, 20) + (state.album ? state.album.length * 2 : 0) + completeSets(state.furniture) * SET_BONUS);
 /** Shared service deadline, including the restaurant's existing atmosphere bonus. */
 export const guestPatienceSeconds = (state: RestaurantState): number => (48 + comfort(state) * .18) * headlineEffects(state.headline).patience;
 /** Ingredient cost for one dish tonight; the supplier headline raises the grill dishes. */
@@ -253,7 +307,7 @@ export function createRestaurant(): RestaurantState {
     furniture: [
       { id: 1, kind: 'prep', x: 1, z: 1, rotation: 0 }, { id: 2, kind: 'grill', x: 3, z: 1, rotation: 0 },
       { id: 3, kind: 'table', x: 1, z: 4, rotation: 0 }, { id: 4, kind: 'table', x: 5, z: 4, rotation: 0 }, { id: 5, kind: 'table', x: 7, z: 1, rotation: 0 },
-      { id: 6, kind: 'plant', x: 0, z: 0, rotation: 0 }, { id: 7, kind: 'plant', x: 9, z: 7, rotation: 0 }, { id: 8, kind: 'lamp', x: 9, z: 0, rotation: 0 },
+      { id: 6, kind: 'plant', x: 0, z: 0, rotation: 0 }, { id: 7, kind: 'plant', x: 4, z: 3, rotation: 0 }, { id: 8, kind: 'lamp', x: 9, z: 0, rotation: 0 },
     ],
     staff: [
       { id: 10, name: 'Basil', role: 'chef', level: 1, x: 1, z: 2, yaw: Math.PI, route: [], task: 'idle', guestId: null, stationId: null, timer: 0 },

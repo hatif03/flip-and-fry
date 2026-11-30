@@ -1,5 +1,7 @@
-import { accessPoints, findPath, layoutError, placementError, seatPoint } from './layout';
-import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, HOST_DELAY, ORDER_DELAY, QUEUE_MAX, QUICK_SEAT, QUICK_ORDER, HUSTLE_DECAY, HUSTLE_TIP, HUSTLE_TIP_MAX, COZY_TIP, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
+import { accessPoints, findPath, layoutError, localPoint, placementError, seatPoint } from './layout';
+import { pieceTier } from './decor-sets';
+import { BANQUET_COURSES, BANQUET_PRICE, BANQUET_TIER } from './banquet';
+import { HONEST_BAND, RESEARCH, RESEARCH_GATE, researched, MAX_REGULARS, REGULAR_NAMES, SPECIES, DISH_IDS, PRICE_MAX, PRICE_MIN, stationName, COMPS_PER_NIGHT, COOK_BURN, hostDelay, orderDelay, UPSTAIRS_X, BARTENDER_POUR, DRINK_CHANCE, DRINK_PRICE, TAKEAWAY_GAP, TAKEAWAY_TABLE, TAKEAWAY_TEAM, QUICK_SEAT, QUICK_ORDER, HUSTLE_TIP, HUSTLE_TIP_MAX, isCozy, MOVE_AT, moveQuality, INCIDENT_KINDS, INCIDENT_TTL, DEAL_COST, SWAP_COST, FORECLOSURE_GRACE, FORECLOSURE_PIECES, FORECLOSURE_SALE, BUYBACK, FORECLOSURE_REPUTATION, REPUTATION_FLOOR, type Incident, billsShare, shiftLength, SHIFT_NAMES, type Shift, plateQuality, prepQuality, type Hands, companyValue, cookQuality, freshNight, CATALOG, buyPrice, COMFORT_GAP, COMFORT_GAP_MAX, SPECIALIST_SPEED, stationLevel, DISHES, PRICE_SLOPE, SAVE_KEY, capacity, comfort, createRestaurant, discountLift, dishCost, entrance, freshTotals, guestPatienceSeconds, restaurantSchema, staffWage, width, type Dish, type OutfitId, type Furniture, type Guest, type Point, type RestaurantState, type Role, type Staff } from './types';
 import { cue } from '../audio/cues';
 import { DISH_INGREDIENTS, GROWN_TIP, PREPPED_SPEED, PREPPED_TIP, goodFor, STATION_SPEED, STATION_TIP, inStock } from './crops';
 import { headlineEffects, mixSeed, type DailyHeadline, type HeadlineEffects } from './daily-headline';
@@ -9,8 +11,13 @@ import type { CashReceipt } from './cash-feedback';
 import type { Action } from './actions';
 import type { CoopListing } from './coop';
 import type { NeighborhoodView, VisitResult } from './social';
-import type { BoardView, LockResponse, TodayResponse, TourId, WorldView } from '../shared/api';
+import type { BoardView, LockResponse, ShowcaseView, TodayResponse, TourId, WorldView } from '../shared/api';
 import { nightRating } from './rating';
+import { skill, type Skills } from './skills';
+import { PRIVATE_PATIENCE, PRIVATE_TABLES, PRIVATE_TIP, TIERS, hasRoom, queueMax, tierInfo, tierOf } from './tiers';
+import { SIGNATURE_TIP } from './mastery';
+import { STORY_VISITS } from './album';
+import { TRAITS, cleanRate, cookFactor, staffLevelCap, traitCount, traitsOwed, walkSpeed, type TraitId } from './staff';
 
 export const GOALS = [
   { id: 'first-service', title: 'A warm welcome', text: 'Serve your first 5 guests', target: 5, reward: 180, value: (s: RestaurantState) => s.lifetimeServed },
@@ -55,6 +62,8 @@ export interface RemoteSession {
     leave(): Promise<void>;
   };
   /** The neighborhood: look around, leave the door open, visit a kitchen. Each is its own explicit button. */
+  /** The street showcase (P23): the block ranked by tier, then season points. */
+  showcase?(): Promise<ShowcaseView | { error: string }>;
   neighborhood?: {
     load(): Promise<NeighborhoodView | { error: string }>;
     setDoor(open: boolean): Promise<string | null>;
@@ -68,9 +77,9 @@ export interface RemoteSession {
   avatar?(name: string): Promise<string | null>;
   follow?(): Promise<string | null>;
   /** Today's board: official results on this subreddit, from the server's replays. Optional and read-only. */
-  board?(shift?: 'lunch' | 'dinner'): Promise<BoardView | { error: string }>;
+  board?(shift?: Shift): Promise<BoardView | { error: string }>;
   /** The rooftop garden, the pantry and the order board, run on the server's clock. Only between services. */
-  world?: { /** The last garden view the session loaded, with the offset from this device's clock to the server's, or null before the first. */ peek?(): { view: WorldView; offset: number } | null; load(): Promise<WorldView | { error: string }>; act(path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate', body: { plot?: number; crop?: string; index?: number }): Promise<WorldView | { error: string }> };
+  world?: { /** The last garden view the session loaded, with the offset from this device's clock to the server's, or null before the first. */ peek?(): { view: WorldView; offset: number } | null; load(): Promise<WorldView | { error: string }>; act(path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'gig' | 'skills' | 'tier' | 'ask' | 'give' | 'helped' | 'hands', body: { plot?: number; crop?: string; index?: number; skills?: Skills; id?: string }): Promise<WorldView | { error: string }> };
 }
 export interface StorageAdapter { getItem(key: string): string | null; setItem(key: string, value: string): void; }
 const resetStaff = (staff: Staff): void => { staff.task = 'idle'; staff.guestId = null; staff.stationId = null; staff.timer = 0; staff.route = []; };
@@ -80,7 +89,10 @@ function walk(agent: Point & { route: Point[]; yaw: number }, dt: number, speed:
   let remaining = dt * speed;
   while (agent.route.length && remaining > 0) {
     // sqrt is exactly rounded in every JS engine; the built-in hypotenuse helper is not, and replay must match across V8 and JavaScriptCore.
-    const next = agent.route[0], dx = next.x - agent.x, dz = next.z - agent.z, length = Math.sqrt(dx * dx + dz * dz);
+    const next = agent.route[0];
+    // Up or down the staircase (P13): the step between the floors is taken at once; only routes through a staircase ever cross.
+    if (next.x >= UPSTAIRS_X !== agent.x >= UPSTAIRS_X - .5) { agent.x = next.x; agent.z = next.z; agent.route.shift(); continue; }
+    const dx = next.x - agent.x, dz = next.z - agent.z, length = Math.sqrt(dx * dx + dz * dz);
     if (length > .001) agent.yaw = Math.atan2(dx, dz);
     if (length <= remaining) { agent.x = next.x; agent.z = next.z; agent.route.shift(); remaining -= length; }
     else { agent.x += dx / length * remaining; agent.z += dz / length * remaining; remaining = 0; }
@@ -240,6 +252,8 @@ export class RestaurantEngine {
     if (existing && existing.kind !== item.kind) return 'Move the selected furniture without changing its type.';
     const gate = RESEARCH_GATE[item.kind];
     if (!existing && gate && !researched(this.state, gate)) { const study = RESEARCH.find(r => r.id === gate)!; return `Research the ${study.title.toLowerCase()} first: ${study.at} points, you have ${this.state.research.points}.`; }
+    if (!existing && item.kind === 'stairs' && this.state.furniture.some(f => f.kind === 'stairs')) return 'One staircase is enough.';
+    if (!existing && pieceTier(item.kind) > tierOf(this.state)) return `The ${CATALOG[item.kind].name.toLowerCase()} opens at tier ${pieceTier(item.kind)}, ${TIERS[pieceTier(item.kind) - 1].name}.`;
     const stored = !existing && this.state.storage.includes(item.kind), price = buyPrice(this.state, item.kind);
     if (!existing && this.state.cash < price) return 'Not enough cash. Serve a day or sell something you no longer need.';
     const error = placementError(this.state, item); if (error) return error;
@@ -248,18 +262,21 @@ export class RestaurantEngine {
     this.relocateStaff(); this.record({ tick: 0, kind: 'place', item: { id: item.id, kind: item.kind, x: item.x, z: item.z, rotation: item.rotation } }); this.changed(`${CATALOG[item.kind].name} ${existing ? 'moved' : 'built'}. A little more you.`); return null;
   }
   sell(id: number): string | null {
+    const stair = this.state.furniture.find(f => f.id === id && f.kind === 'stairs'); if (stair && this.state.furniture.some(f => f.x >= UPSTAIRS_X)) return 'Clear the second floor before you take the stairs away.';
     if (this.state.phase !== 'planning') return 'Wait until closing to sell furniture.';
     const item = this.state.furniture.find(f => f.id === id); if (!item) return 'Select a piece of furniture first.';
     if (this.state.furniture.length === 1) return 'Keep at least one piece of furniture.';
-    this.state.furniture = this.state.furniture.filter(f => f.id !== id); this.state.streaks.nailed = 0; this.state.cash += Math.floor(CATALOG[item.kind].price * .7);
+    this.state.furniture = this.state.furniture.filter(f => f.id !== id); this.state.streaks.nailed = 0;
+    if (this.state.privateTables?.includes(id)) { const left = this.state.privateTables.filter(t => t !== id); if (left.length) this.state.privateTables = left; else delete this.state.privateTables; } this.state.cash += Math.floor(CATALOG[item.kind].price * .7);
     this.recordIncome(Math.floor(CATALOG[item.kind].price * .7), 'sale');
     this.relocateStaff(); this.record({ tick: 0, kind: 'sell', id }); this.changed('Sold for 70% of the original price.'); return null;
   }
   hire(role: Role): string | null {
     if (this.state.phase !== 'planning') return 'Hire before opening for the day.';
-    if (this.state.staff.length >= 6) return 'Your terrace team is limited to 6 people.';
+    if (this.state.staff.length >= tierInfo(this.state).staff) return `A ${tierInfo(this.state).name.toLowerCase()} has room for ${tierInfo(this.state).staff} people. A bigger restaurant takes more.`;
     if (this.state.cash < 150) return 'Recruitment costs $150.';
-    const names = role === 'chef' ? ['Basil', 'Miso', 'Clover', 'Pepper', 'Sage', 'Olive'] : ['Pip', 'Hazel', 'Maple', 'Coco', 'Fern', 'Juniper'];
+    if (role === 'bartender' && !this.state.furniture.some(f => f.kind === 'bar')) return 'Build a drinks bar first: a bartender works there.';
+    const names = role === 'bartender' ? ['Rye', 'Lime', 'Tonic', 'Mint', 'Juniper', 'Bitters'] : role === 'chef' ? ['Basil', 'Miso', 'Clover', 'Pepper', 'Sage', 'Olive', 'Thyme', 'Ginger', 'Saffron', 'Nori'] : ['Pip', 'Hazel', 'Maple', 'Coco', 'Fern', 'Juniper', 'Wren', 'Poppy', 'Bramble', 'Kit'];
     const name = names.find(n => !this.state.staff.some(s => s.name === n)) ?? names[0];
     this.state.cash -= 150; this.state.staff.push({ id: this.state.nextId++, name, role, level: 1, ...entrance, yaw: 0, route: [], task: 'idle', guestId: null, stationId: null, timer: 0 });
     this.record({ tick: 0, kind: 'hire', role }); this.changed(`${name} joined your team. Welcome aboard!`); return null;
@@ -267,15 +284,39 @@ export class RestaurantEngine {
   train(id: number): string | null {
     const staff = this.state.staff.find(s => s.id === id);
     if (this.state.phase !== 'planning' || !staff) return 'Train staff between service days.';
-    if (staff.level === 3) return 'Already fully trained.';
+    if (staff.level >= staffLevelCap(this.state)) return staff.level >= 10 ? 'Already fully trained.' : 'A bigger restaurant can train them further.';
     const cost = 180 * staff.level; if (this.state.cash < cost) return `Training costs $${cost}.`;
     this.state.cash -= cost; staff.level++; this.record({ tick: 0, kind: 'train', id }); this.changed(`${staff.name} is now level ${staff.level}. Faster service, happier guests.`); return null;
   }
+  /** Pick a trait for a teammate who has reached level 4, 7 or 10 (staff.ts). */
+  chooseTrait(id: number, trait: TraitId): string | null {
+    const staff = this.state.staff.find(m => m.id === id);
+    if (this.state.phase !== 'planning' || !staff) return 'Choose traits between service days.';
+    if (TRAITS[trait].role !== staff.role) return `${TRAITS[trait].name} is for a ${TRAITS[trait].role}.`;
+    if (traitsOwed(this.state, staff) <= 0) return `${staff.name} picks a trait at levels 4, 7 and 10.`;
+    this.state.traits = { ...this.state.traits, [String(id)]: [...(this.state.traits?.[String(id)] ?? []), trait] };
+    this.record({ tick: 0, kind: 'trait', id, trait }); this.changed(`${staff.name}: ${TRAITS[trait].name}.`); return null;
+  }
+  /** Mark a table as one of the private room's VIP tables (Fine dining and up), or unmark it. */
+  setPrivate(id: number, on: boolean): string | null {
+    const s = this.state, table = s.furniture.find(f => f.id === id && f.kind === 'table');
+    if (s.phase !== 'planning' || !table) return 'Choose VIP tables between service days.';
+    if (!hasRoom(s, 'private')) return 'The private room comes with Fine dining.';
+    const now = s.privateTables ?? [];
+    if (on && !now.includes(id) && now.length >= PRIVATE_TABLES) return `The private room holds ${PRIVATE_TABLES} tables.`;
+    const next = on ? [...new Set([...now, id])] : now.filter(t => t !== id);
+    if (next.length) s.privateTables = next; else delete s.privateTables;
+    this.record({ tick: 0, kind: 'private', id, on }); this.changed(on ? 'A VIP table: important guests seated here tip and wait more.' : 'An ordinary table again.'); return null;
+  }
+  /** A VIP seated at one of the private room's tables. */
+  private inPrivate(guest: Guest): boolean { const s = this.state; return guest.special && Boolean(s.privateTables?.includes(guest.tableId)) && hasRoom(s, 'private'); }
   dismiss(id: number): string | null {
     const member = this.state.staff.find(s => s.id === id);
     if (!member || this.state.phase !== 'planning') return 'Manage your team before opening.';
-    if (this.state.staff.filter(s => s.role === member.role).length <= 1) return 'Keep at least one chef and one server.';
-    this.state.staff = this.state.staff.filter(s => s.id !== id); delete this.state.assignments[String(id)]; this.record({ tick: 0, kind: 'dismiss', id }); this.changed(`${member.name} has left the team.`); return null;
+    if (member.role !== 'bartender' && this.state.staff.filter(s => s.role === member.role).length <= 1) return 'Keep at least one chef and one server.';
+    this.state.staff = this.state.staff.filter(s => s.id !== id); delete this.state.assignments[String(id)];
+    if (this.state.traits?.[String(id)]) { delete this.state.traits[String(id)]; if (!Object.keys(this.state.traits).length) delete this.state.traits; }
+    if (this.state.staffNights?.[String(id)] !== undefined) { delete this.state.staffNights[String(id)]; if (!Object.keys(this.state.staffNights).length) delete this.state.staffNights; } this.record({ tick: 0, kind: 'dismiss', id }); this.changed(`${member.name} has left the team.`); return null;
   }
   setDish(dish: Dish, enabled: boolean, price: number): string | null {
     if (this.state.phase !== 'planning') return 'Set tomorrow’s menu after closing.';
@@ -322,6 +363,7 @@ export class RestaurantEngine {
   setShift(shift: Shift): string | null {
     if (this.state.phase !== 'planning') return 'Choose the shift before opening.';
     if (this.state.shift === shift) return null;
+    if (shift === 'banquet' && tierOf(this.state) < BANQUET_TIER) return 'The chef\u2019s table opens at tier 7, Legend.';
     this.state.shift = shift; this.record({ tick: 0, kind: 'shift', shift }); this.changed(`${SHIFT_NAMES[shift]} it is.`); return null;
   }
   /** The length of tonight's service in simulated seconds. */
@@ -346,19 +388,19 @@ export class RestaurantEngine {
       this.state.seed = mixSeed(this.state.seed ^ headline.seed);
       this.state.headline = { id: headline.id, date: headline.date, seed: headline.seed, walkouts: 0, dirtyAtClose: 0, closed: false };
     } else this.state.headline = null;
-    this.state.hands = []; this.cooked = { plated: 0, perfect: 0, tookOver: 0 }; this.state.hustle = { chain: 0, best: 0, at: -100 }; this.state.incident = null; this.state.incidents = 0; this.state.deal = false;
+    this.state.hands = []; this.cooked = { plated: 0, perfect: 0, tookOver: 0, dishes: {}, served: {} }; this.state.hustle = { chain: 0, best: 0, at: -100 }; this.state.incident = null; this.state.incidents = 0; this.state.deal = false;
     Object.assign(this.state, { phase: 'service', renovation: false, elapsed: 0, nextArrival: 1, totals: freshTotals(), guests: [], dirty: [], comps: 0, night: freshNight() });
     this.startChallenges(); this.relocateStaff(); this.paused = false; this.accumulator = 0; this.changed('Doors open. Run the pass: cook the orders yourself.'); return null;
   }
   private startChallenges(): void {
-    if (this.state.dailyChallenges.length || this.state.shift === 'lunch') return;
+    if (this.state.dailyChallenges.length || this.state.shift === 'lunch' || this.state.shift === 'banquet') return;
     this.state.dailyChallenges = createDailyChallenges(this.state);
   }
   private beginNextDay(): void {
     const renovate = this.state.renovation || !this.autoRoll;
     // A headline belongs to the service it opened. Days that roll on by themselves (autoRoll) run without one.
     if (this.autoRoll) this.state.headline = null;
-    this.state.day++; this.state.phase = 'planning'; this.state.guests = []; this.state.dirty = []; this.state.elapsed = 0; this.state.nextArrival = 1; this.state.totals = freshTotals(); this.relocateStaff();
+    this.state.day++; this.state.phase = 'planning'; this.state.guests = []; delete this.state.drinks; this.state.dirty = []; this.state.elapsed = 0; this.state.nextArrival = 1; this.state.totals = freshTotals(); this.relocateStaff();
     this.state.renovation = false; this.incomeReceipts = []; this.state.dailyChallenges = [];
     const errors = this.readiness();
     if (!renovate && !errors.length) { this.state.phase = 'service'; this.startChallenges(); this.event = `Day ${this.state.day}. Doors open again — yesterday’s receipt is in Ledger.`; }
@@ -380,7 +422,8 @@ export class RestaurantEngine {
   nextPanel: 'build' | 'menu' | 'team' | 'goals' | null = null;
   handsBy = 0;
   /** What this device's own hands did tonight. Memory only, not part of the saved state or the replay: it feeds the result card. */
-  cooked: { plated: number; perfect: number; tookOver: number } = { plated: 0, perfect: 0, tookOver: 0 };
+  /** The owner's own plates tonight, and their perfect ones by dish (for the recipe book). Not part of the saved state, so not in the hash. */
+  cooked: { plated: number; perfect: number; tookOver: number; dishes: Partial<Record<Dish, number>>; served: Partial<Record<Dish, number>> } = { plated: 0, perfect: 0, tookOver: 0, dishes: {}, served: {} };
   /** Called after every step of the simulation. A hosted service uses it to publish and compare checksums. */
   afterStep: (() => void) | null = null;
   private scheduled: Action[] = [];
@@ -434,7 +477,7 @@ export class RestaurantEngine {
   canTakeOver(guest: Guest): boolean {
     if (guest.stage !== 'cooking' || guest.owner) return false;
     const chef = this.state.staff.find(w => w.role === 'chef' && w.guestId === guest.id); if (!chef) return false;
-    return chef.task === 'toKitchen' || chef.task === 'cooking' && chef.timer > DISHES[guest.dish].seconds * (1 - (chef.level - 1) * .2) * (1 - (stationLevel(this.state, chef.stationId) - 1) * STATION_SPEED) * (guest.prepped ? 1 - PREPPED_SPEED : 1) * .5;
+    return chef.task === 'toKitchen' || chef.task === 'cooking' && chef.timer > DISHES[guest.dish].seconds * cookFactor(this.state, chef) * (1 - (stationLevel(this.state, chef.stationId) - 1) * STATION_SPEED) * (guest.prepped ? 1 - PREPPED_SPEED : 1) * .5;
   }
   /** Take a ticket and cook it yourself: a waiting one, or one a chef has only just started (the chef is freed for the next ticket). Each pair of hands cooks one dish at a time. */
   claimTicket(guestId: number, by = 0): string | null {
@@ -457,7 +500,7 @@ export class RestaurantEngine {
   }
   private settlePrep(guest: Guest): void {
     const h = this.handsOf(guest.id); if (!h) return;
-    h.holding = false; if (h.prep > 0) h.quality = prepQuality(h.prep, guest.dish);
+    h.holding = false; if (h.prep > 0) h.quality = prepQuality(h.prep, guest.dish, skill(this.state, 'knife'));
   }
   /** Whose dish this is, if `by` is given and does not match. */
   private notYours(h: Hands | undefined, by?: number): boolean { return by !== undefined && !!h && h.by !== by; }
@@ -489,7 +532,7 @@ export class RestaurantEngine {
     this.record(this.stamp('cook', guestId, hands?.by ?? 0));
     if (quality === 0) { this.failCook(guest, guest.cook < DISHES[guest.dish].seconds * .6 ? 'Too early: the dish is still raw. The ingredients are lost.' : 'Too late: the dish burnt. The ingredients are lost.'); return null; }
     if (quality === 3) this.hustleGood();
-    if ((hands?.by ?? 0) === this.handsBy) { this.cooked.plated++; if (quality === 3) this.cooked.perfect++; }
+    if ((hands?.by ?? 0) === this.handsBy) { this.cooked.plated++; if (quality === 3) { this.cooked.perfect++; this.cooked.dishes[guest.dish] = (this.cooked.dishes[guest.dish] ?? 0) + 1; } }
     guest.owner = false; guest.cook = 0; guest.quality = quality; guest.stage = 'ready'; this.state.hands = this.state.hands.filter(h => h.guestId !== guestId);
     this.changed(quality === 3 ? 'Perfect plate! The guest will tip more.' : quality === 2 ? 'Slightly over, but it goes out.' : 'Plated. A little early, but it goes out.'); return null;
   }
@@ -507,13 +550,16 @@ export class RestaurantEngine {
     this.coop.submit(action); return true;
   }
   /** How long the current chain has been kept alive: zero once the chain has lapsed. */
-  hustleLive(): number { const h = this.state.hustle; return this.state.elapsed - h.at <= HUSTLE_DECAY ? h.chain : 0; }
+  hustleLive(): number { const h = this.state.hustle; return this.state.elapsed - h.at <= skill(this.state, 'rhythm') ? h.chain : 0; }
   /** One good move at the pass: the chain grows, and a lapsed one starts again at one. */
   private hustleGood(): void { const h = this.state.hustle; h.chain = this.hustleLive() + 1; h.at = this.state.elapsed; if (h.chain > h.best) h.best = h.chain; if (!this.catchingUp) cue('chain', h.chain); }
   seatFree(table: Furniture, seat: number): boolean { const s = this.state; return !s.dirty.includes(`${table.id}:${seat}`) && !s.guests.some(g => g.tableId === table.id && g.seat === seat && g.stage !== 'leaving'); }
   /** The first free seat, in the order the tables were built: where the team seats a party. */
-  private firstFreeSeat(): { table: Furniture; seat: number } | undefined {
-    for (const table of this.state.furniture.filter(f => f.kind === 'table')) for (let seat = 0; seat < 2; seat++) if (this.seatFree(table, seat)) return { table, seat };
+  private firstFreeSeat(guest?: Guest): { table: Furniture; seat: number } | undefined {
+    // With a private room the team seats a VIP at a VIP table first, and everyone else elsewhere first. Without one, the order is as it was.
+    const all = this.state.furniture.filter(f => f.kind === 'table'), vip = this.state.privateTables;
+    const tables = vip?.length && hasRoom(this.state, 'private') ? [...all].sort((a, b) => (Number(vip.includes(b.id)) - Number(vip.includes(a.id))) * (guest?.special ? 1 : -1)) : all;
+    for (const table of tables) for (let seat = 0; seat < 2; seat++) if (this.seatFree(table, seat)) return { table, seat };
     return undefined;
   }
   private seatGuest(guest: Guest, table: Furniture, seat: number): string | null {
@@ -522,8 +568,8 @@ export class RestaurantEngine {
     Object.assign(guest, { tableId: table.id, seat, x: entrance.x, z: entrance.z, route, stage: 'arriving' });
     return null;
   }
-  /** After HOST_DELAY seconds at the door the team seats the party at the first free seat. */
-  private autoSeat(guest: Guest): void { const free = this.firstFreeSeat(); if (free) this.seatGuest(guest, free.table, free.seat); }
+  /** After hostDelay seconds (longer on the first nights) at the door the team seats the party at the first free seat. */
+  private autoSeat(guest: Guest): void { const free = this.firstFreeSeat(guest); if (free) this.seatGuest(guest, free.table, free.seat); }
   /** Seat the party at the door at a table of your choice. A table with something cosy near it tips ten percent more. */
   seat(guestId: number, tableId: number, seat: number): string | null {
     if (this.interceptFloor({ tick: this.tickCount(), kind: 'seat', guestId, tableId, seat })) return null;
@@ -535,7 +581,7 @@ export class RestaurantEngine {
     guest.cozy = isCozy(s.furniture, table); if (quick) this.hustleGood();
     this.record({ tick: this.tickCount(), kind: 'seat', guestId, tableId, seat }); this.changed(); return null;
   }
-  /** Take the order of a guest who has sat down. After ORDER_DELAY seconds a server does it. */
+  /** Take the order of a guest who has sat down. After orderDelay seconds (longer on the first nights) a server does it. */
   order(guestId: number): string | null {
     if (this.interceptFloor({ tick: this.tickCount(), kind: 'order', guestId })) return null;
     const s = this.state; if (s.phase !== 'service') return 'The doors are closed.';
@@ -548,9 +594,55 @@ export class RestaurantEngine {
     if (this.interceptFloor({ tick: this.tickCount(), kind: 'serve', guestId })) return null;
     const s = this.state; if (s.phase !== 'service') return 'The doors are closed.';
     const guest = s.guests.find(g => g.id === guestId); if (!guest || (guest.stage !== 'ready' && guest.stage !== 'delivering')) return 'There is no dish to carry.';
+    if (guest.tableId === TAKEAWAY_TABLE) return this.box(guestId);
     s.staff.filter(w => w.guestId === guest.id && w.role === 'server').forEach(resetStaff);
     this.deliverGuest(guest); this.hustleGood();
     this.record({ tick: this.tickCount(), kind: 'serve', guestId }); this.changed(); return null;
+  }
+  /** Box a ready takeaway order at the window (P11): the menu price, no tip, a link in the chain. The team does it after five seconds. */
+  box(guestId: number): string | null {
+    if (this.interceptFloor({ tick: this.tickCount(), kind: 'box', guestId })) return null;
+    const s = this.state; if (s.phase !== 'service') return 'The doors are closed.';
+    const guest = s.guests.find(g => g.id === guestId); if (!guest || guest.tableId !== TAKEAWAY_TABLE || guest.stage !== 'ready') return 'There is no takeaway to box.';
+    this.boxTakeaway(guest); this.hustleGood();
+    this.record({ tick: this.tickCount(), kind: 'box', guestId }); this.changed(); return null;
+  }
+  private boxTakeaway(guest: Guest): void {
+    const s = this.state;
+    s.cash += guest.price; s.totals.revenue += guest.price; s.totals.served++; s.lifetimeServed++; guest.paid = true; s.night.waitSeconds += guest.waiting;
+    this.cooked.served[guest.dish] = (this.cooked.served[guest.dish] ?? 0) + 1;
+    this.recordIncome(guest.price, 'service', guest.id); if (!this.catchingUp) cue('coin');
+    this.leave(guest, true);
+  }
+  /** The next banquet course (P14): when the table is free and courses remain, it sits at the chef's table already ordered. */
+  private banquetCourse(): void {
+    const s = this.state, done = s.totals.served + s.totals.missed;
+    if (done >= BANQUET_COURSES || s.elapsed >= this.len || s.guests.some(g => g.stage !== 'leaving')) return;
+    const dishes = DISH_IDS.filter(d => s.menu[d].enabled && s.furniture.some(f => f.kind === DISHES[d].station)); if (!dishes.length) return;
+    const table = s.furniture.find(f => f.kind === 'table' && Boolean(s.privateTables?.includes(f.id))) ?? s.furniture.find(f => f.kind === 'table'); if (!table) return;
+    const dish = dishes[done % dishes.length], seat = seatPoint(table, 0);
+    s.guests.push({ id: s.nextId++, special: true, species: (['bear', 'rabbit', 'mouse', 'crocodile'] as const)[done % 4], dish, price: Math.round(DISHES[dish].fair * BANQUET_PRICE), regular: null, visitor: null, x: seat.x, z: seat.z, yaw: Math.PI - table.rotation * Math.PI / 2, route: [], tableId: table.id, seat: 0, stage: 'waiting', waiting: 0, timer: 0, happy: false, stationId: null, paid: false, owner: false, cook: 0, quality: 0, priority: true, cozy: false, grown: false, prepped: false });
+    if (!this.catchingUp) cue('bell');
+  }
+  /** A passer-by at the window (P11): they order an enabled dish and wait there; no seat, no order step. */
+  private takeawayArrives(window: Furniture): void {
+    const s = this.state, dishes = DISH_IDS.filter(d => s.menu[d].enabled && s.furniture.some(f => f.kind === DISHES[d].station)); if (!dishes.length) return;
+    const dish = dishes[Math.floor(this.random() * dishes.length)], front = localPoint(window, .5, 1.2);
+    s.guests.push({ id: s.nextId++, special: false, species: (['mouse', 'rabbit', 'bear', 'crocodile'] as const)[Math.floor(this.random() * 4)], dish, price: s.menu[dish].price, regular: null, visitor: null, x: front.x, z: front.z, yaw: Math.PI - window.rotation * Math.PI / 2, route: [], tableId: TAKEAWAY_TABLE, seat: 0, stage: 'waiting', waiting: 0, timer: 0, happy: false, stationId: null, paid: false, owner: false, cook: 0, quality: 0, priority: false, cozy: false, grown: false, prepped: false });
+    if (!this.catchingUp) cue('bell');
+  }
+  /** Pour a guest's drink at the pass (P10): $6 and a link in the chain. A bartender would pour it in three seconds. */
+  pour(guestId: number): string | null {
+    if (this.interceptFloor({ tick: this.tickCount(), kind: 'pour', guestId })) return null;
+    const s = this.state; if (s.phase !== 'service') return 'The doors are closed.';
+    const guest = s.guests.find(g => g.id === guestId); if (!guest || s.drinks?.[String(guestId)] === undefined) return 'Nobody there is waiting for a drink.';
+    this.pourDrink(guest); this.hustleGood();
+    this.record({ tick: this.tickCount(), kind: 'pour', guestId }); this.changed(); return null;
+  }
+  private pourDrink(guest: Guest): void {
+    const s = this.state; if (!s.drinks) return;
+    delete s.drinks[String(guest.id)]; if (!Object.keys(s.drinks).length) delete s.drinks;
+    s.cash += DRINK_PRICE; s.totals.revenue += DRINK_PRICE; this.recordIncome(DRINK_PRICE, 'service', guest.id); if (!this.catchingUp) cue('pop');
   }
   /** Wipe a dirty seat straight away. A server would get to it in time. */
   clear(tableId: number, seat: number): string | null {
@@ -570,14 +662,14 @@ export class RestaurantEngine {
     if (!guest || !h) return 'There is nothing on the stove to turn.';
     if (this.notYours(h, by)) return 'That is not your dish.';
     if (h.moved) return 'You have already made your move on this dish.';
-    h.moved = moveQuality(guest.cook / DISHES[guest.dish].seconds); if (!this.catchingUp) cue('flip'); if (h.moved === 3) this.hustleGood();
+    h.moved = moveQuality(guest.cook / DISHES[guest.dish].seconds, skill(this.state, 'fire')); if (!this.catchingUp) cue('flip'); if (h.moved === 3) this.hustleGood();
     this.record(this.stamp('move', guestId, h.by)); this.changed(h.moved === 3 ? 'A perfectly timed move.' : h.moved === 2 ? 'A decent move.' : 'A little off. It still cooks.'); return null;
   }
   /** Start the next decision of the night when its time comes: a guest in trouble, an allergy, a supplier at the door. */
   private stepIncident(): void {
     const s = this.state; if (s.phase !== 'service') return;
     if (s.incident) { if (s.elapsed - s.incident.at >= INCIDENT_TTL) this.settleIncident(s.incident, 0); return; }
-    const times = s.shift === 'lunch' ? [.5] : [.3, .65], n = s.incidents;
+    const times = s.shift === 'lunch' ? [.5] : s.shift === 'banquet' ? [] : [.3, .65], n = s.incidents;
     if (n >= times.length || s.elapsed < times[n] * this.len || s.elapsed >= this.len) return;
     s.incidents++;
     const kind = INCIDENT_KINDS[mixSeed((s.headline?.seed ?? 0) ^ Math.imul(s.day, 7919) ^ Math.imul(n + 1, 0x9e3779b1)) % INCIDENT_KINDS.length];
@@ -637,7 +729,7 @@ export class RestaurantEngine {
     const s = this.state;
     if (s.guests.length >= 20) return;
     // A party waits at the door until someone seats it; the door holds only so many.
-    if (s.guests.filter(g => g.stage === 'queued').length >= QUEUE_MAX) { s.totals.missed++; this.event = 'The door is full: a party turned away. Seat people faster.'; return; }
+    if (s.guests.filter(g => g.stage === 'queued').length >= queueMax(s)) { s.totals.missed++; this.event = 'The door is full: a party turned away. Seat people faster.'; return; }
     const dishes = DISH_IDS.filter(dish => s.menu[dish].enabled);
     const fx = this.fx;
     // A regular's slot is a fixed arrival (the 3rd, 7th, 11th, 15th), so it takes no random draw and a night without regulars is unchanged.
@@ -689,7 +781,7 @@ export class RestaurantEngine {
   private recruit(): void {
     const s = this.state; if (s.regulars.length >= MAX_REGULARS || s.regulars.length >= Math.floor((s.history.length - 1) / 2)) return;
     const dishes = DISH_IDS.filter(dish => s.menu[dish].enabled), pick = mixSeed(Math.imul(s.day, 7919) ^ Math.imul(s.regulars.length + 1, 104729));
-    const free = REGULAR_NAMES.filter(name => !s.regulars.some(r => r.name === name)); if (!dishes.length || !free.length) return;
+    const free = REGULAR_NAMES.filter(name => !s.regulars.some(r => r.name === name) && !s.album?.some(a => a.name === name)); if (!dishes.length || !free.length) return;
     const name = free[pick % free.length];
     s.regulars.push({ name, species: SPECIES[(pick >>> 8) % SPECIES.length], dish: dishes[(pick >>> 16) % dishes.length], visits: 0, streak: 0 });
     this.event = `${name} liked it here and will be back as a regular.`;
@@ -710,6 +802,7 @@ export class RestaurantEngine {
     for (const member of s.staff) {
       if (member.task !== 'idle') continue;
       if (member.role === 'chef') {
+        if (s.shift === 'banquet') continue; // every course of a banquet is cooked at the pass (P14)
         const mine = s.assignments[String(member.id)];
         for (const guest of s.guests.filter(g => g.stage === 'waiting').sort((a, b) => Number(b.priority) - Number(a.priority) || Number(DISHES[b.dish].station === mine) - Number(DISHES[a.dish].station === mine))) {
           const station = s.furniture.find(f => f.kind === DISHES[guest.dish].station && !s.staff.some(worker => worker.stationId === f.id && worker.role === 'chef' && worker.task !== 'idle') && !s.guests.some(g => g.owner && g.stationId === f.id));
@@ -719,8 +812,8 @@ export class RestaurantEngine {
           guest.stage = 'cooking'; guest.stationId = station.id; member.guestId = guest.id; member.stationId = station.id; member.task = 'toKitchen'; member.route = route;
           s.cash -= cost; s.totals.ingredients += cost; if (stock) this.spendStock(guest); this.spendPrepared(guest); break;
         }
-      } else {
-        const guest = s.guests.find(g => g.stage === 'ready');
+      } else if (member.role === 'server') {
+        const guest = s.guests.find(g => g.stage === 'ready' && g.tableId !== TAKEAWAY_TABLE); // a server never carries a takeaway (P11)
         if (guest) {
           const station = s.furniture.find(f => f.id === guest.stationId);
           const route = station ? this.route(member, accessPoints(station)[0]) : null;
@@ -739,20 +832,38 @@ export class RestaurantEngine {
     this.applyScheduled();
     const s = this.state; s.clock += dt; s.elapsed += dt;
     const fx = this.fx;
-    if (s.elapsed < this.len && s.elapsed >= s.nextArrival) { this.arrive(); s.nextArrival = s.elapsed + (Math.max(5.5 + Math.min(0, fx.gapDelta), 9.5 - s.reputation * .6 - Math.min(s.day, 10) * .12 - Math.min(COMFORT_GAP_MAX, Math.max(0, comfort(s) - 20) * COMFORT_GAP) + fx.gapDelta) + this.random() * 2) * (1 - discountLift(s)); }
+    if (s.shift === 'banquet') this.banquetCourse();
+    else if (s.elapsed < this.len && s.elapsed >= s.nextArrival) { this.arrive(); s.nextArrival = s.elapsed + (Math.max(5.5 + Math.min(0, fx.gapDelta), 9.5 - s.reputation * .6 - Math.min(s.day, 10) * .12 - Math.min(COMFORT_GAP_MAX, Math.max(0, comfort(s) - 20) * COMFORT_GAP) + fx.gapDelta) + this.random() * 2) * (1 - discountLift(s)) * tierInfo(s).gap; }
     this.stepIncident();
     // The inspector counts the dirty seats once, at the moment the doors close.
     if (!s.night.closed && s.elapsed >= this.len) { s.night.closed = true; s.night.dirtyAtClose = s.dirty.length; }
     if (s.headline && !s.headline.closed && s.elapsed >= this.len) { s.headline.closed = true; s.headline.dirtyAtClose = s.dirty.length; }
+    if (s.drinks) {
+      const bartender = s.staff.some(m => m.role === 'bartender');
+      for (const [id, waited] of Object.entries(s.drinks)) {
+        const guest = s.guests.find(g => g.id === Number(id));
+        if (!guest || guest.stage === 'leaving') { delete s.drinks[id]; continue; }
+        s.drinks[id] = waited + dt; if (bartender && waited + dt >= BARTENDER_POUR) this.pourDrink(guest);
+      }
+      if (s.drinks && !Object.keys(s.drinks).length) delete s.drinks;
+    }
+    const bar = s.furniture.find(f => f.kind === 'bar'), behind = bar ? localPoint(bar, 0, 1) : null; // the bartender stands at the bar's front
+    // P11: a passer-by at the takeaway window every TAKEAWAY_GAP seconds of service, and the team boxes a ready order after TAKEAWAY_TEAM.
+    const window = s.furniture.find(f => f.kind === 'window');
+    if (window && s.shift !== 'banquet' && s.elapsed < this.len && Math.floor((s.elapsed - dt) / TAKEAWAY_GAP) < Math.floor(s.elapsed / TAKEAWAY_GAP)) this.takeawayArrives(window);
+    if (window) for (const g of [...s.guests]) if (g.tableId === TAKEAWAY_TABLE && g.stage === 'ready') { g.timer += dt; if (g.timer >= TAKEAWAY_TEAM) this.boxTakeaway(g); }
+    if (behind && bar) for (const m of s.staff) if (m.role === 'bartender') { m.x = behind.x; m.z = behind.z; m.yaw = Math.PI - bar.rotation * Math.PI / 2; }
     for (const guest of s.guests) {
       if (guest.stage === 'arriving' && walk(guest, dt, 1.7 * fx.walk)) {
         guest.stage = 'seated'; guest.timer = 0; const table = s.furniture.find(f => f.id === guest.tableId); guest.yaw = Math.PI - (table?.rotation ?? 0) * Math.PI / 2;
+        // P10: with a drinks bar, some guests ask for a drink as they sit. The roll happens only when there is a bar, so old nights are unchanged.
+        if (s.furniture.some(f => f.kind === 'bar') && this.random() < DRINK_CHANCE) (s.drinks ??= {})[String(guest.id)] = 0;
       } else if (guest.stage === 'queued') {
-        guest.waiting += dt; if (guest.waiting >= HOST_DELAY) this.autoSeat(guest);
-        if (guest.stage === 'queued' && guest.waiting > guestPatienceSeconds(s)) this.leave(guest, false);
+        guest.waiting += dt; if (guest.waiting >= hostDelay(s)) this.autoSeat(guest);
+        if (guest.stage === 'queued' && guest.waiting > guestPatienceSeconds(s) * (hasRoom(s, 'lounge') ? 2 : 1)) this.leave(guest, false);
       } else if (guest.stage === 'seated') {
-        guest.waiting += dt; guest.timer += dt; if (guest.timer >= ORDER_DELAY) { guest.stage = 'waiting'; guest.timer = 0; }
-        if (guest.waiting > guestPatienceSeconds(s)) this.leave(guest, false);
+        guest.waiting += dt; guest.timer += dt; if (guest.timer >= orderDelay(s)) { guest.stage = 'waiting'; guest.timer = 0; }
+        if (guest.waiting > guestPatienceSeconds(s) * (this.inPrivate(guest) ? PRIVATE_PATIENCE : 1)) this.leave(guest, false);
       } else if (guest.stage === 'leaving') walk(guest, dt, 1.8 * fx.walk);
       else if (guest.stage === 'eating') {
         guest.timer -= dt;
@@ -760,44 +871,46 @@ export class RestaurantEngine {
       } else if (['waiting', 'cooking', 'ready', 'delivering'].includes(guest.stage)) {
         guest.waiting += dt;
         if (guest.owner) { const hands = this.handsOf(guest.id); if (hands?.holding) hands.prep += dt; guest.cook += dt; if (guest.cook > DISHES[guest.dish].seconds * COOK_BURN) { this.failCook(guest, 'The dish burnt while you were away from it.'); continue; } }
-        if (guest.waiting > guestPatienceSeconds(s)) this.leave(guest, false);
+        if (guest.waiting > guestPatienceSeconds(s) * (this.inPrivate(guest) ? PRIVATE_PATIENCE : 1)) this.leave(guest, false);
       }
     }
     s.guests = s.guests.filter(g => g.stage !== 'leaving' || g.route.length > 0);
     this.assignJobs();
     for (const staff of s.staff) {
       if (staff.task === 'idle') continue;
-      if (!walk(staff, dt, (2 + (staff.level - 1) * .4) * fx.walk)) continue;
+      if (!walk(staff, dt, walkSpeed(s, staff) * fx.walk)) continue;
       if (staff.task === 'clean') {
-        staff.timer -= dt / (1 - (staff.level - 1) * .17);
+        staff.timer -= dt / cleanRate(s, staff);
         if (staff.timer <= 0) { s.dirty = s.dirty.filter(key => key !== `${staff.stationId}:${staff.guestId}`); resetStaff(staff); }
         continue;
       }
       const guest = s.guests.find(g => g.id === staff.guestId);
       if (!guest || guest.stage === 'leaving') { resetStaff(staff); continue; }
       if (staff.task === 'toKitchen') {
-        staff.task = 'cooking'; staff.timer = DISHES[guest.dish].seconds * (1 - (staff.level - 1) * .2) * (1 - (stationLevel(s, staff.stationId) - 1) * STATION_SPEED) * (guest.prepped ? 1 - PREPPED_SPEED : 1) * (s.assignments[String(staff.id)] === DISHES[guest.dish].station ? 1 - SPECIALIST_SPEED : 1);
+        staff.task = 'cooking'; staff.timer = DISHES[guest.dish].seconds * cookFactor(s, staff) * (1 - (stationLevel(s, staff.stationId) - 1) * STATION_SPEED) * (guest.prepped ? 1 - PREPPED_SPEED : 1) * (s.assignments[String(staff.id)] === DISHES[guest.dish].station ? 1 - SPECIALIST_SPEED : 1);
         const station = s.furniture.find(f => f.id === staff.stationId); staff.yaw = Math.PI - (station?.rotation ?? 0) * Math.PI / 2;
       } else if (staff.task === 'cooking') { staff.timer -= dt; if (staff.timer <= 0) { guest.stage = 'ready'; resetStaff(staff); if (!this.catchingUp) cue('ding'); } }
       else if (staff.task === 'collect') {
         const table = s.furniture.find(f => f.id === guest.tableId), route = table ? this.route(staff, accessPoints(table)[guest.seat]) : null;
         if (route) { staff.route = route; staff.task = 'deliver'; }
       } else if (staff.task === 'deliver') {
-        this.deliverGuest(guest);
+        this.deliverGuest(guest, staff);
         resetStaff(staff);
       }
     }
-    if (s.elapsed >= this.len && (s.guests.length === 0 && s.dirty.length === 0 || s.elapsed >= this.len + 90)) this.finish();
+    const coursesDone = s.shift === 'banquet' && s.totals.served + s.totals.missed >= BANQUET_COURSES;
+    if ((s.elapsed >= this.len || coursesDone) && (s.guests.length === 0 && s.dirty.length === 0 || s.elapsed >= this.len + 90)) this.finish();
     this.afterStep?.();
   }
   /** The dish reaches the table: the guest eats, pays and tips, and the day's challenges move on. A server and the owner's own hands both end here. */
-  private deliverGuest(guest: Guest): void {
+  private deliverGuest(guest: Guest, by?: Staff): void {
     const s = this.state, fx = this.fx;
     guest.stage = 'eating'; guest.timer = 10; guest.happy = true;
     if (guest.paid) return;
     const hustle = 1 + Math.min(this.hustleLive(), HUSTLE_TIP_MAX) * HUSTLE_TIP;
-    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? COZY_TIP : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
+    const tip = Math.max(0, Math.round(guest.price * (.04 + comfort(s) * .001 * fx.tipComfort) * Math.max(.15, 1 - guest.waiting / 60) * (1 + Math.max(0, guest.quality - 1) * .075) * hustle * (guest.cozy ? skill(s, 'charm') : 1) * (s.signatures?.includes(guest.dish) ? SIGNATURE_TIP : 1) * (by ? 1 + .05 * traitCount(s, by, 'charming') : 1) * (this.inPrivate(guest) ? PRIVATE_TIP : 1) * (guest.grown ? GROWN_TIP : 1) * (guest.prepped ? PREPPED_TIP : 1) * (1 + (stationLevel(s, guest.stationId) - 1) * STATION_TIP)));
     if (guest.regular) this.regularVisit(guest, true); if (guest.visitor) this.settleVisitor(guest.visitor, 'served', tip, guest.waiting, guest.quality);
+    this.cooked.served[guest.dish] = (this.cooked.served[guest.dish] ?? 0) + 1; // every dish served tonight, for the food festival (not in the hash)
     s.night.waitSeconds += guest.waiting; const earned = guest.price + tip; s.cash += earned; s.totals.revenue += guest.price; s.totals.tips += tip; s.totals.served++; s.lifetimeServed++; guest.paid = true;
     this.recordIncome(earned, 'service', guest.id, tip); if (!this.catchingUp) cue('coin');
     this.event = `${DISHES[guest.dish].name} served. +$${earned}${tip ? ` including $${tip} tip` : ''}`;
@@ -859,7 +972,11 @@ export class RestaurantEngine {
     const profit = s.totals.revenue + s.totals.tips - s.totals.ingredients - wages - rent - debtPayment - research;
     const honest = DISH_IDS.filter(dish => s.menu[dish].enabled).every(dish => Math.abs(s.menu[dish].price - DISHES[dish].fair) <= HONEST_BAND);
     s.streaks.nailed++; s.streaks.honest = honest && profit > 0 ? s.streaks.honest + 1 : 0; s.streaks.losses = profit < 0 ? s.streaks.losses + 1 : 0;
-    s.history.push({ ...s.totals, headline: h ? h.id : null, challenges: s.dailyChallenges.map(c => ({ ...c })), day: s.day, wages, rent, debtPayment, research, profit, rating, ...(s.shift === 'lunch' ? { lunch: true as const } : {}) }); s.history = s.history.slice(-20);
+    // The story's end (album.ts): a regular whose fifth visit or later went well hangs on the wall, and their seat frees up. At closing, so the
+    // night's arrival slots never shift.
+    const told = s.regulars.filter(r => r.visits >= STORY_VISITS && r.streak > 0);
+    if (told.length) { s.album = [...(s.album ?? []), ...told.map(r => ({ name: r.name, species: r.species }))]; s.regulars = s.regulars.filter(r => !told.includes(r)); }
+    s.history.push({ ...s.totals, headline: h ? h.id : null, challenges: s.dailyChallenges.map(c => ({ ...c })), day: s.day, wages, rent, debtPayment, research, profit, rating, ...(s.shift === 'lunch' ? { lunch: true as const } : {}), ...(s.shift === 'banquet' ? { banquet: true as const } : {}) }); s.history = s.history.slice(-20);
     for (const g of s.guests) if (g.visitor && !g.paid) this.settleVisitor(g.visitor, 'left', 0, g.waiting, 0);
     this.recruit(); s.visitors = []; this.settleBank(profit);
     this.beginNextDay(); this.changed();

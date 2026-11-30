@@ -9,6 +9,8 @@ import type { Http } from './session';
  */
 /** The page's request function once the Reddit save is connected. Null in the plain browser build, where there is no thread to post to. */
 export let arcadeHttp: Http | null = null;
+/** Send the kitchen save now (the catering gig is checked against the stored copy). A no-op until the Reddit save is connected. */
+export let flushArcade: () => Promise<void> = async () => undefined;
 export async function connectArcade(http: Http, wait = 600, onBonus: (points: number) => void = () => undefined): Promise<{ flush: () => Promise<void> }> {
   let cache = emptyArcade(), dirty = false, timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -25,11 +27,13 @@ export async function connectArcade(http: Http, wait = 600, onBonus: (points: nu
     } catch { dirty = true; }
   };
   const queue = (): void => { dirty = true; clearTimeout(timer); timer = setTimeout(() => void flush(), wait); };
-  arcadeHttp = http;
+  arcadeHttp = http; flushArcade = flush;
   setArcadeDriver({
     loadProgress: () => cache.progress, loadOutfits: () => cache.outfits,
     saveProgress(progress) { cache = { ...cache, progress }; queue(); return true; },
     saveOutfits(outfits) { cache = { ...cache, outfits }; queue(); return true; },
+    loadDay: () => cache.day, saveDay(day) { cache = { ...cache, day }; queue(); return true; },
+    loadEndless: () => cache.endless ?? 0, saveEndless(endless) { cache = { ...cache, endless }; queue(); return true; },
   });
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) void flush(); });
   return { flush };

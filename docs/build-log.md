@@ -4,6 +4,201 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-01 — The second floor (plan v5, P13)
+
+**Decision:** at tier 6 a **staircase** ($900, one tile) opens a second floor, a 10 by 10 room above the terrace.
+- **The grid:** the engine keeps its one grid; the second floor is ten more columns (x 14 to 23) that exist only once there is a staircase. They never touch the ground floor side by side; the only way up is the staircase tile. The path search links the staircase to its landing, the same place one floor up.
+- **Climbing:** a walker who reaches the stairs steps straight up, so nobody ever stands between the floors.
+- **Walking farther:** guests and servers walk to the stairs and on from the landing, so a table upstairs is a longer walk and layout matters again.
+- **Placement rules:** one staircase, on the ground floor, in the first ten columns (the floor above is ten wide), with its landing kept clear. The stairs cannot be sold while the second floor is furnished. Cosiness counts only on a piece's own floor.
+
+**Camera and Build on both floors:** an F1 / F2 button (shown once there is a staircase) switches the scene between floors. The second floor is drawn over the terrace's first ten columns as a raised cream deck with rails and the top of the stairs, and the ground floor's furniture, guests, staff and labels are hidden. Build works on either floor: the grid, the preview and the shop place on the floor in view.
+
+**Checks:** paths reach an upstairs table only through the staircase, and the floors touch nowhere else. The placement rules hold. The tier gate works. A night with only upstairs tables serves its guests, with nobody standing between floors. An upstairs night replays to one hash. The 96 golden hashes are unchanged, since no saved park has a staircase.
+
+**Frame time:** showing one floor at a time keeps the draw calls near one room's worth (the deck is one instanced batch). As with X8, it was measured only on a software renderer, so the real phone check belongs to H2.
+
+**Refused:** drawing both floors stacked (the upper deck would hide the room below from the camera). A second floor wider than ten (it would overhang the building). An elevator.
+
+Devvit or third party: none. Code: `src/management/types.ts` (`UPSTAIRS_X`, the staircase, furniture x up to 23), `layout.ts` (bounds, the staircase link, the rules), `engine.ts` (the climb, one staircase, no selling it under a furnished floor), `actions.ts`, `decor-sets.ts`, `scene-floor.ts`, `RestaurantScene.tsx` (`UpperDeck`, the floor filter), `Agents.tsx`, `RestaurantLabels.tsx`, `ManagementGame.tsx` (the F1 / F2 button), `FurnitureView.tsx`, `Panels.tsx`, `InteriorsPanel.tsx`, `help-content.ts`; tests `second-floor.test.ts`, `restaurant-grid.test.ts`.
+
+## 2026-12-01 — Online kitchen co-op in lockstep (plan v5, V4)
+
+**Decision:** two friends can cook one Test Kitchen shift on two devices. In co-op mode, "Host online" opens a room for the chosen shift; the friend types the host's username and taps Join. The host plays chef 1 and the friend chef 2, each with their own keyboard or touch controls. Two chefs on one keyboard is unchanged.
+
+**How it works:** the hosted-service pattern of the restaurant (`src/management/coop.ts`), at the kitchen's 20 steps a second (`src/game/kitchen-coop.ts`).
+- **Only inputs cross the wire.** The host stamps every change of either chef's stick or buttons six ticks (0.3 s) ahead of its own clock: its own at once, the friend's when the request arrives. Every device applies a stamp on its tick.
+- **The heartbeat.** Every ten ticks the host promises that every stamp up to a tick has been sent, with a hash of its kitchen.
+- **The friend never steps past that promise.** A slow message makes the friend's kitchen wait, never drift, and a differing hash ends the shift with a message to start again.
+- **Both start alike.** Both kitchens start from the same plain shift (no restaurant bonuses) and use the deterministic core (V1).
+- **The server only relays** (`src/server/core/kitchen-coop.ts`): the friend's requests to the host, and the host's stamps and heartbeats to everyone, on one realtime channel per room. It checks who may send what: only the room's friend may request, only the host may stamp, the input bits must be valid, and there is one friend per room.
+
+**Checks:** the lockstep rig runs two kitchens through a pretend network with lag, random hands on both sides, on a quick network, an uneven one, and one that pauses now and then. Both end as one kitchen (same hash, same score); the friend waits rather than running ahead, and a drifted kitchen is caught by the heartbeat. A two-account test cooks 30 seconds as alice and bob through the server's relay functions and a captured channel, ending identical, and checks the refusals.
+
+**Platform:** realtime only works on Reddit, so playing it for real on two accounts is a playtest step for the author. Nothing was published.
+
+**Refused:** each device simulating its own chef ahead of the other (rollback); the stamp delay is simpler and 0.3 s is below what a kitchen needs. Scoring online co-op on the server (the kitchen is not replayed outside the Daily Kitchen; this is for fun).
+
+Devvit or third party: Devvit realtime (already used by the restaurant's hosted service). Redis: `kcoop:<uid>` rooms and `kcoop:names`, one-hour expiry. Code: `src/game/kitchen-coop.ts`, `engine.ts` (`net`, `localChef`), `src/server/core/kitchen-coop.ts`, `src/server/routes/api.ts`, `src/client/kitchen-online.ts`, `src/client/game.tsx`, `src/arcade/OnlineCoop.tsx`, `TestKitchen.tsx`, `TouchControls.tsx`, `src/scene/KitchenScene.tsx`, `src/components/KitchenUI.tsx`; tests `kitchen-coop.test.ts`, `kitchen-coop-server.test.ts`.
+
+## 2026-12-01 — The chef's table: a weekly banquet (plan v5, P14)
+
+**Decision:** a third shift, the **Chef's table** (240 s), sits beside lunch and dinner in the shift picker on Sundays (UTC) for a restaurant at tier 7 (`src/management/banquet.ts`).
+- **The courses:** five, one at a time, at the chef's table (the VIP table if there is one, otherwise the first table). Each is the next enabled dish the kitchen can cook, at three times its fair price.
+- **Cooking:** the chef team does not cook during a banquet, so every course is cooked by the owner at the pass. Servers still carry the courses and clear the table.
+- **Ending:** the shift ends once the fifth course is done.
+- **What a banquet skips:** no share of the day's bills (dinner pays them), no incidents, no daily challenges, no takeaway passers-by.
+- **Stars:** serve all five courses for the first, finish at a rating of 4.0 or better for the second, reach a ×5 combo for the third.
+- **Its own records:** a `banquet` mark on its receipt, and its own server keys and board (`runs:<date>:banquet`), like lunch; the last-dinner profit skips it.
+
+The guest's bubble no longer calls a banquet course "Too pricey".
+
+**How it stays safe:** the server opens a banquet only on a Sunday and only at tier 7, checked against the date and the park inside the open. The replay's tick limit now covers the longest shift (240 s plus 90 s to tidy up); shorter shifts close well before it, so no recorded night changes. A banquet with the owner's cooking replays to one hash; the 96 golden hashes are unchanged.
+
+**Refused:** a fixed menu chosen by the player (the courses follow the enabled dishes, so a bigger kitchen gives a richer banquet). A weekly banquet board across days (the board is per date, like lunch, and Sunday is the only date with one).
+
+Devvit or third party: none. Redis: new keys under the existing pattern, `opens:<date>:banquet` and `runs:<date>:banquet`. Code: `src/management/banquet.ts`, `types.ts` (`SHIFTS`, `billsShare`, the receipt's `banquet` mark), `engine.ts`, `stars.ts`, `actions.ts` (tick limit), `satisfaction.ts`, `RestaurantLabels.tsx`, `RedditLayer.tsx` (the picker), `src/client/session.ts`, `src/server/core/game.ts`, `src/server/routes/api.ts`, `help-content.ts`; tests `banquet.test.ts`, `shifts.test.ts`.
+
+## 2026-12-01 — The takeaway window (plan v5, P11)
+
+**Decision:** a takeaway window ($520, one tile, Dining) opens at tier 4. With a window in the room, a passer-by steps up to it every 24 seconds of service and orders one of the enabled dishes the kitchen can cook. The order is cooked like any other, by a chef or by you at the pass. When it is ready, the pass shows "Takeaway: sunset burger to box" with a **Box it** button (the menu price, no tip, a link in the hustle chain), and the team boxes it after five seconds if you don't. Servers never carry a takeaway, the passer-by stands at the window rather than sitting, and Serve on a takeaway order boxes it. The window is a teal kiosk with a red awning and two boxes on the counter.
+
+**Why:** plan v5 R1 and tier 4: revenue without a seat, and a second new job at the pass.
+
+**How it stays safe:** a takeaway order is a guest with table id -2 (`TAKEAWAY_TABLE`), created only when a window exists, and its arrival roll uses the random stream only then. Every park without a window, the replay fixtures and the bots hash exactly as before; the 96 golden hashes are unchanged. Box it is a recorded service action (`box`), replayed by the server, and a night with a Box it replays to one hash.
+
+**Refused:** a queue of passers-by in the street below the roof (the window is on the terrace, where the camera is). Tips on takeaway (no table service).
+
+Devvit or third party: none. Code: `src/management/types.ts`, `actions.ts`, `replay.ts`, `engine.ts` (`box`, `takeawayArrives`), `decor-sets.ts`, `Pass.tsx`, `Agents.tsx`, `Panels.tsx`, `InteriorsPanel.tsx`, `FurnitureView.tsx`, `help-content.ts`; test `takeaway.test.ts`.
+
+## 2026-11-30 — The drinks bar and the bartender (plan v5, P10)
+
+**Decision:** a drinks bar ($480, one tile, Dining) opens at tier 4. With a bar in the room, two seated guests in five ask for a drink as they sit. A drink is $6 with no cooking. The pass shows "Table 2: a drink" with a **Pour** button; pouring adds to the hustle chain. A new staff role, the **bartender** (hired only once there is a bar; the usual $150 and a server's wage), stands at the bar and pours any waiting drink after three seconds. A guest who leaves takes the unpoured drink with them; there is no penalty. The bar is a counter with three bottles and two glasses; the bartender wears a gold apron and no hat.
+
+**Why:** plan v5 R1 and tier 4: a new job at the pass that needs no cooking, and a reason for a fourth kind of staff.
+
+**How it stays safe:** the waiting drinks live in one optional key (`drinks`, guest id to seconds waited), present only while someone is waiting, and the drink roll happens only when a bar exists. So every park without a bar, the replay fixtures and the bots hash exactly as before (the 96 golden hashes are unchanged). Pour is a recorded service action (`pour`), replayed by the server like Serve, and a night with a Pour replays to one hash. The staff loop now names servers explicitly, so a bartender never carries plates; the last bartender can be let go.
+
+**Refused:** the bartender walking to tables (the bar is where the work is; walking adds pathing for no decision). A drink order on the ticket rail (it is a pass job, not cooking).
+
+Devvit or third party: none. Redis: none new (the park's state gains the optional `drinks` key mid-service only). Code: `src/management/types.ts`, `actions.ts`, `replay.ts`, `engine.ts`, `decor-sets.ts` (`pieceTier` for the bar), `Pass.tsx`, `Panels.tsx`, `InteriorsPanel.tsx`, `FurnitureView.tsx`, `Agents.tsx`, `help-content.ts`; test `drinks-bar.test.ts`.
+
+## 2026-11-30 — The kitchen cook-off: Daily Kitchen stars for the block party (plan v5, V5)
+
+**Decision:** the stars a replayed Daily Kitchen run earns count for the week's block party, through the same `addPartyStars` the verified restaurant nights use, so they also raise the block level when a party tier is reached. Only the stars above your best today count, so a day adds at most three per player (`KITCHEN_PARTY_MAX`), and sending the same run again adds nothing. The results card says "+2 stars for the block party".
+
+**Why:** plan v5 V5: the kitchen and the restaurant should feed one community goal, and V2 made kitchen stars verifiable, so they can.
+
+**Refused:** counting unverified Test Kitchen stars (any shift outside the Daily Kitchen): the server cannot replay them.
+
+Devvit or third party: none. Redis: the existing `party:<week>` counters. Code: `src/server/core/kitchen-daily.ts`, `src/arcade/DailyKitchen.tsx`; test `kitchen-daily-server.test.ts`.
+
+## 2026-11-30 — Ghost runs in the Daily Kitchen (plan v5, V3)
+
+**Decision:** the server keeps the log behind each player's best Daily Kitchen run, and serves it as a ghost: the day's top run, or a named player's (`GET /api/kitchen/daily/ghost`). After a daily run there are two buttons. "Watch the best run" plays the ghost's log in your own kitchen from the start; a banner says whose run it is, and nothing is saved. "Race it" starts a new daily run with the ghost replayed beside you in lockstep, and its score shown next to yours. Off Reddit, both use your own last run.
+
+**Check:** a ghost replays to the score the server stored, as a full replay and stepped as a race. Watching a run gives the same score and leaves your bests and today's record untouched (`kitchen-daily.test.ts`, `kitchen-daily-server.test.ts`).
+
+**Refused:** a see-through ghost chef walking your kitchen (the race shows the ghost's score; drawing a second chef from a second engine is a later polish). Ghosts from earlier days (the logs expire with the day's board after three days).
+
+Devvit or third party: none new. Redis: `kdaily:logs:<date>` (the log behind each best), 3-day expiry. Code: `src/game/kitchen-replay.ts` (`LogPlayer`, `prepareReplay`, `GhostRace`), `engine.ts` (`watch`, `race`), `src/server/core/kitchen-daily.ts` (`dailyGhost`), `src/server/routes/api.ts`, `src/arcade/DailyKitchen.tsx`, `src/components/KitchenUI.tsx`.
+
+## 2026-11-30 — The Daily Kitchen, replayed on the server (plan v5, V2)
+
+**Decision:** a "Daily Kitchen" button on the kitchen menu starts today's daily run:
+- **Today's shift:** one of the first tier's three, chosen by the date, the same for everyone whether or not they have unlocked it.
+- **The same conditions for everyone:** solo, under the day's headline, with the restaurant's bonuses (station levels, tier plates, tools, garden, sous-chef) set aside for the run and restored after it.
+
+The run is recorded as an input log (V1). At the end, the server replays the log (`src/server/core/kitchen-daily.ts`):
+- **Only the replayed score counts:** a number sent by the client is ignored.
+- **Wrong logs are refused:** a malformed log, another day's, another shift's or another headline's.
+- **The board and the streak:** the day's board keeps each player's best replayed run, and a streak counts the days in a row with a replayed run.
+
+The results card shows "Checked by the server: 640 points · #3 today · 4-day streak" and the day's top five.
+
+**Live = replay:** the live kitchen now steps at the replay's fixed 50 ms (an accumulator; a tap between steps waits for the next one), uses the camera's fixed ground basis, and stores the stick in eighths while recording. A live run with analog input replays to the same score and the same final-state hash (`kitchen-daily.test.ts`).
+
+**Rewards:** unchanged and bounded. The catering gig and the research bonus still read the kitchen save; the Daily Kitchen adds a board and a streak, not cash.
+
+**Platform:** the routes (`GET` and `POST /api/kitchen/daily`) need Reddit sign-in, so the board is a playtest step for the author. Locally the card says the run is recorded. Nothing was published.
+
+**On the way:** the shop shows decor-set progress on the Decor tab only; on the All tab it pushed the first card off short screens. A floor test no longer assumes table 1 is offered first, since the door table is cosy after L6.
+
+**Refused:** trusting the client's score with a signature (the replay is the proof). Letting restaurant bonuses into the daily run (it would make the board about upgrades, not cooking).
+
+Devvit or third party: Redis keys `kdaily:<date>` (bests), `kdaily:names:<date>`, `kboard:<date>` (sorted set), 3-day expiry; `kstreak:<uid>`. Code: `src/server/core/kitchen-daily.ts`, `src/server/routes/api.ts`, `src/game/engine.ts` (`startDaily`, recording), `kitchen-replay.ts` (`dailyLevel`), `src/scene/KitchenScene.tsx` (fixed step), `src/arcade/DailyKitchen.tsx`, `TestKitchen.tsx`; tests `kitchen-daily.test.ts`, `kitchen-daily-server.test.ts`, `service-pace.browser.test.tsx`.
+
+## 2026-11-30 — A deterministic kitchen core (plan v5, V1)
+
+**Decision:** a Test Kitchen shift can be stored as an input log (what the player pressed, tick by tick, at 20 steps a second) and replayed from a fresh kitchen to the same score and the same state hash in every JavaScript engine (`src/game/kitchen-replay.ts`).
+- **Inputs:** the stick is stored in eighths, and Pick and Dash are taps on their tick.
+- **Exact maths:** the simulation's `Math.sin`, `cos`, `atan2` and `hypot` are replaced by `dmath.ts`, which uses only arithmetic that IEEE 754 fixes exactly. It is accurate to about 1e-7.
+- **A replay writes nothing:** no best and no day record.
+- **Bad logs are refused:** a malformed log (out of order, a second chef in solo, unknown bits) is rejected.
+
+**Check:** seven scripted shifts have golden hashes, held in Node and in Chromium, Firefox and WebKit (`kitchen-replay.engines.test.ts`; all six engine runs pass):
+- an idle shift;
+- four seeded wanderers across Golden Hour, Last Call, Banquet and co-op Wok Night;
+- two "pilot" shifts, played through the stick and buttons alone by a chef that follows the practice coach (`kitchen-pilot.ts`), which serve real dishes.
+
+A pilot's recorded log replays to exactly the score it played.
+
+**On the way:** the sous-chef's and pilot's path grid now keeps a little clearance from counters, so a walker never grazes an edge and stops.
+
+**Refused:** sending the live game's variable frame times in the log (the replay would depend on frame rate). The live kitchen still steps by frame; recording a live shift at the fixed step is V2's job, with the server replay.
+
+Devvit or third party: none. Code: `src/game/dmath.ts`, `kitchen-replay.ts`, `kitchen-pilot.ts`, `engine.ts`, `sous-chef.ts`; tests `dmath.test.ts`, `kitchen-golden.test.ts`, `kitchen-replay.engines.test.ts`; fixtures `src/test/kitchen-replay-fixtures.ts`, `src/test/fixtures/kitchen-golden.json`.
+
+## 2026-11-30 — Share a kitchen shift with its scorecard picture (plan v5, V6)
+
+**Decision:** the Test Kitchen's "post this result" dialog now draws the scorecard at half size (540 by 675) and shows it under the exact comment text. It is posted only after "Post as me", and only if "Include my scorecard picture" stays ticked. The server checks that the picture is a genuine PNG under 300 KB, uploads it through Devvit's media capability (`media.upload`, the same path kitchen posts already use), and adds a "[My scorecard](…)" link under the result line. A bad picture or a failed upload posts the line alone; the picture is never needed.
+
+**Why:** plan v5 V6: a shift worth sharing should show its card, with the same explicit confirm step as every other post.
+
+**Platform:** the media upload and the comment only work on Reddit. Tests cover the server path with a fake uploader, and a browser test checks the half-size card passes the server's PNG and size checks. Posting one real image is a playtest step for the author (`devvit playtest`, open the Test Kitchen, finish a shift, "Post this result"). Nothing was published.
+
+**Refused:** embedding the image in the comment body as rich text (a link to the uploaded image is simpler and works in every client). Posting without the confirm step.
+
+Devvit or third party: Devvit media upload (already enabled for kitchen posts). Code: `src/server/core/social.ts` (`postArcadeResult`), `src/server/routes/api.ts`, `src/game/scorecard.ts` (`scorecardDataUri`), `src/arcade/ArcadeShare.tsx`; tests `arcade-comment.test.ts`, `scorecard.browser.test.tsx`.
+
+## 2026-11-30 — Hat pins unlocked by kitchen stars (plan v5, X7)
+
+**Decision:** four hat pins, a gold star, a heart, a leaf and a crown, unlock at 3, 9, 18 and 30 stars across every kitchen shift and both modes (54 in all). They are chosen in the kitchen wardrobe (locked ones show their star line) and worn by your kitchen chef and by the restaurant's head chef on the rooftop (`src/game/chef-outfit.ts`, `chef-model.ts`, `Agents.tsx`).
+
+**Server-checked:** the kitchen save's merge (`mergeArcade`, which the server runs on every save) keeps a pin only if the merged stored scores have earned it, and the save schema refuses an unknown pin. The engine also refuses a locked pin, so the wardrobe never offers one. The rooftop reads the pin from the kitchen save, which on Reddit is the server's copy.
+
+**Refused:** new outfit colours (the restaurant's replayed state validates colours, and it cannot see kitchen stars). Season cosmetics (seasons live on the server's world, not in the kitchen save; a later item).
+
+Devvit or third party: none. Redis: the existing kitchen save's outfits gain an optional `pin`. Code: `src/game/chef-outfit.ts`, `arcade-save.ts`, `engine.ts` (`setOutfitPin`), `src/scene/chef-model.ts`, `src/components/OutfitPicker.tsx`, `ChefWardrobe.tsx`, `src/management/Agents.tsx`; test `hat-pins.test.ts`.
+
+## 2026-11-30 — Your restaurant in the Test Kitchen (plan v5, K7)
+
+**Decision:** the kitchen takes four things from the restaurant.
+- **Station levels:** the restaurant's best grill and prep counter make the kitchen's grill and chopping 10% quicker a level above 1, to 20% at level 3. The grill countdown follows.
+- **Tier:** a clean plate more at tier 3 and another at tier 5.
+- **A hired second chef** washes up as an AI sous-chef in the solo kitchen: carries dirty plates to the sink, washes them and stacks them clean. They walk a grid path around the counters and never touch the food (`src/game/sous-chef.ts`).
+- **Staff cloth:** once researched, the restaurant's staff cloth is your kitchen chef's outfit, and a change in the kitchen wardrobe is a change on the rooftop.
+
+The briefing says all of it in one line ("Your restaurant in the kitchen: grill level 3 (patties 20% quicker), …, Sage washes up as your sous-chef").
+
+**Why:** plan v5 K7: the kitchen should feel like your restaurant's kitchen, and upgrades should show in both games.
+
+**How it stays fair:** level 1, tier 1 and no second chef are the kitchen exactly as it was, which is what the star-line bot and every existing test play. The kitchen is not replayed on the server, so these are small, bounded bonuses on its own score. The outfit goes through the restaurant's own `setOutfit`, which still checks the research and the planning phase.
+
+**Refused:** a sous-chef who cooks (it would play the shift for you). Sharing the outfit before the cloth research (the restaurant has no outfit to share until then). "Season cosmetics" here: that is X7.
+
+Devvit or third party: none. Code: `src/game/sous-chef.ts`, `kitchen-twist.ts` (`House`), `engine.ts`, `kitchen-bot.ts`, `src/components/GrillProgress.tsx`, `KitchenUI.tsx`, `src/scene/KitchenScene.tsx`, `src/arcade/TestKitchen.tsx`, `src/pages/Index.tsx`; test `kitchen-house.test.ts`.
+
+## 2026-11-30 — A practice coach and "Show me" in the Test Kitchen (plan v5, X6)
+
+**Decision:** in practice, a coach reads the kitchen as it is (what the chef holds, what sits on the boards, cookers and counters, how many plates are clean) and says the next step for the oldest order, for every recipe (`src/game/coach.ts`). The food comes first, the plate last; a cooked dish is taken out before it burns; a wrong ingredient goes in the bin. The practice panel shows the coach's line on tier 2 and 3 shifts; tier 1 keeps its eight-step guided practice. A "Show me" button on every practice panel says the step and floats a ghost chef's hat, with a gold ring, over the station to use, for four seconds.
+
+**Check:** a scripted new player who does only what the coach says (walking at walking speed, tapping or holding Work as told) serves the first dish of each of the six recipes within 60 seconds (`kitchen-coach.test.ts`). It runs against the engine rather than in a browser; the browser shot shows the panel and the marker.
+
+**Refused:** a ghost chef that walks the route (the marker on the station says the same thing with no pathing). Replacing tier 1's guided steps (they are tested and they work).
+
+Devvit or third party: none. Code: `src/game/coach.ts`, `engine.ts` (`showMe`, `ghost`), `kitchen-bot.ts` (`spotBeside`, shared with the test), `src/components/KitchenUI.tsx`, `src/scene/KitchenScene.tsx` (`CoachGhost`); test `kitchen-coach.test.ts`.
+
 ## 2026-11-30 — The polished look is the default again, in the whole game
 
 **Decision:** the pixel look (the palette-snap pass on the rooftop scene, and the square corners and pixel typeface it put on every card, button and heading) is off by default. The game is the polished, smooth-shaded look everywhere, the rooftop and the Test Kitchen alike. `?pixel=1` still turns the pixel look on for comparison (`src/scene/pixel/pixel-settings.ts`); the code and its tests stay.
@@ -14,19 +209,284 @@ New entries go at the top, under this introduction. Use the format at the bottom
 
 Devvit or third party: none.
 
-## 2026-11-30 — Host stand, the pass and the growing building (plan v5, F1, F2, P2)
+## 2026-11-30 — Phone controls and a phone camera for the Test Kitchen (plan v5, X8)
 
-**Decision:** three scene-only pieces, drawn by `src/management/RoomDressing.tsx`. (1) A host stand and a door mat at the entrance, beside the walkway where the queue forms. (2) Every cooking station has a steel shelf and a bell on its cook's side; a finished dish (guest stage `ready`) waits there until a server picks it up. Before, a ready dish was invisible until it was carried. (3) The restaurant's own building rises behind the terrace with the player level: a storey and an awning at level 3, a second storey and lanterns at level 6, a third storey and a rooftop sign at level 9 (on Reddit, from the level the server reports). It hides while the camera looks from behind.
+**Decision:**
+- **One action button** replaces Pick and Work. It reads the chef's prompt: held for a Work job (chop, wash, stir, toss, mop, put out a fire), tapped for everything else, and labelled with the job ("Chop", "Place", "Serve"). Dash stays.
+- **The phone camera:** on a phone held upright or on its side, a timed shift zooms in (about twice as close upright) and follows the chef left and right, so food, hazards and labels are big enough to read (`src/scene/kitchen-view.ts`).
+- **Landscape:** the stick and buttons move down on a short screen.
+- **Quality tiers:** touch screens, and machines with four cores or 4 GB or less, draw at up to 1.25x pixel ratio with a 1024 shadow map (high: 1.5x and 2048). `?quality=low|high` overrides it.
 
-**Why:** plan v5 4.11 (L1, L3) signposts the room for new players; 5.11 allows a skyline that grows with the level before the freeze, because it changes no rule.
+**Frame-time check:** measured on a 360 by 760 phone viewport in headless Chromium, which draws in software with no GPU: about 360 ms a frame in both tiers. That measures the software renderer, not a phone. The real frame-time check goes with the real-phone pass (H2) on the author's device.
 
-**Refused:** a single pass counter in the kitchen corner (players move stations anywhere, so a fixed counter would collide with their layout); a furniture item for the host stand (it would cost a tile and change saved parks). Nothing here is state, so the goldens, bots and replays are unchanged. After the contest the building follows the tier instead (P26, on the long-game branch).
+**Refused:** a separate landscape HUD (the existing panels fit once the controls move down). Hiding the station labels on phones (with the zoom they no longer cover the spill).
 
-**Review:** the author approved all three from screenshots on 2026-11-30 (`tools/review-shot.mjs`, published to a private review page).
+Devvit or third party: none. Code: `src/arcade/TouchControls.tsx`, `src/scene/kitchen-view.ts`, `src/scene/KitchenScene.tsx`, `src/game/engine.ts` (the "Mop" prompt); tests `kitchen-phone.test.ts`, `test-kitchen.browser.test.tsx`; `tools/review-shot.mjs` (phone shots and the frame timer).
+
+## 2026-11-30 — Four new recipes and nine shifts in the Test Kitchen (plan v5, X1 and X2)
+
+**Decision (X1):** four recipes, each with its own station and rule.
+- **Tomato soup** (60 points): a chopped tomato in the stock pot, stirred by holding Work for 3 s.
+- **Rooftop flatbread** (70): dough bakes in the oven by itself in 6 s and burns at 16 s; plated with chopped tomato.
+- **Hot fries** (50): a potato in the fryer beeps at 4 s and burns at 9 s.
+- **Wok noodles** (90): noodles cook only while a chef holds Work at the wok (3 s); plated with chopped lettuce.
+
+A cooker takes only its own ingredient and says so. A plate accepts only parts of a real recipe. The briefing shows each recipe's ingredients, its "prep → plate → serve" line and a one-line how-to; that line is the per-recipe practice step for now (X6 adds a coach). Ramen and dumplings are left for later.
+
+**Decision (X2):** nine shifts in three tiers of three.
+- **Tier 1:** the original Golden Hour, Dinner Rush and Last Call, unchanged. A fixture test holds their layouts to the old ones.
+- **Tier 2:** Garden Party (salad, soup), Rain Rush (fries, burger; wet floor and faster arrivals) and Critic's Night (flatbread, soup, salad; a missed order costs 40).
+- **Tier 3:** Wok Night (noodles, salad, soup), Fry-Up (burger, fries, flatbread) and Banquet (five dishes, every station).
+
+Each layout is built from its recipes: cookers along the back row, supply crates along the front. A shift's theme stacks on the day's headline. The menu has a tier picker; the menu board and briefing show the shift's own dishes. Hazards (X4) follow the shift's position in its tier.
+
+**Star lines:** set by a scripted kitchen bot (`src/game/kitchen-bot.ts`): one chef, one order at a time, paying walking time. On the original shifts it reaches three, two and one stars, so each new shift's lines are the same fractions of the bot's score as the original shift in the same tier position. A test plays every shift on three dates and fails if the bot's best day misses one star, or if three stars is more than 1.7 times its best (a player who cooks two things at once does far better).
+
+**Saves:** a kitchen save now holds nine scores per mode; an older save of three is padded with zeros, on the server (`arcade-save.ts`) and in the browser (`storage.ts`). The daily shift and the catering gig still rotate through the first tier, so the gig's targets and payouts are unchanged. The recipe book's kitchen shortcut (K4) now covers soup, fries, flatbread and stir-fry from their tier-2 and tier-3 shifts.
+
+**Fixed on the way:** the kitchen's menu and briefing could not scroll, so on a short window the shift cards and the Start button sat below the fold. On a phone, "Back to your restaurant" overlapped the speaker and help buttons; it now reads "Back" there.
+
+**Refused:** new 3D models for the four stations (built from boxes and cylinders like the rest of the kitchen; no new asset or licence). Random order mixes (orders stay date-seeded, so a date's shift is the same for everyone).
+
+Devvit or third party: none. Redis: the existing kitchen save holds nine scores instead of three. Code: `src/game/config.ts`, `engine.ts`, `types.ts`, `kitchen-bot.ts`, `arcade-save.ts`, `storage.ts`, `src/arcade/daily-shift.ts`, `gig.ts`, `src/management/mastery.ts`, `src/components/KitchenUI.tsx`, `MenuBoard.tsx`, `GameBits.tsx`, `RecipeIngredients.tsx`, `src/scene/Stations.tsx`, `Food.tsx`, `Diners.tsx`, `src/arcade/TestKitchen.tsx`; tests `kitchen-recipes.test.ts` and the save tests (scores padded); fixture `src/test/fixtures/kitchen-layouts.json`.
+
+## 2026-11-30 — Hazards and events in the Test Kitchen (plan v5, X4)
+
+**Decision:** five kitchen events on a fixed timetable per shift (`src/game/hazards.ts`): Golden Hour has a delivery and a VIP; Dinner Rush adds a spill and a rush; Last Call has all five, power flicker included.
+- **Spill** by the serving hatch: walking through it is half speed. It dries in 15 s, or a chef holds Work in it for 1.2 s to mop it.
+- **Power flicker:** the lights dim and the grills stop heating for 6 s, so a patty neither cooks nor burns.
+- **VIP order:** a gold-ringed ticket with 70% of the usual patience, worth half again in points, and served first when two tickets match.
+- **Delivery crate:** lands on the empty front counter nearest the plates; carried to the plate stack it adds two clean plates, and it goes back after 25 s.
+- **Rush:** three tickets at once.
+
+Each event plays a mixer cue and a line in the message bar. The results card counts what was handled ("1 spill mopped · 1 crate stocked · 1 VIP served · 1 rush · 1 power flicker").
+
+**Why:** plan v5 X4. Three shifts of the same two recipes had no surprises; these add a decision without adding a recipe.
+
+**How it stays fair:** fixed times, never random, so everyone playing a date's shift meets the same kitchen (the shared daily challenge holds). None in practice or endless. A VIP or a rush may pass the usual four-ticket cap by two (the dining room seats six and has a lobby). The base pacing tests switch the timetable off and still pass unchanged.
+
+**Refused:** a crate dropped in the middle aisle (first try): the front row of counters hides it from the camera, and it could land on a chef. Random event times (they would break the shared daily). A hazard in endless (its own rule set; later).
+
+**Fixed on the way:** in the joined game the kitchen's menu, briefing and results screens rendered below the 3D canvas, off screen (the canvas took the container's full height). The canvas now sits behind them. Fixed on `plan-v5` too.
+
+**Review:** the author approved the hazards and the kitchen screens from screenshots on 2026-11-30 (review items R10 and R11).
+
+Devvit or third party: none. Code: `src/game/hazards.ts`, `engine.ts`, `types.ts`, `config.ts`, `audio.ts`, `src/scene/KitchenScene.tsx` (puddle, dimmed lights), `Food.tsx` (crate), `src/components/KitchenUI.tsx` (VIP ticket, results line), `src/arcade/TestKitchen.tsx` (layering); tests `hazards.test.ts`, `service-pace.test.ts`.
+
+## 2026-11-30 — The Test Kitchen plays through the restaurant's mixer (plan v5, X9)
+
+**Decision:** the Test Kitchen's music and effects now come from the same generated mixer as the rooftop (`src/audio/mixer.ts`). Five new synthesised cues (chop, wash, fire, miss, dash) join the existing ones; picking up uses the pop and serving the bell. The kitchen's speaker button is the rooftop's soundtrack switch: the kitchen opens with the rooftop's setting and writes a change back, so one switch silences both games. `music.mp3`, `served.mp3` and `chop.mp3` are deleted (327 KB); the audio in the build falls from 356 KB to 29 KB (the two city traffic files stay).
+
+**Why:** plan v5 X9. Two audio systems with two switches meant muting the rooftop did not mute the kitchen, and the files were the largest assets after the models.
+
+**Refused:** keeping the recorded chop as a sample (the synthesised click and thud is close enough, and the file meant a fetch, a decode and a second code path). A separate effects switch (the rooftop has one switch; effects already follow it).
+
+Devvit or third party: none. Code: `src/game/audio.ts`, `src/audio/mixer.ts`, `src/audio/cues.ts`, `src/arcade/TestKitchen.tsx`, `src/pages/Index.tsx`; tests `chopping-audio.test.ts`, `audio.test.ts`.
+
+## 2026-11-30 — Trophies on an open door (plan v5, P19 on visits)
+
+**Decision:** when a player leaves their door open, the door keeps their trophy shelf as it stood then (labels only), and the neighbours' list of kitchens to visit shows it under the kitchen's line ("3 trophies: Season 1 finished, Tier 3, Best food").
+
+**Why:** P19 asks for the shelf in the room and on visits. A visit is played on the server from the stored door, so the door is where a neighbour meets your restaurant.
+
+**How it stays safe:** the shelf is computed on the server from the verified world (`world.awards`, season trophies, festivals) and the stored park (signatures, tier), the same `trophyShelf` the room uses. A door is refreshed each time it is opened and expires in 7 days, so a stale shelf lasts a week at most. Sample kitchens show none.
+
+**Refused:** drawing the host's 3D shelf during a visit: a visit is a result card, not a walk-through of the host's room, and building that would be a new feature.
+
+Devvit or third party: none. Redis: the existing `door:<uid>` value gains an optional `trophies` list. Code: `src/server/core/doors.ts`, `src/management/social.ts`, `Neighborhood.tsx`; test `doors.test.ts`.
+
+## 2026-11-30 — A slower team on a new player's first nights, and a cosy table by the door (plan v5, G5, L6)
+
+**Decision:** (G5) On a new player's first three services the team waits 7 seconds before seating a party (usually 4) and 5 seconds before taking an order (usually 3), so the player has time to do those jobs first. The pass's "team in Ns" countdown shows the longer wait. (L6) The starter's second planter moves from the far corner (9,7) to (4,3), beside the table nearest the door, so the first cosy table a new player sees is the one guests reach first (the far table stays cosy from the lantern).
+
+**How it stays safe:** G5 applies only to a park the server opens for a new player: `game.ts` sets an optional `rookie` key on the fresh park, and `hostDelay`/`orderDelay` (`types.ts`) use the longer waits only while `rookie` is set and the history has fewer than three nights. Existing parks, the replay fixtures and the bots have no `rookie`, so their nights are as they were; the server replays a rookie night from the same stored state, so client and server agree. L6 changes only `createRestaurant()`, which only new parks start from; saved parks keep their furniture.
+
+**Numbers:** with the team alone, the planter at (4,3) serves the same as the old layout: 118 guests over the eight judging-week dates (9 to 16 Dec) and 189 over 14 dates from 19 Nov. The station-level tip and visitor checks are unchanged. The calibration bots pass every gate unchanged. The judging-week server test (which opens real rookie parks) still has the decorated room out-earning the bare one in stars. The 96 golden replay hashes were refreshed because the fixtures start from the starter park.
+
+**Refused:** the first spot tried for the planter, (7,6), sits in the server's walking path: 113 guests against 118 on the judging week. A history-only rule for G5 (every park with fewer than three nights) was refused because it would also slow the bots and fixtures, which measure the regular game, and would change nights for players already part-way through their first three.
+
+Devvit or third party: none. Redis: a new park's stored state gains `rookie: true`. Code: `src/management/types.ts` (`hostDelay`, `orderDelay`, starter planter), `engine.ts`, `Pass.tsx`, `src/server/core/game.ts`; tests `floor.test.ts`; fixture `src/test/fixtures/replay-golden.json`.
+
+## 2026-11-30 — Portraits, trophies, festival pennants, street decorations, the garden crate and decor sets (plan v5, P17, P19, P20, P22, K6, P18)
+
+**Decision:** (1) A finished regular's pixel portrait hangs on the left wall (the +2 atmosphere was already in the album). (2) A trophy shelf on the back wall: a cup per finished season, a cup from tier 3, a medal per good night award (Best food, Warmest room, Sharp prices), a star per signature dish, a plate per festival week, eight at most (`trophies.ts`). (3) Pennants on the string lights once a festival week is finished, a colour per festival up to four. (4) The street dresses up with the block level: lamp banners from level 2, flower pots from 3, bunting between lamps from 4. (5) A crate of your lettuce and tomatoes in the Test Kitchen's front corner when the pantry has them. (6) Decor sets: Garden (open from the start: planter, screen, bench and a new rose trellis), Lantern (tier 3), Retro (tier 5) and Seaside (tier 6), four pieces each, twelve new pieces in all; a complete set adds 10 atmosphere (`decor-sets.ts`). The shop shows set progress and lists a set's pieces only when it is open or one tier away.
+
+**Why:** plan v5 5.5 and 5.8: things to collect and things to show off, visible in the room.
+
+**How it stays safe:** trophies read only verified data: the lock records each good award type the first time a verified night earns it (`world.awards`, written only by the lock); seasons, festivals and the block level were already server-written. Decor sets change the night only through atmosphere, and no saved park can hold a complete set before the new pieces exist, so old nights, goldens and bots replay unchanged. A set piece is refused below its tier by the engine, so the server's replay refuses it too.
+
+**Refused:** sets opened by seasons (the plan mentions it): a season lives on the server, not in the replayed park, so the engine could not check it; tiers do the same job. Awards like an untidy close or a confusing layout as trophies (they are warnings, not prizes).
+
+**Review:** the author approved all six from screenshots on 2026-11-30 (review page items R5 to R9).
+
+Devvit or third party: none. Redis: the existing `world:<uid>` value gains an optional `awards` list. Code: `src/management/RoomDressing.tsx`, `trophies.ts`, `decor-sets.ts`, `FurnitureView.tsx` (set pieces), `InteriorsPanel.tsx`, `src/scene/KitchenScene.tsx` (garden crate), `src/server/core/game.ts` and `worldstore.ts` (`withAward`); tests `room-dressing.test.ts`, `decor-sets.test.ts`.
+
+## 2026-11-30 — Host stand, the pass and the growing building (plan v5, F1, F2, P26)
+
+**Decision:** three scene-only pieces, drawn by `src/management/RoomDressing.tsx`. (1) A host stand and a door mat at the entrance, beside the walkway where the queue forms. (2) Every cooking station has a steel shelf and a bell on its cook's side; a finished dish (guest stage `ready`) waits there until a server picks it up. Before, a ready dish was invisible until it was carried. (3) The restaurant's own building rises behind the terrace, one storey per tier (Café to Legend), stepping back above the second storey; an awning, lanterns, a rooftop sign, lit windows, a water tower and a lit crown arrive with the tiers. It hides while the camera looks from behind.
+
+**Why:** plan v5 4.11 (L1, L3) signposts the room for new players; 5.8 "show it off": the tier should be visible from the street.
+
+**Refused:** a single pass counter in the kitchen corner (players move stations anywhere, so a fixed counter would collide with their layout); a furniture item for the host stand (it would cost a tile and change saved parks). Nothing here is state, so the goldens, bots and replays are unchanged.
+
+**Review:** the author approves scene pieces from screenshots (`tools/review-shot.mjs`, published to a private review page). The author approved all three on 2026-11-30.
 
 **Also fixed:** `npm run dev` rendered a blank page on Vite 8 ("Invalid hook call": the optimizer split React into two chunks). `vite.config.ts` now pre-bundles React and dedupes it, the same settings the browser tests already used.
 
 Devvit or third party: none. Code: `src/management/RoomDressing.tsx`, `RestaurantScene.tsx`, `vite.config.ts`, `tools/review-shot.mjs`; test `src/test/room-dressing.test.ts`.
+
+## 2026-11-29 — Daily kitchen orders and an endless mode (plan v5, X3)
+
+**Decision:** (1) On a set date the Test Kitchen's orders follow the date, so every player gets the same orders that day: a shared daily challenge on top of the day's shift and headline. (2) **Endless**, a third button on the briefing: no clock, orders come a little faster with every one served (down to half the gap), and the run ends when three orders have timed out. It keeps only a best ("Best run"), in the same kitchen save as the shift bests.
+
+**Why:** plan v5 X3: a reason to replay the kitchen that is not the same three shifts.
+
+**How it stays safe:** an endless run earns no stars, skill points, research, gig or round progress; it is not a shift score (decision 12 still holds: no kitchen result reaches the restaurant's stars, streak or boards). Its best is bounded by the save schema and only goes up.
+
+Devvit or third party: none. Redis: the existing `arcade:<uid>` value gains an optional `endless` best. Code: `src/game/engine.ts` (`orderSeed`, endless), `arcade-save.ts`, `storage.ts`, `client/arcade-sync.ts`, `KitchenUI.tsx`; tests in `kitchen-joined.test.ts`.
+
+## 2026-11-29 — A hands-on batch for the workshop (plan v5, K5)
+
+**Decision:** a workshop batch that is cooking offers "Lend a hand": each star in today's solo Test Kitchen record (the best on any one shift, at most three) takes 30 minutes off it, once a day for each good.
+
+**Why:** plan v5 6.4: the kitchen feeds the restaurant's morning routine, not only its nights.
+
+**Changed from the plan:** no separate 60-second mini-shift. Today's ordinary kitchen record counts, so there is one kitchen mode to learn and the server already stores that record for the catering gig.
+
+**How it stays safe:** checked against the stored kitchen save for today only, once a day for each good (`world.hands`), through the world routes (refused with the doors open), and it only shortens a timer.
+
+Devvit or third party: none. Route `POST /api/world/hands`. Code: `src/arcade/gig.ts` (`handsStars`), `src/server/core/world.ts` (`handsOn`), `Garden.tsx`; tests in `kitchen-joined.test.ts`, `economy.test.ts`.
+
+## 2026-11-29 — The chef skills work in the Test Kitchen too (plan v5, X5)
+
+**Decision:** the four skill ranks the owner buys with kitchen stars are also tools in the kitchen: Knife makes chopping 8% quicker a rank, Fire is a pair of tongs (a cooked patty burns 2 s later a rank, and the fire waits as long), Rhythm adds 1 to each combo step's tip a rank, Charm makes tips 5% bigger a rank. The briefing lists them.
+
+**Why:** plan v5 X5: the skill points loop both ways, so the kitchen rewards the restaurant and the restaurant rewards the kitchen.
+
+**How it stays safe:** the kitchen is not replayed and never reaches a board, star or streak (decision 12); rank 0 is exactly the kitchen as it was.
+
+**Changed from the plan:** "a timer ring on every order" is not added: the order cards already carry a patience bar.
+
+Devvit or third party: none. Code: `src/game/kitchen-twist.ts` (`Tools`), `src/game/engine.ts`, `TestKitchen.tsx`, `Index.tsx`, `KitchenUI.tsx`; test in `kitchen-joined.test.ts`.
+
+## 2026-11-29 — Your garden in the Test Kitchen (plan v5, K6)
+
+**Decision:** when the restaurant's pantry holds lettuce and tomatoes, every dish served in a timed Test Kitchen shift scores 10% more, and the briefing says so. The pantry is read, never used up. Practice is unchanged.
+
+**Why:** plan v5 6.4: the kitchen and the restaurant are one game; what you grow upstairs matters downstairs.
+
+**Changed from the plan:** no crates of produce drawn in the kitchen yet (3D placement that needs a visual check); the bonus and the briefing line carry it.
+
+Devvit or third party: none. Code: `src/game/kitchen-twist.ts` (`gardenBonus`), `src/game/engine.ts`, `src/arcade/TestKitchen.tsx`, `src/pages/Index.tsx`, `KitchenUI.tsx`; test in `kitchen-joined.test.ts`.
+
+## 2026-11-29 — The guide's funnel in the journeys (plan v5, H1)
+
+**Decision:** each guide step a player reaches is sent once as a journeys interaction (`tour`, with the step's allowlisted id). Read in order (welcome, lunch, card, build, done, and skip) it shows where new owners stop. `docs/testing.md` says how to read it in a playtest.
+
+**Refused:** sending every frozen beat of the first lunch (they advance on state many times a minute; the five marks are enough for a funnel); any free text or username in an event (the journeys rule).
+
+Devvit or third party: Devvit journeys (already used for the service), no new permission. Code: `src/client/session.ts` (`tour.mark`); test `journeys.test.ts`.
+
+## 2026-11-29 — The private room and the regulars' album (plan v5, P12 and P17)
+
+**Decision:** (1) **The private room** (P12) comes with Fine dining: the owner marks up to two tables as VIP tables (select a table in Build, tap ♛). A VIP seated at one tips 50% more and waits 50% longer. The team seats VIPs there first and everyone else elsewhere first; the pass's seat buttons put a VIP table first for a VIP and mark it ♛, as does the table's plate. (2) **The regulars' album** (P17): each regular has a five-visit story, one line a visit, shown in Goals under Your regulars. At the closing after a happy fifth visit (or the first happy one after it) their portrait goes on the wall ("On your wall" in Goals): +2 atmosphere for good, and their seat frees up for a new regular. Twelve names, twelve portraits.
+
+**Why:** plan v5 5.3 and 5.5: a room that changes how the night is played, and a collection that comes from coming back.
+
+**How it stays safe:** both are optional keys (`privateTables`, `album`), absent in every save that has neither, and every rule is multiplied in only when they are present, so the goldens and the bots are unchanged. Portraits are hung at closing, never mid-night, so the regulars' fixed arrival slots do not shift during a service. The VIP tables are a planning action (`private`), replayed like any other; a sold table leaves the list.
+
+**Changed from the plan:** the portrait is a +2 atmosphere bonus and a picture in Goals, not a decor piece placed in the room (a placed portrait needs a model and a visual check).
+
+Devvit or third party: none. Code: `src/management/tiers.ts` (`ROOMS.private`), `album.ts`, `engine.ts` (`setPrivate`, `inPrivate`, seating, closing), `types.ts` (`comfort`), `actions.ts`, `replay.ts`, `Pass.tsx`, `RestaurantLabels.tsx`, `ManagementGame.tsx`, `Panels.tsx`; tests in `collections.test.ts`.
+
+## 2026-11-29 — The food festival and the block level (plan v5, P20 and P22)
+
+**Decision:** (1) **The food festival** (P20): each week features one dish every new restaurant can cook (burger, salad, bruschetta, skewers, steak in turn). Serving 15 of it from your nights that week pays 25 XP once and adds a festival badge to your card; Goals shows a festival card with your serves and the block's total, and says when the dish is not on your menu. (2) **The block level** (P22): one counter for the community, raised by one for every weekly party tier the block reaches; every three is a level, and each level adds 10% to the party gifts, up to +50%. The Garden's block section shows it.
+
+**Why:** plan v5 5.6 and 5.7: a weekly theme for the whole street and a shared level that grows week after week, like a clan's.
+
+**How it stays safe:** the replay counts every dish served outside the hashed state; the lock adds the featured dish's count from the **first** result of a service only, so replaying a night adds nothing. Block XP is raised only inside `addPartyStars`, which only the lock calls with a verified gain, and it only goes up. The bigger gift is computed on the server at the claim.
+
+**Changed from the plan:** the festival reward is XP and a badge, not a festival decor piece (new decor needs models and a visual check); the block level's street decorations in the city view are left for the same reason.
+
+Devvit or third party: none. Redis: `festival:<week>` (21 days), `block` (block XP). `world:<uid>` gains `festivals`.
+Code: `src/management/festival.ts`, `src/server/core/festival.ts`, `block.ts` (`blockLevel`, `partyReward`), `world.ts`, `game.ts`, `engine.ts` (served by dish), `replay.ts`, `SeasonCard.tsx` (`FestivalCard`), `Garden.tsx`; tests `festival.test.ts`, `economy.test.ts`.
+
+## 2026-11-24 — The street showcase and your card (plan v5, P23 and P25)
+
+**Decision:** (1) **The street showcase** at the top of the Street panel: the block's ten restaurants ranked by tier, then this season's points. A restaurant is named (its kitchen name) only while its door is open; otherwise it reads "A Bistro on the block". Your own row says "You". (2) **Your card** above it: tier, lifetime stars from your nights, best dinner, signature dishes, this season's step and title, and trophies.
+
+**Why:** plan v5 5.7 and 5.8: something to show for weeks of play, and a reason to look at the rest of the block.
+
+**How it stays safe:** the showcase is a sorted set written only by the lock, from the replayed night's tier and the server's own season record. No usernames appear (the kitchen name shows only for an open door, the street's existing rule). The card shows no cash and no name beyond the kitchen's own.
+
+**Changed from the plan:** the card shows in the Street panel, not yet on visits or kitchen posts (a visit shows the host's kitchen; adding their card needs the door to carry it, a later step).
+
+Devvit or third party: none. Redis: `showcase` (sorted set, 30 days). Route `GET /api/showcase`.
+Code: `src/server/core/showcase.ts`, `doors.ts` (`listShowcase`), `game.ts` (the lock), `src/management/StreetCard.tsx`, `client/session.ts`; test `showcase.test.ts`.
+
+## 2026-11-24 — Help requests on the block (plan v5, P24)
+
+**Decision:** a player can ask the block for one crop a day. Other players see "A neighbor needs tomatoes" in the Garden's block section and can send one from their own pantry, once a day, for 10 XP. The asker collects it into their pantry. This is the kind version of Clash of Clans' donations and sits next to the shared fridge.
+
+**How it stays safe:** requests are shown by an opaque token, never by who asked (the same no-names rule as the fridge). Each step is once a day (`hSetNX`), a request is filled once, a refused send is undone, nothing is taken from anyone who did not choose to give, and every step goes through the world routes, so it is refused with the doors open.
+
+**Refused:** names on requests (the street shows names only for open doors); more than one ask or send a day (it would become a trading channel).
+
+Devvit or third party: none. Redis: `help:<date>`, `help:<date>:filled`, `help:<date>:gave`, `help:<date>:got` (3 days). Routes `POST /api/world/ask`, `/give`, `/helped`.
+Code: `src/server/core/block.ts` (help functions), `world.ts` (`askHelp`, `giveHelp`, `collectHelp`), `Garden.tsx`; test `help-requests.test.ts`.
+
+## 2026-11-24 — A four-week season track (plan v5, P21)
+
+**Decision:** seasons of four weeks from Monday 30 November 2026, each a track of 30 steps. Every star a verified result adds is a point (the same gain rule as lifetime stars: a replay adds only what it beat), every full daily round is two, and six points make a step. Titles at steps 10, 20 and 30 ("Season regular", "Season favorite", "Season legend") and a season trophy at 30. A Season card in Goals shows the step, the days left and the next title. A daily player who plays both services finishes the track in about three and a half weeks.
+
+**Why:** plan v5 5.6: a monthly reason to return, alongside the daily round and the weekly crate and block party.
+
+**Refused:** money, XP or anything that changes a night as a season reward (decision 11: cosmetics only); a paid track; a scheduler reset (a record from an earlier season simply reads as zero when the date has moved on, so nothing has to run at midnight).
+
+Devvit or third party: none. Redis: `world:<uid>` gains `season` and `trophies`. Code: `src/management/season.ts`, `SeasonCard.tsx`, `src/server/core/worldstore.ts` (`withSeason`), `world.ts` (round points, `seasonView`), `game.ts` (the lock's gain); test `season.test.ts`.
+
+## 2026-11-24 — Staff who grow (plan v5, P15)
+
+**Decision:** teammates train past level 3, up to a cap set by the tier (3 on the roof and terrace, 4 at the Bistro, 6, 7, 9 and 10 at Legend). Levels 1 to 3 are still bought with cash. Past 3, every six verified nights a teammate works is a free level (cash training still speeds it up). At levels 4, 7 and 10 the owner picks one of two traits: a chef takes **Quick hands** (cooks 8% faster) or **Light feet** (walks 15% faster); a server takes **Charming** (tables they serve tip 5% more) or **Tidy** (clears 25% faster). Picks stack. Wages keep rising $12 a level, so a strong team is also a cost. In Team, each teammate shows their level stars to the cap, nights toward the next level and the trait choice when one is owed.
+
+**Why:** plan v5 5.4: people who grow, like RollerCoaster Tycoon's staff and Clash of Clans' troops, so the team is something built over weeks.
+
+**How it stays safe:** every speed curve is the original formula for levels 1 to 3, so a restaurant with nobody past 3 plays and replays exactly as before (goldens and bots unchanged). The nights are counted by the lock from the **first** result of a date and shift, written into the saved restaurant as an optional key, never by the client. Traits are a planning action (`trait`), validated and replayed like any other.
+
+**Refused:** auto-levelling below level 3 (it would raise wages on a new owner without asking); a trait that lowers wages (the wage is the counterweight).
+
+Devvit or third party: none. Code: `src/management/staff.ts`, `engine.ts` (`chooseTrait`, curves, Charming tip), `actions.ts`, `replay.ts`, `Panels.tsx` (`StaffGrowth`), `src/server/core/game.ts` (`growStaff`); test `staff-growth.test.ts`.
+
+## 2026-11-24 — The Lounge, the recipe book and signature dishes (plan v5, milestone L2, first part)
+
+**Decision:** (1) **The Lounge** (P9) comes with the Bistro tier: the door holds six parties, not four, and a party waiting there loses patience half as fast. (2) **The recipe book** (P16): each dish has mastery 0 to 3 from the owner's perfect plates at the pass (10, 30 and 75). Mastery 3 makes it a **signature dish**, which tips 5% more. It is a section of the Menu tab with each dish's stars and the next line. (3) **The kitchen's shortcut** (K4): two stars in solo on Golden Hour give the garden salad its first mastery star, on Dinner Rush the burger's; only real plates take a dish further.
+
+**Why:** plan v5 5.3 and 5.5: rooms change the night in one clear way, and a collection is a reason to play a dish well every night.
+
+**How it stays safe:** the perfect plates are counted by the replay outside the hashed state (`runService` returns them) and added by the lock to `mastery:<uid>` only from the **first** result of a date and shift, so replaying a service cannot farm them. Signatures are copied into the saved restaurant at the lock as an optional key, so the next night replays with them and a restaurant without signatures (every golden) is unchanged. The kitchen shortcut is computed from the stored kitchen save when the view is built; nothing extra is written.
+
+**Refused:** the private room (P12) in this pass (it needs a way to mark tables as VIP tables in Build; next); a decor-set bonus from the four existing decor pieces (P18 asks for themed sets with their own models, which need a visual check).
+
+Devvit or third party: none new. Redis: `mastery:<uid>` (new hash, 400 days). No new permission.
+Code: `src/management/tiers.ts` (`ROOMS`, `queueMax`), `mastery.ts`, `RecipeBook.tsx`, `engine.ts` (queue, patience, signature tip, per-dish perfect plates), `replay.ts` (`perfect`), `src/server/core/game.ts` (`loadMastery`, the lock), `world.ts`; tests `collections.test.ts`.
+
+## 2026-11-24 — Seven restaurant tiers, measured by a simulator (plan v5, milestone L1, engine v3)
+
+**Decision:** the restaurant grows through seven tiers, the spine of the long game: Rooftop stall, Café, Bistro, Restaurant, Fine dining, Landmark, Legend. Tier 1 is the starter roof and tier 2 is the east terrace, both exactly the game as it was. Tiers 3 to 7 are builder projects on the server clock ($1,800 and 6 h up to $16,000 and 48 h) that need a player level (6, 9, 12, 15, 18) and lifetime verified stars (25, 60, 110, 180, 260). Each tier raises the staff cap (6 → 7 → 8 → 10) and the station cap (level 4 at the Bistro, 5 at Fine dining), brings guests faster (the arrival gap × 0.92 down to × 0.7), and scales the headline goal's counts and profits and the daily challenges' targets and rewards (× 1.5 at the Bistro up to × 1.85 at Legend; rating lines never scale). Player levels go to 20. A "Your restaurant" card at the top of Goals shows the next tier's needs and starts the project; Road ahead lists it; the builder list shows it.
+
+**Why:** plan v5 findings R1 to R4: nothing big to build toward after the first week. Tiers order every later unlock the way a Town Hall does.
+
+**How it was set:** `src/test/progression.test.ts` plays 70 dates with a scripted daily player (lunch and dinner with the hands-on floor bot through the real engine and replay, a garden routine, one order, the daily round and the gig, a greedy build order, a project as soon as the server would allow). With the final numbers: tiers on days 6, 8, 16, 25, 39 and 60 (each inside the plan's window), a level or a tier at least every six days until day 64, and 1.6 to 2.1 stars per dinner at every tier from the Bistro. The first runs found levels 11 to 20 far too fast (level 20 by day 27) and the Bistro too easy (2.7 stars a dinner); both were fixed in the tables, not the engine.
+
+**How it stays safe:** `tier` is an optional key (absent below 3) and tiers 1 and 2 multiply by exactly 1, so every saved park, the golden hashes, the bot calibration and the three-engine replay test are unchanged. Lifetime stars (`stars:<uid>`, 400 days) are written only by the lock, with the same gain rule as the block party (a replaced result adds only what it beat). The project is written into the saved park at the next planning after it is done, never during a live service, like station upgrades. A project must leave a full night's wages and rent in the register (the simulated player found that spending everything left the doors unable to open).
+
+**Changed from the plan:** tier 2 stays the terrace purchase ($900 after three services, instant) rather than a new 2-hour project, so nothing in today's game changes. The "something new every four days" gate is six days for now: levels and tiers alone reach six; rooms, collections and the season track (L2, L3) are what close it to four. The plan's cash gate (never above ten nights of bills) was not added: saving for a tier is the sink.
+
+**Refused:** rushing a tier project with overtime (a 48-hour project would cost thousands and turn the timer into a price); taking anything back from an old save.
+
+Devvit or third party: none new. Redis: `stars:<uid>` (new), `world:<uid>` gains `project`; route `POST /api/world/tier`. No new permission.
+Code: `src/management/tiers.ts`, `TierCard.tsx`, `stars.ts` (goal scale), `daily-challenges.ts`, `engine.ts` (staff cap, arrival gap), `crops.ts` (`LEVEL_XP` to 20, station steps 4 and 5), `road-ahead.ts`, `src/server/core/game.ts` (`lifetimeStars`, project settling), `world.ts` (`startTier`, `tierView`); tests `tiers.test.ts`, `tiers.browser.test.tsx`, `progression.test.ts`.
 
 ## 2026-11-24 — A dinner's third star beats the last dinner, not the lunch
 
@@ -39,6 +499,21 @@ Devvit or third party: none. Code: `src/management/RoomDressing.tsx`, `Restauran
 **Decision:** the server passes the night's best combo to the star rules when it closes a lunch. Before, it left the combo out, so on Reddit a lunch could never earn its third star ("Reach a ×4 combo at the pass"), even though the night bar and the help promised it. Found while adding restaurant tiers. Dinner is unchanged (its stars never read the combo).
 
 **Refused:** none. Devvit or third party: none. Code: `src/server/core/game.ts` (`lockService`); test in `shifts.test.ts`.
+
+## 2026-11-24 — The Test Kitchen feeds the restaurant (plan v5, milestone K-M1)
+
+**Decision:** the hands-on kitchen and the restaurant become one game in four ways. (1) **Chef skills** (K1): each Test Kitchen star is a skill point; a point buys one rank (up to three) in **Knife** (a hand prep counts as perfect up to 25% from the ideal, not 20%), **Fire** (the perfect box for a flip, stir or toss grows from ±15% to ±18%), **Rhythm** (the combo lapses after up to 10 s, not 8) or **Charm** (a party seated at a ✦ table tips up to 15%, not 10%). They are set in Team under "Your hands at the pass", between nights only, and can be moved freely. (2) **The catering gig** (K2): the date's kitchen shift is a neighbor's order; reaching its first star line in solo once a day pays $60, $100 or $150 by shift, 15 XP and two of a crop. (3) **Today's headline in the kitchen** (K3): one visible change per headline in a timed shift, said on the briefing (quiet: orders wait 15% longer; rush: they arrive a fifth sooner; rain: a wet floor slows walking; supplier: a burger earns 60, not 80; critic: a missed order costs 40, not 20; payday: tips half again as big; inspection: dirty plates left at the hatch cost 10 each). (4) **What a shift gave** (K8): the kitchen's receipt says "+1 skill point: spend it in Team" and offers the gig's Collect button; a "Gig" chip on the between-nights strip opens the kitchen.
+
+**Why:** plan v5 Part 3 (plan v4 road 1): the kitchen was a separate arcade with a small research bonus. Now its stars change how the owner plays the pass, and it has a daily reason to visit.
+
+**How it stays safe:** the kitchen is not replayed on the server, so everything it gives is small and bounded. Skill ranks sit in the saved restaurant (a replay input like the furniture); the server's `setSkills` route checks the ranks against the stars in the **stored** kitchen save and refuses with the doors open. The ranks are an optional key: a restaurant without skills carries none, so the replay hash, the goldens and the bot calibration are unchanged. The gig is paid through the world routes, once a UTC day (`gigDate` in the world), only when the stored kitchen save holds **today's** record for today's shift at or above the target; the save keeps that record only for the server's own date. A kitchen result still never reaches the daily stars, the streak, a board, a tier or a season (decision 12).
+
+**Changed from the plan:** the critic's kitchen twist is "a missed order costs double", not "a VIP who wants a perfect plate" (one rule, no new order type). The gig is not a daily-round task: a round's three tasks must be doable by everyone at that level, and the kitchen arrives by the unlock ladder, not by level.
+
+**Refused:** paying the gig automatically when a save arrives (the cash goes into the restaurant, which needs its revision, so it is an explicit Collect); skills in the browser game (the server checks the points); a reset fee for moving points (it would punish trying the perks).
+
+Devvit or third party: none new. Redis: the existing `arcade:<uid>` value gains an optional `day` record; `world:<uid>` gains `gigDate`. Routes `POST /api/world/skills` and `POST /api/world/gig`. No new permission.
+Code: `src/management/skills.ts`, `ChefSkills.tsx`, `src/arcade/gig.ts`, `src/game/kitchen-twist.ts`, `src/game/engine.ts`, `src/game/arcade-save.ts`, `src/server/core/world.ts` (`setSkills`, `claimGig`, `kitchenView`), `TasksStrip.tsx`, `src/pages/Index.tsx`; tests `kitchen-joined.test.ts`, `kitchen-joined.browser.test.tsx`.
 
 ## 2026-11-24 — The headline and the result point to the next move (plan v5, milestone M4)
 

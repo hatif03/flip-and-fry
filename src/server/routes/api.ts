@@ -1,4 +1,7 @@
 import { Hono } from 'hono';
+import { endKitchenRoom, joinKitchenRoom, relayKitchenHost, relayKitchenRequest, startKitchenRoom } from '../core/kitchen-coop';
+import { SHIFTS, type Shift } from '../../management/types';
+import { dailyBoard, dailyGhost, submitDaily } from '../core/kitchen-daily';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { context, realtime, redis, reddit, settings } from '@devvit/web/server';
@@ -16,9 +19,10 @@ import { recordPresence } from '../core/presence';
 import { commitAction, endCoop, joinCoop, listCoop, publishSync, relayRequest, startCoop } from '../core/coop';
 import { getBoard } from '../core/board';
 import { markTourSeen } from '../core/tour';
-import { awardXp, claimCrate, claimParty, collectCraft, deliver, getWorld, harvest, leaveInFridge, plant, rush, saveLayout, startCraft, useLayout, takeFromFridge, upgrade, water } from '../core/world';
+
+import { askHelp, handsOn, awardXp, claimCrate, claimGig, collectHelp, giveHelp, setSkills, startTier, claimParty, collectCraft, deliver, getWorld, harvest, leaveInFridge, plant, rush, saveLayout, startCraft, useLayout, takeFromFridge, upgrade, water } from '../core/world';
 import { serviceXp } from '../../management/crops';
-import { isDoorOpen, listDoors, readBulletin, setDoor, visitDoor } from '../core/doors';
+import { isDoorOpen, listDoors, listShowcase, readBulletin, setDoor, visitDoor } from '../core/doors';
 import { kitchenOfPost, postKitchen } from '../core/kitchen-post';
 import { neighborhoodName, postNightReport } from '../core/neighborhood';
 import { shiftDate } from '../../management/daily-headline';
@@ -32,8 +36,8 @@ const deps: Deps = { store: redis, now: () => Date.now() };
 
 const saveBody = z.object({ rev: z.number().int().nonnegative(), actions: actionLogSchema });
 const noteBody = z.object({ note: z.string().max(200).optional() });
-const worldBody = z.object({ rev: z.number().int(), plot: z.number().int().min(0).max(7).optional(), crop: z.string().max(20).optional(), index: z.number().int().min(0).max(100000).optional() });
-const lockBody = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), actions: actionLogSchema, shift: z.enum(['lunch', 'dinner']).optional() });
+const worldBody = z.object({ rev: z.number().int(), plot: z.number().int().min(0).max(7).optional(), crop: z.string().max(20).optional(), index: z.number().int().min(0).max(100000).optional(), skills: z.record(z.string(), z.number()).optional(), id: z.string().regex(/^[0-9a-f]{8}$/).optional() });
+const lockBody = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), actions: actionLogSchema, shift: z.enum(SHIFTS).optional() });
 
 // A 400-action log is about 40 KB. Anything near the 4 MB platform limit is not a game request.
 api.use('*', bodyLimit({ maxSize: 256 * 1024, onError: c => c.json<ErrorResponse>({ type: 'error', error: 'Request too large.' }, 413) }));
@@ -108,7 +112,7 @@ api.get('/world', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
   const r = await getWorld(deps, user); return 'error' in r ? failure(c, r) : c.json(r.value);
 });
-for (const [path, run] of [['plant', (u: Player, b: z.infer<typeof worldBody>) => plant(deps, u, b.rev, b.plot ?? -1, b.crop as never)], ['water', (u: Player, b: z.infer<typeof worldBody>) => water(deps, u, b.rev, b.plot ?? -1)], ['harvest', (u: Player, b: z.infer<typeof worldBody>) => harvest(deps, u, b.rev, b.plot ?? -1)], ['crate', (u: Player, b: z.infer<typeof worldBody>) => claimCrate(deps, u, b.rev)], ['deliver', (u: Player, b: z.infer<typeof worldBody>) => deliver(deps, u, b.rev, b.index ?? -1)], ['upgrade', (u: Player, b: z.infer<typeof worldBody>) => upgrade(deps, u, b.rev, b.index ?? -1)], ['rush', (u: Player, b: z.infer<typeof worldBody>) => rush(deps, u, b.rev, b.index ?? -1)], ['claim', (u: Player, b: z.infer<typeof worldBody>) => claimParty(deps, u, b.rev, b.index ?? -1)], ['leave', (u: Player, b: z.infer<typeof worldBody>) => leaveInFridge(deps, u, b.rev, b.crop as never)], ['take', (u: Player, b: z.infer<typeof worldBody>) => takeFromFridge(deps, u, b.rev, b.crop as never)], ['layoutsave', (u: Player, b: z.infer<typeof worldBody>) => saveLayout(deps, u, b.rev, b.index ?? -1)], ['layoutuse', (u: Player, b: z.infer<typeof worldBody>) => useLayout(deps, u, b.rev, b.index ?? -1)], ['craft', (u: Player, b: z.infer<typeof worldBody>) => startCraft(deps, u, b.rev, b.crop ?? '')], ['collect', (u: Player, b: z.infer<typeof worldBody>) => collectCraft(deps, u, b.rev, b.crop ?? '')]] as const) {
+for (const [path, run] of [['plant', (u: Player, b: z.infer<typeof worldBody>) => plant(deps, u, b.rev, b.plot ?? -1, b.crop as never)], ['water', (u: Player, b: z.infer<typeof worldBody>) => water(deps, u, b.rev, b.plot ?? -1)], ['harvest', (u: Player, b: z.infer<typeof worldBody>) => harvest(deps, u, b.rev, b.plot ?? -1)], ['crate', (u: Player, b: z.infer<typeof worldBody>) => claimCrate(deps, u, b.rev)], ['gig', (u: Player, b: z.infer<typeof worldBody>) => claimGig(deps, u, b.rev)], ['tier', (u: Player, b: z.infer<typeof worldBody>) => startTier(deps, u, b.rev)], ['ask', (u: Player, b: z.infer<typeof worldBody>) => askHelp(deps, u, b.rev, b.crop as never)], ['give', (u: Player, b: z.infer<typeof worldBody>) => giveHelp(deps, u, b.rev, b.id ?? '')], ['helped', (u: Player, b: z.infer<typeof worldBody>) => collectHelp(deps, u, b.rev)], ['hands', (u: Player, b: z.infer<typeof worldBody>) => handsOn(deps, u, b.rev, b.crop ?? '')], ['skills', (u: Player, b: z.infer<typeof worldBody>) => setSkills(deps, u, b.rev, b.skills ?? {})], ['deliver', (u: Player, b: z.infer<typeof worldBody>) => deliver(deps, u, b.rev, b.index ?? -1)], ['upgrade', (u: Player, b: z.infer<typeof worldBody>) => upgrade(deps, u, b.rev, b.index ?? -1)], ['rush', (u: Player, b: z.infer<typeof worldBody>) => rush(deps, u, b.rev, b.index ?? -1)], ['claim', (u: Player, b: z.infer<typeof worldBody>) => claimParty(deps, u, b.rev, b.index ?? -1)], ['leave', (u: Player, b: z.infer<typeof worldBody>) => leaveInFridge(deps, u, b.rev, b.crop as never)], ['take', (u: Player, b: z.infer<typeof worldBody>) => takeFromFridge(deps, u, b.rev, b.crop as never)], ['layoutsave', (u: Player, b: z.infer<typeof worldBody>) => saveLayout(deps, u, b.rev, b.index ?? -1)], ['layoutuse', (u: Player, b: z.infer<typeof worldBody>) => useLayout(deps, u, b.rev, b.index ?? -1)], ['craft', (u: Player, b: z.infer<typeof worldBody>) => startCraft(deps, u, b.rev, b.crop ?? '')], ['collect', (u: Player, b: z.infer<typeof worldBody>) => collectCraft(deps, u, b.rev, b.crop ?? '')]] as const) {
   api.post(`/world/${path}`, async c => {
     const user = await player(); if (!user) return c.json(needLogin, 401);
     const body = worldBody.safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
@@ -141,6 +145,11 @@ api.post('/subscribe', async c => {
 });
 
 // ---- the Test Kitchen's own save ---------------------------------------------------------------------------------------------
+api.get('/showcase', async c => {
+  const user = await player(); if (!user) return c.json(needLogin, 401);
+  return c.json(await listShowcase(deps, user));
+});
+
 api.get('/arcade', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
   const r = await loadArcade(deps, user);
@@ -162,7 +171,7 @@ api.post('/presence', async c => {
 
 api.get('/board', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
-  const r = await getBoard(deps, user, c.req.query('date') ?? utcDate(Date.now()), c.req.query('shift') === 'lunch' ? 'lunch' : 'dinner');
+  const r = await getBoard(deps, user, c.req.query('date') ?? utcDate(Date.now()), (SHIFTS as readonly string[]).includes(c.req.query('shift') ?? '') ? c.req.query('shift') as Shift : 'dinner');
   return 'error' in r ? failure(c, r) : c.json(r.value);
 });
 
@@ -191,6 +200,21 @@ api.post('/kitchen-post', async c => {
   const r = await postKitchen(deps, kitchenPostApi, user, { image: body.success ? body.data.image : undefined, media: mediaApi });
   return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-post', ...r.value });
 });
+// ---- the Daily Kitchen (V2): a replayed input log, a board of replayed bests, a streak ------------------------------------------
+api.get('/kitchen/daily', async c => {
+  const user = await player(); if (!user) return c.json(needLogin, 401);
+  const r = await dailyBoard(deps, user); return c.json({ type: 'kitchen-daily', ...r.value });
+});
+api.get('/kitchen/daily/ghost', async c => {
+  const user = await player(); if (!user) return c.json(needLogin, 401);
+  const name = c.req.query('name'), r = await dailyGhost(deps, name && /^[A-Za-z0-9_-]{1,32}$/.test(name) ? name : undefined);
+  return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-ghost', ...r.value });
+});
+api.post('/kitchen/daily', async c => {
+  const user = await player(); if (!user) return c.json(needLogin, 401);
+  const r = await submitDaily(deps, user, await c.req.json().catch(() => null));
+  return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-daily', ...r.value });
+});
 api.post('/comment/arcade/preview', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
   const body = z.object({ level: z.number(), mode: z.string() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
@@ -199,8 +223,8 @@ api.post('/comment/arcade/preview', async c => {
 });
 api.post('/comment/arcade', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
-  const body = z.object({ level: z.number(), mode: z.string() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
-  const r = await postArcadeResult(deps, socialApi, user, body.data.level, body.data.mode);
+  const body = z.object({ level: z.number(), mode: z.string(), image: z.string().max(450_000).optional() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
+  const r = await postArcadeResult(deps, socialApi, user, body.data.level, body.data.mode, body.data.image, mediaApi);
   return 'error' in r ? failure(c, r) : c.json({ type: 'posted', ...r.value });
 });
 
@@ -247,6 +271,12 @@ api.post('/coop/sync', async c => {
   const body = z.object({ tick: z.unknown(), hash: z.unknown() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
   const r = await publishSync(deps, user, body.data.tick, body.data.hash, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'coop-sync', ...r.value });
 });
+// ---- online kitchen co-op (V4): rooms and a relay; the lockstep keeps both kitchens one --------------------------------------
+api.post('/kitchen/coop/start', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const body = await c.req.json().catch(() => null) as { level?: unknown } | null; const r = await startKitchenRoom(deps, user, body?.level); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-room', ...r.value }); });
+api.post('/kitchen/coop/join', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const body = await c.req.json().catch(() => null) as { host?: unknown } | null; const r = await joinKitchenRoom(deps, user, body?.host, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-room', ...r.value }); });
+api.post('/kitchen/coop/request', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const body = await c.req.json().catch(() => null) as { host?: unknown; bits?: unknown } | null; const r = await relayKitchenRequest(deps, user, body?.host, body?.bits, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-relay', ...r.value }); });
+api.post('/kitchen/coop/host', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const r = await relayKitchenHost(deps, user, await c.req.json().catch(() => null), coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-relay', ...r.value }); });
+api.post('/kitchen/coop/end', async c => { const user = await player(); if (!user) return c.json(needLogin, 401); const body = await c.req.json().catch(() => null) as { host?: unknown } | null; const r = await endKitchenRoom(deps, user, body?.host, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'kitchen-relay', ...r.value }); });
 api.post('/coop/end', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
   const body = z.object({ helperOf: z.string().max(40).optional() }).safeParse(await c.req.json().catch(() => ({})));

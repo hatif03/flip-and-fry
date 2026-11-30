@@ -79,7 +79,7 @@ export class Mixer {
       out.gain.setValueAtTime(0, at); out.gain.linearRampToValueAtTime(gain, at + .008); out.gain.linearRampToValueAtTime(0, at + seconds);
       osc.connect(out); out.connect(bus); osc.start(at); osc.stop(at + seconds + .02);
     };
-    const click = (at: number, hz: number): void => { const src = ctx.createBufferSource(); src.buffer = this.noise(ctx, .1); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(hz, at); const out = ctx.createGain(); out.gain.setValueAtTime(.5, at); out.gain.linearRampToValueAtTime(0, at + .06); src.connect(f); f.connect(out); out.connect(bus); src.start(at); src.stop(at + .08); };
+    const click = (at: number, hz: number, seconds = .06, gain = .5): void => { const src = ctx.createBufferSource(); src.buffer = this.noise(ctx, .1); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(hz, at); const out = ctx.createGain(); out.gain.setValueAtTime(gain, at); out.gain.linearRampToValueAtTime(0, at + seconds); src.connect(f); f.connect(out); out.connect(bus); src.start(at); src.stop(at + seconds + .02); };
     switch (name) {
       case 'chain': { const steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], hz = 440 * Math.pow(2, (steps[Math.min(n, steps.length) - 1] ?? 0) / 12); tone(hz, t, .16, .22, 'triangle'); break; }
       case 'coin': tone(988, t, .08, .18); tone(1319, t + .07, .16, .18); break;
@@ -89,6 +89,12 @@ export class Mixer {
       case 'plop': tone(220, t, .09, .22); tone(165, t + .06, .1, .18); break;
       case 'hammer': click(t, 1800); click(t + .16, 1500); tone(110, t, .08, .2, 'square'); break;
       case 'flip': click(t, 3000); tone(520, t, .06, .12, 'triangle'); break;
+      // The Test Kitchen's sounds (X9).
+      case 'chop': click(t, 2400, .05, .45); tone(140, t, .06, .18, 'triangle'); break;
+      case 'wash': click(t, 5200, .12, .12); break;
+      case 'fire': click(t, 900, .45, .35); click(t + .1, 600, .4, .25); break;
+      case 'miss': tone(392, t, .14, .18, 'triangle'); tone(294, t + .13, .24, .18, 'triangle'); break;
+      case 'dash': click(t, 1300, .14, .28); break;
     }
   }
 

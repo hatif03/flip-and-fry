@@ -1,3 +1,7 @@
+import type { Dish } from '../management/types';
+import type { Gig } from '../arcade/gig';
+import type { Skills } from '../management/skills';
+import type { Mastery } from '../management/mastery';
 import type { RoundView } from '../management/round';
 import type { NightSummary } from '../management/awards';
 import type { DailyHeadline } from '../management/daily-headline';
@@ -78,24 +82,39 @@ export type BoardView = { type: 'board'; date: string; shift?: Shift; total: num
 /** An empty plot has `crop: null` and zeros. */
 export type PlotView = { index: number; crop: CropId | null; readyAt: number; plantedAt: number; watered: boolean; ready: boolean; wilted: boolean; yield: number };
 /** A station a builder can upgrade, what it is now, and what the next step costs (or null at the top). */
-export type StationView = { id: number; kind: string; name: string; level: number; next: { toLevel: 2 | 3; cost: number; seconds: number; levelNeeded: number } | null };
+export type StationView = { id: number; kind: string; name: string; level: number; next: { toLevel: number; cost: number; seconds: number; levelNeeded: number } | null };
+/** The restaurant's tier, the next one's needs and the project in progress (plan v5, P7). `stars` are lifetime verified stars. */
+export type TierView = { now: number; stars: number; next: { tier: number; name: string; level: number; stars: number; cost: number; hours: number; opens: string; refusal: string | null } | null; project: { tier: number; readyAt: number } | null };
 export type WorldView = {
   /** Today's three tasks and the week toward the crate. */
   round?: RoundView;
+  /** The Test Kitchen's side of the restaurant: skill points from its stars, and today's catering gig with today's solo best on it. */
+  kitchen?: { points: number; gig: Gig & { best: number; done: boolean } };
+  tier?: TierView;
+  /** Food festival weeks finished. */
+  festivals?: number;
+  /** Good award types earned on verified nights (the trophy shelf, P19). */
+  awards?: string[];
+  /** The four-week season track (season.ts). */
+  season?: { id: number; points: number; step: number; steps: number; daysLeft: number; title: string | null; next: { at: number; title: string } | null; trophies: number[] };
+  /** The recipe book: perfect plates by dish, with the Test Kitchen's first-star shortcut (mastery.ts). */
+  mastery?: Mastery;
   type: 'world'; now: number; xp: number; level: number; nextXp: number | null; slots: number; plots: PlotView[];
   orders: (Order & { done: boolean; canFill: boolean })[]; pantry: Pantry; cash: number;
   /** The block: the weekly party and the shared fridge. */
-  block: { party: { week: string; stars: number; mine: number; tiers: { at: number; reward: number; reached: boolean; claimed: boolean; canClaim: boolean }[] }; fridge: { items: Partial<Record<CropId, number>>; left: boolean; took: boolean } };
+  block: { party: { week: string; stars: number; mine: number; tiers: { at: number; reward: number; reached: boolean; claimed: boolean; canClaim: boolean }[] }; fridge: { items: Partial<Record<CropId, number>>; left: boolean; took: boolean }; help?: { mine: { crop: CropId; filled: boolean; collected: boolean } | null; open: { id: string; crop: CropId }[]; gave: boolean }; level?: { level: number; xp: number; next: number }; festival?: { dish: Dish; goal: number; mine: number; total: number; done: boolean } };
   /** Three saved arrangements of the room: how many pieces each holds, and whether it still fits the room as it is now. */
   layouts: ({ pieces: number; fits: boolean } | null)[];
   /** The workshop: what can be made, what it takes, and what is cooking. */
-  workshop: { good: string; name: string; level: number; seconds: number; yield: number; inputs: { crop: CropId; n: number }[]; readyAt: number | null; canStart: boolean; unlocked: boolean }[];
+  workshop: { good: string; name: string; level: number; seconds: number; yield: number; inputs: { crop: CropId; n: number }[]; readyAt: number | null; canStart: boolean; unlocked: boolean; /** A hands-on batch was used on it today (K5). */ handsUsed?: boolean }[];
   builders: { count: number; jobs: { furnitureId: number; name: string; toLevel: number; readyAt: number; rushCost: number }[]; rushUsed: boolean };
   stations: StationView[];
 };
+/** The street showcase (plan v5, P23): the block ranked by tier, then season points; a name only for an open door. */
+export type ShowcaseView = { date: string; rows: { rank: number; tier: number; tierName: string; step: number; name: string | null; mine: boolean }[] };
 /** The reply to a change: the new view, plus the restaurant's new revision and state (cash and pantry moved). */
 export type WorldResponse = WorldView & { rev: number; park: RestaurantState };
-export type WorldRequest = { rev: number; plot?: number; crop?: string; index?: number };
+export type WorldRequest = { rev: number; plot?: number; crop?: string; index?: number; skills?: Skills };
 /** Experience from a closed service. */
 export type XpGain = { gained: number; level: number; leveledUp: boolean };
 

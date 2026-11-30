@@ -3,7 +3,8 @@ import { Droplets, Hammer, Hand, Sprout } from 'lucide-react';
 import { toast } from 'sonner';
 import { cue } from '@/audio/cues';
 import { cn } from '@/lib/utils';
-import { CROPS, CROP_IDS, LEVEL_XP, PREPPED_SPEED, WATER_CUT, type CropId } from './crops';
+import { HANDS_MINUTES } from '@/arcade/gig';
+import { CROPS, CROP_IDS, HELP_XP, LEVEL_XP, PREPPED_SPEED, WATER_CUT, type CropId } from './crops';
 import { restaurant } from './engine';
 import { money } from './format';
 import type { PlotView, WorldView } from '../shared/api';
@@ -31,7 +32,7 @@ export function Garden() {
   const seen = world?.peek?.();
   useEffect(() => { if (seen && seen.view !== view) apply(seen.view); }, [seen, view, apply]);
   if (!world) return <p className="text-sm text-ink/65">The garden grows on Reddit, where it keeps time while you are away.</p>;
-  const act = async (path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate', body: { plot?: number; crop?: string; index?: number }, done?: string): Promise<void> => {
+  const act = async (path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'ask' | 'give' | 'helped' | 'hands', body: { plot?: number; crop?: string; index?: number; id?: string }, done?: string): Promise<void> => {
     setBusy(true); const r = await world.act(path, body); setBusy(false);
     if ('error' in r) { toast.error(r.error); return; }
     apply(r); if (done) toast.success(done); cue(path === 'harvest' ? 'pop' : path === 'upgrade' || path === 'rush' ? 'hammer' : path === 'deliver' ? 'coin' : 'plop');
@@ -65,6 +66,7 @@ export function Garden() {
           <p className="mt-1 flex flex-wrap gap-1.5">{w.inputs.map(i => <span key={i.crop} className="flex items-center gap-1 rounded-full bg-ink/5 px-2 py-0.5 text-[11px] font-bold"><Dot crop={i.crop} />{i.n} {CROPS[i.crop].name.toLowerCase()} <span className={cn('tabular-nums', (view.pantry[i.crop] ?? 0) >= i.n ? 'text-teal' : 'text-tomato')}>({view.pantry[i.crop] ?? 0})</span></span>)}</p>
           {left !== null && left <= 0 ? <button type="button" disabled={busy || !planning} onClick={() => void act('collect', { crop: w.good }, `${w.name} collected.`)} className="mt-2 min-h-[44px] w-full rounded-xl bg-teal px-3 text-sm font-extrabold text-paper motion-safe:animate-pulse disabled:opacity-40">Collect ×{w.yield}</button>
             : <button type="button" disabled={busy || !planning || !w.canStart} onClick={() => void act('craft', { crop: w.good }, `${w.name} is on.`)} className="mt-2 min-h-[44px] w-full rounded-xl bg-ink/8 px-3 text-sm font-extrabold disabled:opacity-40">{left !== null ? 'Cooking' : w.unlocked ? (w.canStart ? 'Start a batch' : 'Need more produce') : `Opens at level ${w.level}`}</button>}
+          {left !== null && left > 0 && view.kitchen && !w.handsUsed && <button type="button" disabled={busy || !planning} onClick={() => void act('hands', { crop: w.good }, 'Your hands sped it up.')} className="mt-1.5 min-h-11 w-full rounded-xl border border-gold bg-gold/15 px-3 text-xs font-extrabold disabled:opacity-40">Lend a hand: {HANDS_MINUTES} min off for each Test Kitchen star today</button>}
         </li>; })}</ul>
     </section>
     <section aria-label="The builder">
@@ -72,8 +74,8 @@ export function Garden() {
       <p className="mb-2 text-[11px] text-ink/60">{view.builders.count === 1 ? 'One builder; a second joins at level 4.' : 'Two builders.'} A better station cooks faster and tips more. It takes real time, so start one before you go.</p>
       <ul className="space-y-2">
         {view.builders.jobs.map(j => { const left = j.readyAt - now; return <li key={j.furnitureId} className="rounded-2xl border border-gold bg-gold/15 p-3">
-          <p className="flex items-center justify-between gap-2 text-sm font-extrabold"><span className="flex items-center gap-2"><Hammer size={16} aria-hidden />{j.name} to level {j.toLevel}</span><span className="tabular-nums text-ink/65">{left <= 0 ? 'done' : countdown(left)}</span></p>
-          <button type="button" disabled={busy || !planning || view.builders.rushUsed || left <= 0 || view.cash < j.rushCost} onClick={() => void act('rush', { index: j.furnitureId }, 'Overtime paid. Finished.')} className="mt-2 min-h-[44px] w-full rounded-xl bg-ink/8 px-3 text-sm font-extrabold disabled:opacity-40">{view.builders.rushUsed ? 'Overtime used today' : `Pay overtime · ${money(j.rushCost)}`}</button>
+          <p className="flex items-center justify-between gap-2 text-sm font-extrabold"><span className="flex items-center gap-2"><Hammer size={16} aria-hidden />{j.furnitureId < 0 ? `${j.name}: your restaurant grows` : `${j.name} to level ${j.toLevel}`}</span><span className="tabular-nums text-ink/65">{left <= 0 ? 'done' : countdown(left)}</span></p>
+          {j.furnitureId >= 0 && <button type="button" disabled={busy || !planning || view.builders.rushUsed || left <= 0 || view.cash < j.rushCost} onClick={() => void act('rush', { index: j.furnitureId }, 'Overtime paid. Finished.')} className="mt-2 min-h-[44px] w-full rounded-xl bg-ink/8 px-3 text-sm font-extrabold disabled:opacity-40">{view.builders.rushUsed ? 'Overtime used today' : `Pay overtime · ${money(j.rushCost)}`}</button>}
         </li>; })}
         {view.stations.map(st => { const working = view.builders.jobs.some(j => j.furnitureId === st.id), blocked = view.builders.jobs.length >= view.builders.count;
           return <li key={st.id} className="flex items-center gap-2 rounded-2xl border border-ink/10 bg-white/40 p-2.5">
@@ -84,6 +86,7 @@ export function Garden() {
     </section>
     <section aria-label="The block">
       <h3 className="mb-1 text-lg">The block</h3>
+      {view.block.level && <p className="mb-1 text-[11px] font-bold text-ink/60">Block level {view.block.level.level}: party gifts {view.block.level.level > 1 ? `+${Math.min(50, (view.block.level.level - 1) * 10)}%` : 'as listed'}. Every party tier the block reaches adds to it ({view.block.level.xp}/{view.block.level.next}).</p>}
       <div className="rounded-2xl border border-ink/10 bg-white/40 p-3">
         <p className="flex items-baseline justify-between text-sm font-extrabold"><span>Block party</span><span className="tabular-nums text-ink/65">{view.block.party.stars} stars this week</span></p>
         <p className="text-[11px] text-ink/55">Every verified star from this community counts{view.block.party.mine ? `; you added ${view.block.party.mine}` : '. Earn a star to share in the gifts'}.</p>
@@ -96,6 +99,14 @@ export function Garden() {
         {have.length > 0 && !view.block.fridge.left && <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="text-[11px] font-bold text-ink/55">Leave one:</span>{have.map(c => <button key={c} type="button" disabled={busy || !planning} aria-label={`Leave ${CROPS[c].name.toLowerCase()} in the fridge`} onClick={() => void act('leave', { crop: c }, `${CROPS[c].name} left for a neighbor.`)} className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ink/15 bg-paper px-3 text-xs font-extrabold disabled:opacity-50"><Dot crop={c} />{CROPS[c].name}</button>)}</div>}
         {view.block.fridge.left && <p className="mt-2 text-[11px] font-bold text-teal">You left something today. Thank you.</p>}
       </div>
+      {view.block.help && <div className="mt-2 rounded-2xl border border-ink/10 bg-white/40 p-3">
+        <p className="text-sm font-extrabold">Help requests</p>
+        <p className="text-[11px] text-ink/55">Ask the block for one crop a day. Send one to a neighbor for {HELP_XP} XP.</p>
+        {view.block.help.mine ? <p className="mt-2 flex items-center gap-2 text-xs font-bold">{view.block.help.mine.collected ? `A neighbor sent you ${CROPS[view.block.help.mine.crop].name.toLowerCase()}.` : view.block.help.mine.filled ? <>A neighbor sent {CROPS[view.block.help.mine.crop].name.toLowerCase()}.<button type="button" disabled={busy || !planning} onClick={() => void act('helped', {}, 'Into the pantry.')} className="min-h-11 rounded-xl bg-gold px-3 font-extrabold text-ink disabled:opacity-40">Collect</button></> : `You asked for ${CROPS[view.block.help.mine.crop].name.toLowerCase()}. Waiting for a neighbor.`}</p>
+          : <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="text-[11px] font-bold text-ink/55">Ask for:</span>{CROP_IDS.filter(c => CROPS[c].level <= view.level).map(c => <button key={c} type="button" disabled={busy || !planning} aria-label={`Ask the block for ${CROPS[c].name.toLowerCase()}`} onClick={() => void act('ask', { crop: c }, 'Asked. A neighbor may send one today.')} className="min-h-11 rounded-xl border border-ink/15 bg-white/60 px-2.5 text-xs font-extrabold disabled:opacity-40">{CROPS[c].name}</button>)}</div>}
+        {view.block.help.open.length > 0 && <ul className="mt-2 space-y-1.5">{view.block.help.open.map(r => <li key={r.id} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1">A neighbor needs {CROPS[r.crop].name.toLowerCase()}</span><button type="button" disabled={busy || !planning || view.block.help!.gave || !(view.pantry[r.crop] ?? 0)} aria-label={`Send ${CROPS[r.crop].name.toLowerCase()} to a neighbor`} onClick={() => void act('give', { id: r.id }, 'Sent. Thank you.')} className="min-h-11 shrink-0 rounded-xl bg-teal px-3 font-extrabold text-paper disabled:opacity-40">Send</button></li>)}</ul>}
+        {view.block.help.gave && <p className="mt-2 text-[11px] font-bold text-teal">You helped a neighbor today.</p>}
+      </div>}
     </section>
     <section aria-label="The order board">
       <h3 className="mb-1 text-lg">Order board</h3>

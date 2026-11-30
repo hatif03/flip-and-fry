@@ -1,17 +1,17 @@
 import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Utensils } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { RECIPES } from '@/game/config';
+import { RECIPES, SHIFTS } from '@/game/config';
 import type { Order, Recipe } from '@/game/types';
 import { cn } from '@/lib/utils';
 import { DishArt } from './GameBits';
 import { RecipeIngredients } from './RecipeIngredients';
 
 const ROOMY_SCREEN = '(min-width: 1280px) and (min-height: 700px)';
-const MENU_RECIPES = Object.keys(RECIPES) as Recipe[];
 
 /** A non-modal recipe reference; live counts never modify orders or pause the kitchen. */
-export function MenuBoard({ orders, practice }: { orders: Order[]; practice: boolean }) {
+export function MenuBoard({ orders, practice, recipes = SHIFTS[0].recipes }: { orders: Order[]; practice: boolean; recipes?: readonly Recipe[] }) {
+  const MENU_RECIPES = recipes;
   const [open, setOpen] = useState<boolean>(() => window.matchMedia(ROOMY_SCREEN).matches);
   useEffect(() => {
     const media = window.matchMedia(ROOMY_SCREEN);
@@ -45,7 +45,7 @@ export function MenuBoard({ orders, practice }: { orders: Order[]; practice: boo
 
 const MenuDish = memo(function MenuDish({ recipe, count }: { recipe: Recipe; count: number }) {
   const dish = RECIPES[recipe];
-  const preparation = [dish.parts.some(part => part.endsWith(':chopped')) && 'Chop', dish.parts.some(part => part.endsWith(':cooked')) && 'grill'].filter(Boolean).join(' + ');
+  const preparation = dish.prep;
   return <article aria-label={dish.name} className="py-3">
     <div className="flex items-center gap-2">
       <DishArt recipe={recipe} className="h-10 w-12 shrink-0" />

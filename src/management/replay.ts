@@ -1,3 +1,4 @@
+import type { Dish } from './types';
 import { actionLogSchema, isServiceAction, MAX_SERVICE_ACTIONS, MAX_SERVICE_TICKS, type Action } from './actions';
 import { RestaurantEngine } from './engine';
 import type { DailyHeadline } from './daily-headline';
@@ -12,7 +13,7 @@ import { restaurantSchema, width, type Furniture, type Report, type RestaurantSt
 export { actionLogSchema, actionSchema, isServiceAction, MAX_ACTIONS, MAX_SERVICE_ACTIONS, MAX_SERVICE_TICKS, type Action } from './actions';
 
 export type ServiceResult =
-  | { ok: true; report: Report; state: RestaurantState; hash: string; ticks: number; rejected: number }
+  | { ok: true; report: Report; state: RestaurantState; hash: string; ticks: number; rejected: number; /** The owner's perfect plates by dish (the recipe book). */ perfect: Partial<Record<Dish, number>>; /** Every dish served, by dish (the food festival). */ served: Partial<Record<Dish, number>> }
   | { ok: false; error: string };
 
 function apply(engine: RestaurantEngine, a: Action): string | null {
@@ -26,6 +27,8 @@ function apply(engine: RestaurantEngine, a: Action): string | null {
     case 'loan': return engine.loan();
     case 'claim': return engine.claim(a.id);
     case 'dismiss': return engine.dismiss(a.id);
+    case 'trait': return engine.chooseTrait(a.id, a.trait);
+    case 'private': return engine.setPrivate(a.id, a.on);
     case 'rename': engine.rename(a.name); return null;
     case 'music': engine.setMusic(a.on); return null;
     case 'shift': return engine.setShift(a.shift);
@@ -44,6 +47,8 @@ function apply(engine: RestaurantEngine, a: Action): string | null {
     case 'seat': return engine.seat(a.guestId, a.tableId, a.seat);
     case 'order': return engine.order(a.guestId);
     case 'serve': return engine.serve(a.guestId);
+    case 'pour': return engine.pour(a.guestId);
+    case 'box': return engine.box(a.guestId);
     case 'clear': return engine.clear(a.tableId, a.seat);
   }
 }
@@ -119,5 +124,5 @@ export function runService(initial: RestaurantState, actions: readonly Action[],
   }
   if (engine.state.phase === 'service') return { ok: false, error: 'The service did not close.' };
   const report = engine.state.history[engine.state.history.length - 1];
-  return { ok: true, report, state: engine.state, hash: stateHash(engine.state), ticks, rejected };
+  return { ok: true, report, state: engine.state, hash: stateHash(engine.state), ticks, rejected, perfect: engine.cooked.dishes, served: engine.cooked.served };
 }

@@ -1,74 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { KitchenAudio } from '@/game/audio';
+import { KITCHEN_CUES, KitchenAudio } from '@/game/audio';
 import { engine } from '@/game/engine';
-import { AUDIO } from '@/game/assets';
+import type { Mixer } from '@/audio/mixer';
+import type { Mix } from '@/audio/score';
 
-class Source {
-  onended: (() => void) | null = null;
-  connect = vi.fn(); disconnect = vi.fn(); start = vi.fn(); stop = vi.fn();
-}
-class Voice extends Source {
-  buffer: unknown = null;
-  playbackRate = { value: 1 };
-}
-class Tone extends Source {
-  type = 'sine';
-  frequency = { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() };
-}
-class MockContext {
-  state = 'running'; currentTime = 10; destination = {};
-  voices: Voice[] = []; tones: Tone[] = [];
-  resume = vi.fn(async () => {}); close = vi.fn(async () => {});
-  decodeAudioData = vi.fn(async () => ({ sampleRate: 1000, getChannelData: () => Float32Array.from({ length: 100 }, (_, i) => i < 20 ? 0 : .5) }));
-  createBufferSource(): Voice { const voice = new Voice(); this.voices.push(voice); return voice; }
-  createOscillator(): Tone { const tone = new Tone(); this.tones.push(tone); return tone; }
-  createGain() { return { gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() }; }
-}
-let audio: KitchenAudio;
-let context: MockContext;
-let events: EventTarget;
-let fetchAudio: ReturnType<typeof vi.fn>;
+/** The Test Kitchen plays through the restaurant's mixer (X9): no files, one speaker switch. */
+class FakeMixer { cues: string[] = []; mixes: Mix[] = []; unlocked = 0; hidden = false; disposed = false; cue(name: string) { this.cues.push(name); } set(mix: Mix) { this.mixes.push(mix); } unlock() { this.unlocked++; } setHidden(h: boolean) { this.hidden = h; } dispose() { this.disposed = true; } }
+let events: EventTarget, mixer: FakeMixer, audio: KitchenAudio;
 beforeEach(() => {
-  events = new EventTarget(); context = new MockContext();
-  vi.stubGlobal('window', events); vi.stubGlobal('document', { hidden: false });
-  vi.stubGlobal('AudioContext', class { constructor() { return context; } });
-  vi.stubGlobal('AudioBufferSourceNode', Voice);
-  vi.stubGlobal('Audio', class { play = vi.fn(async () => {}); pause = vi.fn(); });
-  fetchAudio = vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
-  vi.stubGlobal('fetch', fetchAudio); vi.spyOn(console, 'warn').mockImplementation(() => {});
-  engine.start(true); engine.setAudio('sound', true); audio = new KitchenAudio();
+  events = new EventTarget(); vi.stubGlobal('window', events); vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false }));
+  engine.setPhase('menu'); engine.setAudio('sound', true); engine.setAudio('music', true); mixer = new FakeMixer(); audio = new KitchenAudio(mixer as unknown as Mixer);
 });
-afterEach(() => { audio.dispose(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-async function unlock(): Promise<void> {
-  events.dispatchEvent(new Event('pointerdown'));
-  // Flush fetch, arrayBuffer and decode continuations without a wall-clock delay.
-  for (let i = 0; i < 8; i++) await Promise.resolve();
-}
+afterEach(() => { audio.dispose(); vi.unstubAllGlobals(); });
 
-describe('contact audio lifecycle', () => {
-  it('loads once after a gesture and trims silence to align the attack with contact', async () => {
-    expect(fetchAudio).not.toHaveBeenCalled(); await unlock(); events.dispatchEvent(new Event('keydown'));
-    expect(fetchAudio).toHaveBeenCalledOnce(); expect(fetchAudio.mock.calls[0][0]).toBe(AUDIO.chop);
-    engine.onSound('chop'); expect(context.voices).toHaveLength(1);
-    expect(context.voices[0].start).toHaveBeenCalledWith(10, .016);
-    expect(context.voices[0].stop).toHaveBeenCalledWith(10.19);
+describe('kitchen sound through the shared mixer', () => {
+  it('turns every kitchen event into a synthesised cue', () => {
+    for (const event of Object.keys(KITCHEN_CUES) as (keyof typeof KITCHEN_CUES)[]) engine.onSound(event);
+    expect(mixer.cues).toEqual(Object.values(KITCHEN_CUES));
   });
-  it('lets simultaneous co-op contacts play independently and releases ended nodes', async () => {
-    await unlock(); engine.onSound('chop'); engine.onSound('chop');
-    expect(context.voices).toHaveLength(2);
-    expect(context.voices[0].playbackRate.value).not.toBe(context.voices[1].playbackRate.value);
-    context.voices[0].onended?.(); expect(context.voices[0].disconnect).toHaveBeenCalledOnce();
-    engine.pause(true); expect(context.voices[0].stop).toHaveBeenCalledTimes(1); expect(context.voices[1].stop).toHaveBeenCalledTimes(2);
+  it('unlocks on the first tap and follows the one speaker switch, telling the mixer only about a change', () => {
+    events.dispatchEvent(new Event('pointerdown')); expect(mixer.unlocked).toBe(1);
+    const before = mixer.mixes.length; engine.notify(); engine.notify(); expect(mixer.mixes.length).toBe(before);
+    engine.setAudio('music', false); expect(mixer.mixes[mixer.mixes.length - 1]?.music).toBe(false);
+    engine.start(true); expect(mixer.mixes[mixer.mixes.length - 1]).toMatchObject({ service: true, paused: false });
+    engine.pause(true); expect(mixer.mixes[mixer.mixes.length - 1]?.paused).toBe(true);
   });
-  it('stops existing chopping tails on mute, restart and navigation', async () => {
-    await unlock(); engine.onSound('chop'); engine.setAudio('sound', false); expect(context.voices[0].stop).toHaveBeenCalledTimes(2);
-    engine.setAudio('sound', true); engine.state.elapsed = 1; engine.notify(); engine.onSound('chop');
-    engine.start(true); expect(context.voices[1].stop).toHaveBeenCalledTimes(2);
-    engine.onSound('chop'); engine.setPhase('menu'); expect(context.voices[2].stop).toHaveBeenCalledTimes(2);
-  });
-  it('uses an immediate local percussive fallback if the sound file cannot load', async () => {
-    fetchAudio.mockRejectedValueOnce(new Error('offline')); await unlock(); engine.onSound('chop');
-    expect(context.voices).toHaveLength(0); expect(context.tones).toHaveLength(1);
-    expect(context.tones[0].start).toHaveBeenCalled(); expect(console.warn).toHaveBeenCalledOnce();
+  it('lets go of everything when the kitchen closes', () => {
+    audio.dispose(); expect(mixer.disposed).toBe(true); engine.onSound('chop'); expect(mixer.cues).toEqual([]);
+    audio = new KitchenAudio(new FakeMixer() as unknown as Mixer);
   });
 });

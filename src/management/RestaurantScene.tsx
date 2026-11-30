@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { Batch, Box, Cylinder, type InstanceSpec } from '@/scene/Primitives';
-import { CATALOG, CELL, HEIGHT, guestPatienceSeconds, width, type Furniture, type Point, type RestaurantState } from './types';
+import { CATALOG, CELL, HEIGHT, UPSTAIRS_WIDTH, UPSTAIRS_X, guestPatienceSeconds, upstairs, width, type Furniture, type Point, type RestaurantState } from './types';
 import { restaurant } from './engine';
 import { CropPlant } from './CropMesh';
 import { GardenYard } from './GardenYard';
@@ -14,6 +14,8 @@ import { RestaurantLabels, RestaurantLabelPositions } from './RestaurantLabels';
 import { FrameWatch } from '@/scene/FrameWatch';
 import { FurnitureBody, FurnitureView, Meal, RestaurantSign } from './FurnitureView';
 import { BuildGrid, PlacementFootprint } from './BuildGrid';
+import { sceneFloor } from './scene-floor';
+import { landing } from './layout';
 import { CityScenery } from './CityScenery';
 import { CityLife } from './CityLife';
 import { CityPark } from './CityPark';
@@ -22,10 +24,12 @@ import { cityMapBounds, type CityDistrict } from './city-map';
 import { CityWeather } from './CityWeather';
 import type { WeatherKind, WeatherMode } from './weather';
 import { PixelPass } from '@/scene/pixel/PixelPass';
-import { HostStand, PassLedges, Skyline, levelStage } from './RoomDressing';
+import { FestivalBunting, HostStand, PassLedges, Portraits, Skyline, StreetDressing, TrophyShelf, skylineStage } from './RoomDressing';
+import { trophyShelf } from './trophies';
+import { tierOf } from './tiers';
 import { pixelSettings } from '@/scene/pixel/pixel-settings';
 
-interface SceneProps { state: RestaurantState; building: boolean; draft: Furniture | null; selected: number | null; zoom: number; angle: number; cityView?: boolean; cityDistrict?: CityDistrict; trafficAudio?: boolean; weatherMode: WeatherMode; cover?: Cover; garden?: boolean; onBed?: (index: number) => void; onWeatherChange: (kind: WeatherKind) => void; onTile: (point: Point) => void; onSelect: (id: number) => void; }
+interface SceneProps { /** P13: which floor to show (1 is the second floor). */ floor?: 0 | 1; state: RestaurantState; building: boolean; draft: Furniture | null; selected: number | null; zoom: number; angle: number; cityView?: boolean; cityDistrict?: CityDistrict; trafficAudio?: boolean; weatherMode: WeatherMode; cover?: Cover; garden?: boolean; onBed?: (index: number) => void; onWeatherChange: (kind: WeatherKind) => void; onTile: (point: Point) => void; onSelect: (id: number) => void; }
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -112,6 +116,15 @@ const RoofGarden = memo(function RoofGarden() {
     </group>;
   })}</>;
 });
+/** P13: the second floor, drawn over the terrace: a raised deck with a rail, and the top of the stairs. */
+function UpperDeck({ stairs }: { stairs: Point | null }) {
+  const tiles = useMemo<InstanceSpec[]>(() => { const out: InstanceSpec[] = []; for (let x = 0; x < UPSTAIRS_WIDTH; x++) for (let z = 0; z < HEIGHT; z++) out.push({ position: [x * CELL, .2, z * CELL], scale: [CELL - .03, .08, CELL - .03], color: (x + z) % 2 ? '#e7d3b0' : '#dcc39a' }); return out; }, []);
+  return <group name="upper-deck">
+    <Batch items={tiles} />
+    {[[-.55, 4.5 * CELL, .1, HEIGHT * CELL], [(UPSTAIRS_WIDTH - .45) * CELL, 4.5 * CELL, .1, HEIGHT * CELL]].map(([x, z, w, d], i) => <Box key={i} position={[x, .62, z]} size={[w, .5, d]} color="#224F4A" />)}
+    {stairs && <group position={[(stairs.x - UPSTAIRS_X) * CELL, .25, stairs.z * CELL]}><Box position={[0, .02, 0]} size={[CELL * .9, .04, CELL * .9]} color="#8a5a3c" /><Box position={[0, .5, -CELL * .45]} size={[CELL * .9, .5, .06]} color="#224F4A" /></group>}
+  </group>;
+}
 function Ghost({ item, valid }: { item: Furniture; valid: boolean }) {
   const n = CATALOG[item.kind].size;
   return <group name="placement-preview">
@@ -123,24 +136,30 @@ function Ghost({ item, valid }: { item: Furniture; valid: boolean }) {
   </group>;
 }
 export default function RestaurantScene(props: SceneProps) {
-  const { state, draft, building, selected, onTile, onSelect, zoom, angle, cityView = false, cityDistrict = 'city', trafficAudio = true, weatherMode, cover = NO_COVER, garden = false, onBed = () => undefined, onWeatherChange } = props;
+  const { floor = 0, state, draft, building, selected, onTile, onSelect, zoom, angle, cityView = false, cityDistrict = 'city', trafficAudio = true, weatherMode, cover = NO_COVER, garden = false, onBed = () => undefined, onWeatherChange } = props;
   const [lost, setLost] = useState<boolean>(false), columns = width(state), patienceSeconds = guestPatienceSeconds(state);
+  // P13: the scene shows one floor; the second floor is drawn on the terrace's footprint, its items and figures shifted back by UPSTAIRS_X.
+  sceneFloor.floor = floor;
+  const up = floor === 1, here = (f: Furniture): boolean => upstairs(f.x) === up, drawn = (f: Furniture): Furniture => up ? { ...f, x: f.x - UPSTAIRS_X } : f;
+  const toReal = (p: Point): Point => up ? { x: p.x + UPSTAIRS_X, z: p.z } : p, stairs = state.furniture.find(f => f.kind === 'stairs');
+  const view = restaurant.remote?.world?.peek?.()?.view;
   const labels = useRef<Map<string, HTMLDivElement>>(new Map()), pixel = useMemo(() => pixelSettings(), []);
   return <SceneBoundary><div className="relative h-full w-full"><Canvas orthographic shadows dpr={pixel.enabled ? 1 : [1, 1.5]} style={pixel.enabled ? { imageRendering: 'pixelated' } : undefined} camera={{ position: [18, 22, 28], zoom: 35, near: .1, far: 250 }} gl={{ antialias: !pixel.enabled, alpha: false }} onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); restaurant.pause(true); setLost(true); }); }}>
     {pixel.enabled && <PixelPass k={pixel.k} />}
     <CityWeather columns={columns} mode={weatherMode} building={building} onChange={onWeatherChange} /><FrameWatch />
-    <SceneClock columns={columns} zoom={zoom} angle={angle} cityView={cityView} cityDistrict={cityDistrict} building={building} cover={cover} garden={garden} service={state.phase === 'service'} /><CityScenery columns={columns} /><CityPark /><CityBulletin /><CityLife columns={columns} audioEnabled={trafficAudio} building={building} /><Terrace columns={columns} name={state.name} stars={signStars(state.reputation)} /><HostStand /><Skyline columns={columns} stage={levelStage(restaurant.remote?.world?.peek?.()?.view.level ?? 0)} name={state.name} /><PassLedges state={state} /><RoofGarden />{restaurant.remote?.world && <GardenYard onBed={onBed} />}
-    {state.furniture.filter(f => f.id !== draft?.id).map(item => <FurnitureView key={item.id} item={item} selected={selected === item.id} onSelect={id => { if (draft) { const f = state.furniture.find(f => f.id === id); if (f) onTile({ x: f.x, z: f.z }); } else onSelect(id); }} />)}
-    {building && <BuildGrid columns={columns} draft={draft} onTile={onTile} furniture={state.furniture} />}
-    {draft && <Ghost item={draft} valid={!placementError(state, draft)} />}
+    <SceneClock columns={columns} zoom={zoom} angle={angle} cityView={cityView} cityDistrict={cityDistrict} building={building} cover={cover} garden={garden} service={state.phase === 'service'} /><CityScenery columns={columns} /><CityPark /><CityBulletin /><CityLife columns={columns} audioEnabled={trafficAudio} building={building} /><Terrace columns={columns} name={state.name} stars={signStars(state.reputation)} /><HostStand /><Skyline columns={columns} stage={skylineStage(tierOf(state))} name={state.name} /><PassLedges state={{ ...state, furniture: state.furniture.filter(here).map(drawn), guests: state.guests }} /><Portraits species={(state.album ?? []).map(a => a.species).join()} /><TrophyShelf columns={columns} trophies={trophyShelf({ awards: view?.awards, seasons: view?.season?.trophies, festivals: view?.festivals, signatures: state.signatures, tier: tierOf(state) })} /><FestivalBunting columns={columns} festivals={view?.festivals ?? 0} /><StreetDressing columns={columns} level={view?.block?.level?.level ?? 1} /><RoofGarden />{restaurant.remote?.world && <GardenYard onBed={onBed} />}
+    {up && <UpperDeck stairs={stairs ? landing(stairs) : null} />}
+    {state.furniture.filter(f => f.id !== draft?.id && here(f)).map(item => <FurnitureView key={item.id} item={drawn(item)} selected={selected === item.id} onSelect={id => { if (draft) { const f = state.furniture.find(f => f.id === id); if (f) onTile({ x: f.x, z: f.z }); } else onSelect(id); }} />)}
+    {building && <BuildGrid columns={up ? UPSTAIRS_WIDTH : columns} draft={draft && here(draft) ? drawn(draft) : null} onTile={p => onTile(toReal(p))} furniture={state.furniture.filter(here).map(drawn)} />}
+    {draft && here(draft) && <Ghost item={drawn(draft)} valid={!placementError(state, draft)} />}
     {state.staff.map(member => <Employee key={member.id} member={member} />)}
     {state.guests.map(guest => <Customer key={guest.id} guest={guest} patienceSeconds={patienceSeconds} />)}
     {state.guests.filter(g => g.stage === 'eating').map(g => {
-      const table = state.furniture.find(f => f.id === g.tableId); if (!table) return null;
-      const p = localPoint(table, g.seat === 0 ? .18 : .82, .4);
+      const table = state.furniture.find(f => f.id === g.tableId); if (!table || !here(table)) return null;
+      const p = localPoint(drawn(table), g.seat === 0 ? .18 : .82, .4);
       return <group key={g.id} position={[p.x * CELL, 1.115, p.z * CELL]}><Meal dish={g.dish} /></group>;
     })}
-    {state.dirty.map(key => { const [id, seat] = key.split(':').map(Number), table = state.furniture.find(f => f.id === id); if (!table) return null; const p = localPoint(table, seat ? .82 : .18, .4); return <group key={key} position={[p.x * CELL, 1.115, p.z * CELL]}><Cylinder radius={.22} height={.035} color="#B9AD94" /></group>; })}
+    {state.dirty.map(key => { const [id, seat] = key.split(':').map(Number), table = state.furniture.find(f => f.id === id); if (!table || !here(table)) return null; const p = localPoint(drawn(table), seat ? .82 : .18, .4); return <group key={key} position={[p.x * CELL, 1.115, p.z * CELL]}><Cylinder radius={.22} height={.035} color="#B9AD94" /></group>; })}
     <RestaurantLabelPositions labels={labels} />
     <Suspense fallback={null} />
   </Canvas><RestaurantLabels state={state} labels={labels} receipts={restaurant.incomeReceipts} paused={restaurant.paused} speed={restaurant.speed} plates={!cityView && !garden && (state.phase === 'service' || building)} />{lost && <div className="absolute inset-0 grid place-items-center bg-ink/70 p-4"><div className="paper p-6"><h2>Graphics paused</h2><p className="my-3">Reload to reconnect to your saved restaurant.</p><button className="game-button" onClick={() => window.location.reload()}>Reload restaurant</button></div></div>}</div></SceneBoundary>;

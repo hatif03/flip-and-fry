@@ -32,13 +32,18 @@ export type Pantry = Partial<Record<CropId, number>>;
 export const inStock = (pantry: Pantry, dish: Dish): boolean => DISH_INGREDIENTS[dish].every(c => (pantry[c] ?? 0) >= 1);
 export const pantryCount = (pantry: Pantry): number => CROP_IDS.reduce((sum, c) => sum + (pantry[c] ?? 0), 0);
 
-/** Experience points needed for each level (index 0 is level 1). Level gates plots, crops, the second builder and station upgrades. */
-export const LEVEL_XP = [0, 30, 80, 150, 260, 400, 600, 850, 1150, 1500] as const;
+/**
+ * Experience points needed for each level (index 0 is level 1). Level gates plots, crops, the second builder, station upgrades and the
+ * restaurant tiers (tiers.ts). Levels 11 to 20 (plan v5, P8) were paced by the progression simulator.
+ */
+export const LEVEL_XP = [0, 30, 80, 150, 260, 400, 600, 850, 1150, 1500, 3450, 5150, 6900, 8300, 10000, 11600, 13100, 14700, 16100, 17800] as const;
 export const MAX_LEVEL = LEVEL_XP.length;
 export const levelFor = (xp: number): number => { let level = 1; for (let i = 1; i < LEVEL_XP.length; i++) if (xp >= LEVEL_XP[i]) level = i + 1; return level; };
 export const nextLevelAt = (xp: number): number | null => { const level = levelFor(xp); return level >= MAX_LEVEL ? null : LEVEL_XP[level]; };
 export const plotsFor = (level: number): number => level >= 5 ? 4 : level >= 3 ? 3 : 2;
 export const BUILDERS_AT_LEVEL_4 = 2;
+/** XP for sending a neighbor the crop they asked the block for (plan v5, P24), once a day. */
+export const HELP_XP = 10;
 
 /** XP a service earns at the lock: stars count most, then guests served and the best hustle chain. */
 export const serviceXp = (stars: number, served: number, chain: number): number => stars * 15 + Math.floor(served / 2) + Math.min(10, Math.floor(chain / 3));
@@ -62,9 +67,10 @@ export function ordersFor(date: string, level: number): Order[] {
 // ---- builders and station upgrades ------------------------------------------------------------------------------------------------------
 /** The stations a builder can upgrade. A level 2 station is 15% faster for the team and tips 5% more; level 3 is 30% and 10%. */
 export const UPGRADABLE = ['prep', 'grill', 'pot', 'wok', 'oven'] as const;
-export const STATION_SPEED = .15, STATION_TIP = .05, MAX_STATION_LEVEL = 3;
+/** Station levels go to 3 on the roof, 4 at the Bistro and 5 at Fine dining (tiers.ts `station`). */
+export const STATION_SPEED = .15, STATION_TIP = .05, MAX_STATION_LEVEL = 5;
 export type UpgradeStep = { /** Share of the piece's price. */ price: number; seconds: number; /** The restaurant level needed. */ level: number };
-export const UPGRADE_STEPS: Record<2 | 3, UpgradeStep> = { 2: { price: .5, seconds: 30 * 60, level: 2 }, 3: { price: .9, seconds: 3 * 3600, level: 4 } };
+export const UPGRADE_STEPS: Record<2 | 3 | 4 | 5, UpgradeStep> = { 2: { price: .5, seconds: 30 * 60, level: 2 }, 3: { price: .9, seconds: 3 * 3600, level: 4 }, 4: { price: 1.5, seconds: 8 * 3600, level: 7 }, 5: { price: 2.4, seconds: 16 * 3600, level: 12 } };
 /** One builder, two from level 4. */
 export const buildersFor = (level: number): number => level >= 4 ? 2 : 1;
 /** Finishing a job at once costs two dollars a minute left, at least ten, and can be done once a day. */

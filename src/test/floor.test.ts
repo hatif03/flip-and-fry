@@ -3,7 +3,7 @@ import { cozyBot, datesFrom, floorPolicy, playWithHelper } from '@/management/bo
 import { createDailyHeadline } from '@/management/daily-headline';
 import { RestaurantEngine } from '@/management/engine';
 import { runService, stateHash } from '@/management/replay';
-import { CATALOG, DISHES, HOST_DELAY, HUSTLE_DECAY, INCIDENT_TTL, ORDER_DELAY, QUEUE_MAX, buyPrice, createRestaurant, dishCost, moveQuality, type RestaurantState } from '@/management/types';
+import { CATALOG, DISHES, HOST_DELAY, HUSTLE_DECAY, INCIDENT_TTL, NEW_HOST_DELAY, NEW_NIGHTS, ORDER_DELAY, NEW_ORDER_DELAY, QUEUE_MAX, hostDelay, orderDelay, buyPrice, createRestaurant, dishCost, entrance, isCozy, moveQuality, type RestaurantState } from '@/management/types';
 
 const headline = createDailyHeadline('2026-12-09');
 const opened = (mutate: (s: RestaurantState) => void = () => undefined): RestaurantEngine => {
@@ -18,7 +18,7 @@ describe('the door', () => {
   it('a party waits at the door, and the team seats it after the host delay', () => {
     const e = opened(); until(e, () => Boolean(party(e))); const g = party(e)!;
     expect(g.tableId).toBe(-1); expect(g.stage).toBe('queued');
-    seconds(e, HOST_DELAY + .3); expect(g.stage).not.toBe('queued'); expect(g.tableId).toBeGreaterThan(0);
+    seconds(e, hostDelay(e.state) + .3); expect(g.stage).not.toBe('queued'); expect(g.tableId).toBeGreaterThan(0);
   });
   it('you can seat it sooner, at the table you choose, and it cannot be seated twice or in a taken seat', () => {
     const e = opened(); until(e, () => Boolean(party(e))); const g = party(e)!, table = e.state.furniture.filter(f => f.kind === 'table')[1];
@@ -32,6 +32,19 @@ describe('the door', () => {
     const near = e.state.furniture.some(f => CATALOG[f.kind].comfort > 0 && Math.max(Math.abs(f.x - cosy.x), Math.abs(f.z - cosy.z)) <= 2);
     expect(e.seat(g.id, cosy.id, 0)).toBeNull(); expect(g.cozy).toBe(near);
   });
+  it('a new player gets longer before the team steps in, for three nights only (G5)', () => {
+    const rookie = createRestaurant(); rookie.rookie = true;
+    expect([hostDelay(createRestaurant()), orderDelay(createRestaurant())]).toEqual([HOST_DELAY, ORDER_DELAY]);
+    expect([hostDelay(rookie), orderDelay(rookie)]).toEqual([NEW_HOST_DELAY, NEW_ORDER_DELAY]);
+    expect(hostDelay({ ...rookie, history: Array(NEW_NIGHTS).fill(null) })).toBe(HOST_DELAY);
+    const e = opened(s => { s.rookie = true; }); until(e, () => Boolean(party(e))); const g = party(e)!;
+    seconds(e, HOST_DELAY + .3); expect(g.stage).toBe('queued'); seconds(e, NEW_HOST_DELAY - HOST_DELAY); expect(g.stage).not.toBe('queued');
+  });
+  it('the starter table nearest the door is a cosy one (L6)', () => {
+    const s = createRestaurant(), tables = s.furniture.filter(f => f.kind === 'table');
+    const nearest = tables.reduce((a, b) => Math.abs(b.x - entrance.x) + Math.abs(b.z - entrance.z) < Math.abs(a.x - entrance.x) + Math.abs(a.z - entrance.z) ? b : a);
+    expect(isCozy(s.furniture, nearest)).toBe(true);
+  });
   it('the door holds only so many, and a party that waits too long walks away', () => {
     const e = opened(s => { s.furniture = s.furniture.filter(f => f.kind !== 'table' || f.id === 3); }); // one table, so the door fills up
     seconds(e, 140); expect(e.state.guests.filter(g => g.stage === 'queued').length).toBeLessThanOrEqual(QUEUE_MAX); expect(e.state.totals.missed).toBeGreaterThan(0);
@@ -42,7 +55,7 @@ describe('orders, dishes and tables', () => {
   it('a guest who has sat down is taken an order by you, or by a server after the order delay', () => {
     const e = opened(); until(e, () => Boolean(party(e))); const a = party(e)!; e.seat(a.id, 3, 0); until(e, () => a.stage === 'seated');
     expect(e.order(a.id)).toBeNull(); expect(a.stage).toBe('waiting'); expect(e.order(a.id)).toMatch(/no order/);
-    until(e, () => Boolean(party(e))); const b = party(e)!; e.seat(b.id, 4, 0); until(e, () => b.stage === 'seated'); seconds(e, ORDER_DELAY + .3); expect(b.stage).not.toBe('seated');
+    until(e, () => Boolean(party(e))); const b = party(e)!; e.seat(b.id, 4, 0); until(e, () => b.stage === 'seated'); seconds(e, orderDelay(e.state) + .3); expect(b.stage).not.toBe('seated');
   });
   it('you can carry a finished dish yourself, and clear a dirty seat before a server does', () => {
     const e = opened(); let served = 0, cleared = false;
@@ -77,7 +90,7 @@ describe('the hustle chain', () => {
 
 describe('the station move', () => {
   it('is scored from how far through the dish it is: best near the middle', () => {
-    expect([.5, .4, .62].map(moveQuality)).toEqual([3, 3, 3]); expect([.25, .75].map(moveQuality)).toEqual([2, 2]); expect([.05, .95].map(moveQuality)).toEqual([1, 1]);
+    expect([.5, .4, .62].map(r => moveQuality(r))).toEqual([3, 3, 3]); expect([.25, .75].map(r => moveQuality(r))).toEqual([2, 2]); expect([.05, .95].map(r => moveQuality(r))).toEqual([1, 1]);
   });
   it('a well-timed move forgives a slightly late plate, can be made once, and a rough one costs nothing', () => {
     const e = opened(s => { s.staff = s.staff.filter(m => m.role !== 'chef'); s.menu.burger.enabled = false; });

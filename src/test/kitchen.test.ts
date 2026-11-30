@@ -1,3 +1,4 @@
+import { pad } from './scores';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitchenEngine } from '../game/engine';
 import { makeStations, recipeFor, RECIPES, starsFor } from '../game/config';
@@ -95,6 +96,6 @@ describe('simulation reliability',()=>{
  it('saves bests by mode, unlocks next layout, and never downgrades a best',()=>{game.state.orderPoints=300;game.state.score=300;game.finish();expect(game.state.results?.newBest).toBe(true);expect(game.unlocked(1)).toBe(true);expect(game.unlocked(1,'coop')).toBe(false);expect(loadProgress().solo[0]).toBe(300);game.start();game.state.score=10;game.finish();expect(loadProgress().solo[0]).toBe(300);expect(game.state.results?.newBest).toBe(false);});
  it('ends once at 180 seconds and score breakdown reconciles',()=>{cook('salad');tick(181);expect(game.state.phase).toBe('results');const r=game.state.results!;expect(r.score).toBe(r.orderPoints+r.tips-r.penalties);expect(r.stars).toBe(starsFor(r.score,r.level,r.mode));});
  it('every level keeps essential stations and unique identities',()=>{for(let level=0;level<3;level++){const sts=makeStations(level);expect(new Set(sts.map(s=>s.id)).size).toBe(sts.length);for(const kind of ['sink','plates','dirty','serve','extinguisher','trash','board','grill'])expect(sts.some(s=>s.kind===kind)).toBe(true);}});
- it('rejects malformed persisted scores',()=>{storage.set('kitchen-rush-progress-v1','{"solo":["bad",null,-2],"coop":[]}');expect(loadProgress()).toEqual({solo:[0,0,0],coop:[0,0,0]});});
+ it('rejects malformed persisted scores',()=>{storage.set('kitchen-rush-progress-v1','{"solo":["bad",null,-2],"coop":[]}');expect(loadProgress()).toEqual({solo:pad([0,0,0]),coop:pad([0,0,0])});});
  it('burger recipe includes exactly the approved ingredients',()=>{expect(RECIPES.burger.parts).toEqual(['lettuce:chopped','tomato:chopped','patty:cooked','bun:raw']);});
 });

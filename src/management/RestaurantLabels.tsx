@@ -24,7 +24,7 @@ export function RestaurantLabels({ state, labels, receipts = [], paused = false,
         className="pointer-events-none invisible absolute left-0 top-0 z-[2] flex w-max flex-col items-center">
         <span aria-hidden="true" data-label-line className="pointer-events-none absolute left-1/2 top-1/2 -z-10 w-px origin-top bg-ink/35" />
         {receipt && <GuestPayment key={receipt.id} receipt={receipt} age={state.clock - receipt.clock} paused={paused} speed={speed} />}
-        <GuestSatisfactionBar special={guest.special} id={guest.id} value={value} mood={guestMood(value, guest.stage, guest.happy)} stage={guest.stage} thought={guestThought(guest, patience)} neighbor={guest.visitor} />
+        <GuestSatisfactionBar special={guest.special} id={guest.id} value={value} mood={guestMood(value, guest.stage, guest.happy)} stage={guest.stage} thought={guestThought(guest, patience, state.shift === 'banquet')} neighbor={guest.visitor} />
       </div>;
     })}
     {plates && state.furniture.filter(f => f.kind === 'table').map(table => {
@@ -32,7 +32,7 @@ export function RestaurantLabels({ state, labels, receipts = [], paused = false,
       const id = `furniture-${table.id}`, cozy = isCozy(state.furniture, table);
       return <div key={id} ref={element => { if (element) labels.current.set(id, element); else labels.current.delete(id); }} data-anchor-height="1.5" data-table-plate={tableNumber(state.furniture, table.id)}
         className="pointer-events-none invisible absolute left-0 top-0 z-[1] w-max">
-        <span className="flex min-w-6 items-center justify-center gap-0.5 rounded-md border-2 border-ink/70 bg-paper px-1 font-display text-xs leading-5 text-ink shadow-sm" aria-hidden="true">{tableNumber(state.furniture, table.id)}{cozy && <span className="text-[10px] text-gold">✦</span>}</span>
+        <span className="flex min-w-6 items-center justify-center gap-0.5 rounded-md border-2 border-ink/70 bg-paper px-1 font-display text-xs leading-5 text-ink shadow-sm" aria-hidden="true">{tableNumber(state.furniture, table.id)}{cozy && <span className="text-[10px] text-gold">✦</span>}{state.privateTables?.includes(table.id) && <span className="text-[10px] text-gold">♛</span>}</span>
       </div>;
     })}
     {state.staff.filter(member => member.task === 'cooking').map(member => {
@@ -55,7 +55,8 @@ export function RestaurantLabelPositions({ labels }: { labels: LabelRegistry }) 
     for (const [id, element] of labels.current) {
       let object = objects.current.get(id);
       if (!object?.parent) { object = scene.getObjectByName(id); if (object) objects.current.set(id, object); }
-      if (!object) { element.style.visibility = 'hidden'; continue; }
+      let shown = Boolean(object); for (let o: THREE.Object3D | null = object ?? null; o && shown; o = o.parent) shown = o.visible; // a figure on the other floor (P13) hides its label
+      if (!object || !shown) { element.style.visibility = 'hidden'; continue; }
       object.updateWorldMatrix(true, false);
       point.set(0, Number(element.dataset.anchorHeight), 0).applyMatrix4(object.matrixWorld).project(camera);
       if (point.z < -1 || point.z > 1) { element.style.visibility = 'hidden'; continue; }

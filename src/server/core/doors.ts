@@ -7,6 +7,12 @@ import type { StoredRun } from '../../shared/api';
 import { keys, loadPark, utcDate, type Deps, type Fail, type Player } from './game';
 import { SAMPLES, sampleState } from './samples';
 import { withinRate } from './store';
+import { SHOWCASE_KEY, SHOWCASE_LIST, TIER_SCALE } from './showcase';
+import { TIERS, tierOf } from '../../management/tiers';
+import { trophyShelf } from '../../management/trophies';
+import { loadWorld } from './worldstore';
+import { seasonStep } from '../../management/season';
+import type { ShowcaseView } from '../../shared/api';
 
 /**
  * Open doors and the bulletin. A kitchen can be left open after a night; a neighbor visits by having one service played in it with
@@ -14,7 +20,8 @@ import { withinRate } from './store';
  * verifiable and cannot be forged, and it never touches the host's saved restaurant, cash or stars. The host gets a short canned note.
  */
 
-type StoredDoor = { host: string | null; kitchen: string; style: string; blurb: string; state: RestaurantState };
+/** `trophies`: the host's trophy shelf labels when the door was opened (P19), from verified data only. Absent on older doors. */
+type StoredDoor = { host: string | null; kitchen: string; style: string; blurb: string; state: RestaurantState; trophies?: string[] };
 export const doorKey = (uid: string): string => `door:${uid}`;
 const bulletinKey = (uid: string): string => `bulletin:${uid}`;
 export const DOORS_KEY = 'doors', VISITED_KEY = (date: string): string => `visited:${date}`;
@@ -33,7 +40,8 @@ export async function setDoor(deps: Deps, user: Player, open: boolean, allowed: 
   if (!rawRun) return fail(409, 'Close a night first, then you can leave your door open.');
   const run = JSON.parse(rawRun) as StoredRun, park = await loadPark(deps, user); if ('status' in park) return park;
   const state: RestaurantState = { ...park.state, visitors: [], phase: 'planning' };
-  const door: StoredDoor = { host: VISITOR_NAME.test(user.name) ? user.name : null, kitchen: state.name, style: houseStyle(state), blurb: cardThought(run.night.card), state };
+  const world = await loadWorld(deps.store, user.id), trophies = trophyShelf({ awards: world.awards, seasons: world.trophies, festivals: world.festivals?.length, signatures: state.signatures, tier: tierOf(state) }).map(t => t.label);
+  const door: StoredDoor = { host: VISITOR_NAME.test(user.name) ? user.name : null, kitchen: state.name, style: houseStyle(state), blurb: cardThought(run.night.card), state, ...(trophies.length ? { trophies } : {}) };
   await deps.store.set(doorKey(user.id), JSON.stringify(door), { expiration: new Date(deps.now() + DOOR_TTL * 1000) });
   await deps.store.zAdd(DOORS_KEY, { member: user.id, score: deps.now() }); await deps.store.expire(DOORS_KEY, DOOR_TTL);
   return { ok: true, value: { open: true } };
@@ -55,7 +63,7 @@ async function loadDoor(deps: Deps, id: string): Promise<StoredDoor | null> {
     return state.success && typeof door.kitchen === 'string' ? { ...door, state: state.data as RestaurantState } : null;
   } catch { return null; }
 }
-const summary = (id: string, door: StoredDoor): DoorSummary => ({ id, kind: id.startsWith('sample-') ? 'sample' : 'real', kitchen: door.kitchen, style: door.style, host: door.host, blurb: door.blurb });
+const summary = (id: string, door: StoredDoor): DoorSummary => ({ id, kind: id.startsWith('sample-') ? 'sample' : 'real', kitchen: door.kitchen, style: door.style, host: door.host, blurb: door.blurb, ...(door.trophies?.length ? { trophies: door.trophies } : {}) });
 
 /** One kitchen by its id, whether or not it is among the newest, or null if its door is closed. */
 export async function doorSummary(deps: Deps, id: string): Promise<DoorSummary | null> { const door = await loadDoor(deps, id); return door ? summary(id, door) : null; }
@@ -109,4 +117,15 @@ export async function visitDoor(deps: Deps, user: Player, doorId: string, dish: 
 export async function readBulletin(deps: Deps, user: Player): Promise<BulletinNote[]> {
   const rows = await deps.store.zRange(bulletinKey(user.id), 0, 9, { reverse: true });
   return rows.flatMap(row => { try { const n = JSON.parse(row.member) as BulletinNote; return typeof n.visitor === 'string' && typeof n.line === 'string' && typeof n.thought === 'string' ? [n] : []; } catch { return []; } });
+}
+
+/** The street showcase (P23): the top restaurants by tier, then season points. Named only while the door is open. */
+export async function listShowcase(deps: Deps, user: Player): Promise<ShowcaseView> {
+  const top = await deps.store.zRange(SHOWCASE_KEY, 0, SHOWCASE_LIST - 1, { reverse: true, by: 'rank' });
+  const rows = await Promise.all(top.map(async (m, i) => {
+    const tier = Math.max(1, Math.min(TIERS.length, Math.floor(m.score / TIER_SCALE))), points = m.score % TIER_SCALE, raw = await deps.store.get(doorKey(m.member));
+    let name: string | null = null; try { name = raw ? (JSON.parse(raw) as StoredDoor).kitchen : null; } catch { name = null; }
+    return { rank: i + 1, tier, tierName: TIERS[tier - 1].name, step: seasonStep({ id: 0, points }), name, mine: m.member === user.id };
+  }));
+  return { date: utcDate(deps.now()), rows };
 }

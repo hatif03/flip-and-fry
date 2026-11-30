@@ -1,3 +1,5 @@
+import { goalScale } from './tiers';
+import { BANQUET_TIER, banquetDay } from './banquet';
 import { useEffect, useState } from 'react';
 import { Award, ChefHat, Coins, Flame, Heart, Lightbulb, Moon, Route, Sparkles, Star, Trash2 } from 'lucide-react';
 import { headlineTip } from './headline-tips';
@@ -11,7 +13,8 @@ import { cn } from '@/lib/utils';
 import { restaurant } from './engine';
 import { money } from './format';
 import { createDailyHeadline, formatDate, shiftDate } from './daily-headline';
-import { CATALOG, RESEARCH, SHIFTS, SHIFT_NAMES, capacity, researched, type RestaurantState } from './types';
+import { CATALOG, RESEARCH, SHIFTS, SHIFT_NAMES, capacity, researched, type RestaurantState, type Shift } from './types';
+import { tierOf } from './tiers';
 import type { BoardView } from '../shared/api';
 import { NOTE_MAX, flairForStreak, neighborLine } from './social';
 import { goalText, LUNCH_STARS } from './stars';
@@ -40,13 +43,13 @@ export function hintLine(phase: 'planning' | 'service' | 'report', firstNight: b
 export function ShiftPicker() {
   const remote = restaurant.remote, state = restaurant.state;
   if (!remote?.today || state.phase !== 'planning' || state.history.length === 0) return null;
-  const { run, lunchRun } = remote.today, done = { lunch: lunchRun, dinner: run };
+  const { run, lunchRun } = remote.today, done: Partial<Record<Shift, typeof run>> = { lunch: lunchRun, dinner: run };
   return <div role="group" aria-label="Choose the service" data-tour="shifts" className="pointer-events-none absolute inset-x-3 bottom-[104px] z-[6] flex justify-center sm:bottom-[112px]">
     <div className="pointer-events-auto flex gap-1 rounded-xl border-2 border-teal/80 bg-paper/95 p-1 shadow-md">
-      {SHIFTS.map(shift => {
+      {SHIFTS.filter(shift => shift !== 'banquet' || (tierOf(state) >= BANQUET_TIER && banquetDay(remote.today!.date))).map(shift => {
         const got = done[shift]?.stars.stars, on = state.shift === shift;
         return <button key={shift} type="button" aria-pressed={on} onClick={() => restaurant.setShift(shift)} className={cn('flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold', on ? 'bg-teal text-paper' : 'text-teal')}>
-          <span>{SHIFT_NAMES[shift]}</span><span className={cn('font-normal', on ? 'text-paper/80' : 'text-ink/55')}>{shift === 'lunch' ? '1 min' : '2½ min'}</span>
+          <span>{SHIFT_NAMES[shift]}</span><span className={cn('font-normal', on ? 'text-paper/80' : 'text-ink/55')}>{shift === 'lunch' ? '1 min' : shift === 'banquet' ? '5 courses' : '2½ min'}</span>
           {got !== undefined && <span aria-label={`${got} of ${shift === 'lunch' ? 3 : 3} stars today`} className="text-gold">{'★'.repeat(got) || '·'}</span>}
         </button>;
       })}
@@ -58,7 +61,7 @@ export function ShiftPicker() {
 export function DailyBar() {
   const remote = restaurant.remote;
   if (!remote?.today) return null;
-  const { today, result } = remote, streak = result?.streak ?? today.streak, goal = goalText(today.headline.id, restaurant.state.history.length + (result ? 0 : 1), restaurant.state.shift);
+  const { today, result } = remote, streak = result?.streak ?? today.streak, goal = goalText(today.headline.id, restaurant.state.history.length + (result ? 0 : 1), restaurant.state.shift, goalScale(restaurant.state));
   // From the second night: what to do about today's headline, with the panel that does it (the first night belongs to the guide).
   const tip = restaurant.state.history.length >= 1 && restaurant.state.phase === 'planning' ? headlineTip(today.headline.id, restaurant.state) : null;
   return <aside aria-label="Today" className="pointer-events-auto mx-auto mt-1.5 max-w-[1600px] rounded-xl border border-paper/70 bg-teal/95 px-3 py-1.5 text-paper shadow-[0_3px_0_#0e2a2766] sm:mt-2 sm:rounded-2xl sm:px-4">
@@ -173,7 +176,7 @@ export function reputationLine(before: number, after: number): string {
 const ordinal = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
 
 /** Today's board in a few lines: your place first, then the top three. It loads after the card opens and says nothing if it cannot. */
-export function TodaysBoard({ shift = 'dinner' }: { shift?: 'lunch' | 'dinner' } = {}) {
+export function TodaysBoard({ shift = 'dinner' }: { shift?: Shift } = {}) {
   const remote = restaurant.remote, [view, setView] = useState<BoardView | null>(null);
   useEffect(() => { let live = true; void remote?.board?.(shift).then(r => { if (live && !('error' in r)) setView(r); }); return () => { live = false; }; }, [remote, shift]);
   if (!view || view.entries.length === 0) return null;

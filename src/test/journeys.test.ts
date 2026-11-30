@@ -49,6 +49,15 @@ describe('which planning changes become interaction events', () => {
   it('does not touch the network or throw when journeys are off', () => { expect(() => { noJourneys.start(); noJourneys.progress(.3, 'x'); noJourneys.interaction('a', 'b'); noJourneys.clear(); }).not.toThrow(); expect(noJourneys.id()).toBeUndefined(); });
 });
 
+describe('the guide in the journeys (H1)', () => {
+  it('reports each guide step once, by its allowlisted id', async () => {
+    const { calls, journeys } = recorder(), engine = new RestaurantEngine(undefined, () => 0), session = new Session(engine, network(), idle, journeys);
+    await session.start(); calls.length = 0;
+    session.tour.mark('welcome'); session.tour.mark('welcome'); session.tour.mark('skip');
+    expect(calls).toEqual([{ kind: 'interaction', a: 'tour', b: 'welcome' }, { kind: 'interaction', a: 'tour', b: 'skip' }]);
+  });
+});
+
 describe('the journey around one service', () => {
   it('starts on Open, reports interactions, then 0.3, 0.6 and 0.9 once each and in order', async () => {
     const { calls, journeys } = recorder(), engine = new RestaurantEngine(undefined, () => 0), session = new Session(engine, network(), idle, journeys);

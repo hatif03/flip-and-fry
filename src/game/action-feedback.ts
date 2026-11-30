@@ -6,7 +6,7 @@ export const MAX_ACTION_EFFECTS = 8;
 export const PARTICLES_PER_ACTION = 16;
 
 const INGREDIENT_COLORS: Record<Ingredient, string> = {
-  lettuce: '#3B9C98', tomato: '#DC533C', patty: '#B76544', bun: '#F2B743',
+  lettuce: '#3B9C98', tomato: '#DC533C', patty: '#B76544', bun: '#F2B743', dough: '#E8C98F', potato: '#C9A15C', noodles: '#F2C14E',
 };
 const PLACE_POSES = [[0, 1], [.065, .8], [.16, 1.16], [.3, .97], [.42, 1]] as const;
 const WASH_POSES = [[0, 1], [.085, .76], [.22, 1.22], [.4, .94], [.6, 1]] as const;

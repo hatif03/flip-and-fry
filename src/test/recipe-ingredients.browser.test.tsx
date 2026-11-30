@@ -8,9 +8,13 @@ import type { Recipe } from '@/game/types';
 const expected: Record<Recipe, string[]> = {
   salad: ['Chopped lettuce', 'Chopped tomato'],
   burger: ['Chopped lettuce', 'Chopped tomato', 'Grilled patty', 'Bun'],
+  soup: ['Stewed tomato'],
+  flatbread: ['Baked dough', 'Chopped tomato'],
+  fries: ['Fried potato'],
+  stirfry: ['Tossed noodles', 'Chopped lettuce'],
 };
 
-test.each(['salad', 'burger'] as const)('%s shows precisely its required ingredients as accessible icons', async recipe => {
+test.each(['salad', 'burger', 'soup', 'flatbread', 'fries', 'stirfry'] as const)('%s shows precisely its required ingredients as accessible icons', async recipe => {
   const screen = await render(<RecipeIngredients recipe={recipe} compact />);
   const list = screen.getByRole('list', { name: `${RECIPES[recipe].name} ingredients` });
   expect(list.getByRole('listitem').all()).toHaveLength(RECIPES[recipe].parts.length);

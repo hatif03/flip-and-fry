@@ -16,6 +16,7 @@ function start(level: number, mode: Mode, practice = false): KitchenEngine {
   const game = new KitchenEngine();
   game.state.progress = { solo: [1000, 1000, 1000], coop: [1000, 1000, 1000] };
   game.select(level, mode); game.start(practice);
+  game.state.hazardNext = 99; // the base pacing rule, without the hazard timetable (hazards.test.ts covers that)
   return game;
 }
 function tick(game: KitchenEngine, seconds: number): void {
@@ -137,8 +138,8 @@ describe.each(cases)('$mode shift $level service pacing', ({ level, mode, arriva
   });
 });
 
-it.each(['solo', 'coop'] as const)('%s has strictly faster arrivals and less patience with every shift', mode => {
-  const paces = SHIFTS.map(shift => shift.service[mode]);
+it.each(['solo', 'coop'] as const)('%s has strictly faster arrivals and less patience with every shift of the first tier', mode => {
+  const paces = SHIFTS.slice(0, 3).map(shift => shift.service[mode]);
   for (let level = 1; level < paces.length; level++) {
     expect(paces[level].arrivalSeconds).toBeLessThan(paces[level - 1].arrivalSeconds);
     expect(paces[level].patienceSeconds).toBeLessThan(paces[level - 1].patienceSeconds);

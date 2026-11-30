@@ -6,29 +6,35 @@ import { createDinerRig } from '@/scene/diner-model';
 import { createChefArmPoser } from '@/scene/chef-arm';
 import { useReducedMotionQuery } from '@/hooks/use-reduced-motion';
 import { restaurant } from './engine';
-import { CELL, type Guest, type Staff } from './types';
+import { onShownFloor, shownX } from './scene-floor';
+import { loadOutfits } from '@/game/storage';
+import { CELL, TAKEAWAY_TABLE, type Guest, type Staff } from './types';
 import { Meal } from './FurnitureView';
 import { MODELS } from '@/game/assets';
 import { guestMood, guestSatisfaction } from './satisfaction';
 import { GeneratedProp } from '@/scene/GeneratedModel';
 
 export function Employee({ member }: { member: Staff }) {
-  const rig = useMemo(() => createChefRig(member.role === 'server' ? 1 : 0), [member.role]);
+  const rig = useMemo(() => createChefRig(member.role === 'chef' ? 0 : 1), [member.role]);
   const group = useRef<THREE.Group>(null), poseArm = useMemo(createChefArmPoser, []), reduced = useReducedMotionQuery();
   const visualTime = useRef<number>(restaurant.state.clock);
-  const initial = useRef({ position: [member.x * CELL, .09, member.z * CELL] as [number, number, number], rotation: [0, member.yaw, 0] as [number, number, number] });
+  const initial = useRef({ position: [shownX(member.x) * CELL, .09, member.z * CELL] as [number, number, number], rotation: [0, member.yaw, 0] as [number, number, number] });
   const outfit = restaurant.state.outfit;
-  useEffect(() => { rig.setOutfit(member.role === 'chef' ? { hat: outfit.hat, apron: outfit.apron } : { hat: 'teal', apron: 'teal' }); if (member.role === 'server') rig.hat.visible = false; }, [rig, member.role, outfit.hat, outfit.apron]);
+  // X7: the head chef wears your hat pin from the kitchen save (the server only keeps a pin your kitchen stars have earned).
+  const head = restaurant.state.staff.find(m => m.role === 'chef')?.id === member.id, pin = head ? loadOutfits()[0].pin : undefined;
+  useEffect(() => { rig.setOutfit(member.role === 'chef' ? { hat: outfit.hat, apron: outfit.apron, ...(pin ? { pin } : {}) } : member.role === 'bartender' ? { hat: 'dusk', apron: 'gold' } : { hat: 'teal', apron: 'teal' }); if (member.role !== 'chef') rig.hat.visible = false; }, [rig, member.role, outfit.hat, outfit.apron, pin]);
   useEffect(() => () => rig.dispose(), [rig]);
   useFrame((_, dt) => {
     if (!group.current) return;
+    group.current.visible = onShownFloor(member.x);
     const active = !restaurant.paused && restaurant.state.phase === 'service';
     if (active) visualTime.current += (restaurant.state.clock - visualTime.current) * (1 - Math.exp(-dt * 22));
     const t = visualTime.current, moving = member.route.length > 0, working = member.task === 'cooking';
     if (active || restaurant.state.phase !== 'service') {
       const smooth = restaurant.state.phase === 'service' ? 1 - Math.exp(-dt * 22) : 1;
-      group.current.position.x += (member.x * CELL - group.current.position.x) * smooth;
-      group.current.position.z += (member.z * CELL - group.current.position.z) * smooth;
+      const tx = shownX(member.x) * CELL, jump = Math.abs(tx - group.current.position.x) > 3 * CELL; // a staircase step is a jump, not a slide (P13)
+      group.current.position.x += (tx - group.current.position.x) * (jump ? 1 : smooth);
+      group.current.position.z += (member.z * CELL - group.current.position.z) * (jump ? 1 : smooth);
     }
     const delta = Math.atan2(Math.sin(member.yaw - group.current.rotation.y), Math.cos(member.yaw - group.current.rotation.y));
     if (!restaurant.paused) group.current.rotation.y += delta * (1 - Math.exp(-dt * 14));
@@ -53,18 +59,20 @@ export function Customer({ guest, patienceSeconds }: { guest: Guest; patienceSec
   const rig = useMemo(() => createDinerRig(guest.species, guest.id), [guest.species, guest.id]);
   const group = useRef<THREE.Group>(null), poseArm = useMemo(createChefArmPoser, []), reduced = useReducedMotionQuery();
   const visualTime = useRef<number>(restaurant.state.clock);
-  const initial = useRef({ position: [guest.x * CELL, .1, guest.z * CELL] as [number, number, number], rotation: [0, guest.yaw, 0] as [number, number, number] });
+  const initial = useRef({ position: [shownX(guest.x) * CELL, .1, guest.z * CELL] as [number, number, number], rotation: [0, guest.yaw, 0] as [number, number, number] });
   useEffect(() => () => rig.dispose(), [rig]);
   useFrame((_, dt) => {
     if (!group.current) return;
-    const seated = !['queued', 'arriving', 'leaving'].includes(guest.stage), eating = guest.stage === 'eating';
+    const seated = guest.tableId !== TAKEAWAY_TABLE && !['queued', 'arriving', 'leaving'].includes(guest.stage), eating = guest.stage === 'eating';
+    group.current.visible = onShownFloor(guest.x);
     const active = !restaurant.paused && restaurant.state.phase === 'service';
     if (active) visualTime.current += (restaurant.state.clock - visualTime.current) * (1 - Math.exp(-dt * 22));
     const t = visualTime.current, gait = !reduced.matches && guest.route.length > 0 ? Math.sin(t * 10 + guest.id) * .42 : 0;
     if (active) {
       const smooth = 1 - Math.exp(-dt * 22);
-      group.current.position.x += (guest.x * CELL - group.current.position.x) * smooth;
-      group.current.position.z += (guest.z * CELL - group.current.position.z) * smooth;
+      const tx = shownX(guest.x) * CELL, jump = Math.abs(tx - group.current.position.x) > 3 * CELL;
+      group.current.position.x += (tx - group.current.position.x) * (jump ? 1 : smooth);
+      group.current.position.z += (guest.z * CELL - group.current.position.z) * (jump ? 1 : smooth);
     }
     group.current.position.y = seated ? .075 : .1;
     const delta = Math.atan2(Math.sin(guest.yaw - group.current.rotation.y), Math.cos(guest.yaw - group.current.rotation.y));

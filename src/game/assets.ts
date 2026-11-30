@@ -14,7 +14,4 @@ export const CITY_CAR: ModelAsset = { url: '/assets/models/car.glb', front: 'neg
 export const AUDIO = {
   cityEngine: '/assets/audio/engine.mp3',
   cityHorn: '/assets/audio/horn.mp3',
-  chop: '/assets/audio/chop.mp3',
-  music: '/assets/audio/music.mp3',
-  served: '/assets/audio/served.mp3',
 };

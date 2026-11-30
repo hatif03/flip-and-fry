@@ -26,6 +26,6 @@ describe('road ahead: always a next goal within reach', () => {
     expect(levelUnlocks(3).join(' ')).toMatch(/garden plot.*chilies seeds.*dough/);
     expect(levelUnlocks(4).join(' ')).toMatch(/scallions.*pickles.*second builder/);
     expect(levelUnlocks(5).join(' ')).toMatch(/garden plot.*mushrooms/);
-    expect(levelUnlocks(7)).toEqual([]);
+    expect(levelUnlocks(8)).toEqual([]); expect(levelUnlocks(7)).toEqual(['level-4 stations at a Bistro']);
   });
 });

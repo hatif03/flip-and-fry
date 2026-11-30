@@ -4,11 +4,12 @@ import { vi } from 'vitest';
 import { ShareScore } from '@/components/ShareScore';
 import { ResultsScreen } from '@/components/KitchenUI';
 import { KitchenEngine } from '@/game/engine';
-import { canShareScorecard, createScorecard, scorecardDetails, SCORECARD_SIZE } from '@/game/scorecard';
+import { canShareScorecard, createScorecard, scorecardDataUri, scorecardDetails, SCORECARD_SIZE } from '@/game/scorecard';
+import { pngFromDataUri } from '@/server/core/media';
 import type { Results } from '@/game/types';
 import '@/index.css';
 
-const result: Results = { score: 620, orderPoints: 500, tips: 140, penalties: 20, served: 10, missed: 1, stars: 2, level: 0, mode: 'coop', newBest: true, unlocked: true };
+const result: Results = { score: 620, orderPoints: 500, tips: 140, penalties: 20, served: 10, missed: 1, gained: 0, stars: 2, level: 0, mode: 'coop', newBest: true, unlocked: true };
 const initialShare = Object.getOwnPropertyDescriptor(navigator, 'share');
 const initialCanShare = Object.getOwnPropertyDescriptor(navigator, 'canShare');
 function shareSupport(share: Navigator['share'] | undefined, canShare: Navigator['canShare'] | undefined): void {
@@ -50,6 +51,10 @@ test('exports a real high-resolution PNG with accurate result text and earned st
   expect(Array.from(ctx.getImageData(642, 464, 1, 1).data)).toEqual([246, 231, 202, 255]);
 });
 
+test('the half-size scorecard for a comment is a PNG small enough for the server to upload (V6)', async () => {
+  const uri = await scorecardDataUri({ score: 640, orderPoints: 520, tips: 160, penalties: 40, served: 9, missed: 2, stars: 2, gained: 1, level: 3, mode: 'solo', newBest: true, unlocked: false });
+  expect(uri.startsWith('data:image/png;base64,')).toBe(true); expect(pngFromDataUri(uri)).not.toBeNull();
+});
 test('keeps zero and negative scores truthful and does not invent personal bests', async () => {
   const drawn = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
   for (const score of [0, -40]) {

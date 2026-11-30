@@ -1,10 +1,12 @@
 import type { Action } from '../management/actions';
+import type { Shift } from '../management/types';
+import type { Skills } from '../management/skills';
 import { noJourneys, interactionName, type Journeys } from './journeys';
 import { shiftLength } from '../management/types';
 import type { RemoteSession, RestaurantEngine } from '../management/engine';
 import { stateHash } from '../management/replay';
 import { houseStyle, type NeighborhoodView, type VisitResult } from '../management/social';
-import type { BoardView, ErrorResponse, LockResponse, OpenResponse, SaveResponse, TodayResponse, TourId, WorldResponse, WorldView } from '../shared/api';
+import type { BoardView, ErrorResponse, LockResponse, OpenResponse, SaveResponse, TodayResponse, TourId, WorldResponse, WorldView, ShowcaseView } from '../shared/api';
 
 /** One round trip to /api. Injected so the session is tested against the real server rules without a network. */
 export type Http = (method: 'GET' | 'POST', path: string, body?: unknown, headers?: Record<string, string>) => Promise<{ status: number; body: unknown }>;
@@ -38,7 +40,7 @@ export class Session implements RemoteSession {
   private chain: Promise<unknown> = Promise.resolve();
   private timer: unknown = null;
   private openDate: string | null = null;
-  private openShift: 'lunch' | 'dinner' = 'dinner';
+  private openShift: Shift = 'dinner';
   private watching = false;
   private wasService = false;
   private sentFirstGuest = false;
@@ -49,6 +51,8 @@ export class Session implements RemoteSession {
     mark: (id: TourId): void => {
       if (this.tour.seen.has(id)) return;
       this.tour.seen.add(id); this.engine.notify();
+      // The guide's funnel for the journeys dashboard (plan v5, H1): the step's id is from the allowlist, never free text.
+      this.journeys.interaction('tour', id);
       void this.http('POST', '/api/tour', { id }).catch(() => undefined);
     },
   };
@@ -147,7 +151,7 @@ export class Session implements RemoteSession {
     this.wasService = phase === 'service';
   }
 
-  private async close(date: string, shift: 'lunch' | 'dinner'): Promise<void> {
+  private async close(date: string, shift: Shift): Promise<void> {
     await this.enqueue(async () => {
       await Promise.resolve(this.onClosing?.()).catch(() => undefined); // withdraw a hosted night before it is locked
       const journeyId = this.journeys.id(), r = await this.http('POST', '/api/lock', { date, actions: this.serviceLog, shift }, journeyId ? { 'x-devvit-journey-id': journeyId } : undefined);
@@ -159,7 +163,7 @@ export class Session implements RemoteSession {
       this.rev = lock.rev; this.result = lock; this.serviceLog = []; this.journeys.clear(); // the server wrote the official end with the replayed score
       // The server's replay is the only receipt that counts. If this preview disagrees, the server's park wins.
       if (stateHash(this.engine.state) !== lock.hash) this.engine.adopt(lock.park);
-      if (this.today) this.today = { ...this.today, rev: lock.rev, park: lock.park, streak: lock.streak, ...(lock.shift === 'lunch' ? { lunchRun: lock.official ? stored(lock) : this.today.lunchRun } : { run: lock.official ? stored(lock) : this.today.run, community: { opens: this.today.community.opens, locks: this.today.community.locks + (lock.official && !lock.replaced && !this.today.run ? 1 : 0) } }) };
+      if (this.today) this.today = { ...this.today, rev: lock.rev, park: lock.park, streak: lock.streak, ...(lock.shift === 'banquet' ? {} : lock.shift === 'lunch' ? { lunchRun: lock.official ? stored(lock) : this.today.lunchRun } : { run: lock.official ? stored(lock) : this.today.run, community: { opens: this.today.community.opens, locks: this.today.community.locks + (lock.official && !lock.replaced && !this.today.run ? 1 : 0) } }) };
       this.engine.notify();
     });
   }
@@ -195,7 +199,7 @@ export class Session implements RemoteSession {
     this.social = { ...this.social, followed: true }; this.engine.notify(); return null;
   }
 
-  async board(shift: 'lunch' | 'dinner' = 'dinner'): Promise<BoardView | { error: string }> {
+  async board(shift: Shift = 'dinner'): Promise<BoardView | { error: string }> {
     const r = await this.http('GET', `/api/board?date=${encodeURIComponent(this.today?.date ?? '')}&shift=${shift}`);
     return r.status === 200 && !isError(r.body) ? (r.body as BoardView) : { error: message(r) };
   }
@@ -208,7 +212,7 @@ export class Session implements RemoteSession {
       if (r.status !== 200 || isError(r.body)) return { error: message(r) };
       const view = r.body as WorldView; this.worldSeen = { view, offset: view.now - Date.now() }; this.engine.notify(); return view;
     },
-    act: async (path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate', body: { plot?: number; crop?: string; index?: number }): Promise<WorldView | { error: string }> => {
+    act: async (path: 'plant' | 'water' | 'harvest' | 'deliver' | 'upgrade' | 'rush' | 'claim' | 'leave' | 'take' | 'craft' | 'collect' | 'layoutsave' | 'layoutuse' | 'crate' | 'gig' | 'skills' | 'tier' | 'ask' | 'give' | 'helped' | 'hands', body: { plot?: number; crop?: string; index?: number; skills?: Skills; id?: string }): Promise<WorldView | { error: string }> => {
       if (this.engine.state.phase !== 'planning') return { error: 'The garden waits until the doors are shut.' };
       await this.flush();
       const r = await this.enqueue(() => this.http('POST', `/api/world/${path}`, { rev: this.rev, ...body }));
@@ -226,6 +230,10 @@ export class Session implements RemoteSession {
   }
 
   // ---- the neighborhood: open doors, visits and the bulletin. Optional; nothing in the game waits for any of it. ----------------
+  async showcase(): Promise<ShowcaseView | { error: string }> {
+    const r = await this.http('GET', '/api/showcase');
+    return r.status === 200 && !isError(r.body) ? (r.body as ShowcaseView) : { error: message(r) };
+  }
   readonly neighborhood = {
     load: async (): Promise<NeighborhoodView | { error: string }> => {
       const r = await this.http('GET', '/api/doors');

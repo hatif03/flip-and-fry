@@ -1,16 +1,23 @@
 import { createDailyHeadline, dayOfYear, daysInYear, mixSeed, shiftDate, weekday } from '../../management/daily-headline';
+import { tierOf } from '../../management/tiers';
+import { BANQUET_TIER, banquetDay } from '../../management/banquet';
 import { applyPlanning, actionLogSchema, isServiceAction, MAX_SERVICE_ACTIONS, openError, runService, type Action } from '../../management/replay';
 import { nightSummary } from '../../management/awards';
 import { houseStyle } from '../../management/social';
 import { evaluateStars, lastDinnerProfit, packScore } from '../../management/stars';
-import { createRestaurant, restaurantSchema, type RestaurantState, type Shift } from '../../management/types';
+import { createRestaurant, DISH_IDS, restaurantSchema, type Dish, type RestaurantState, type Shift } from '../../management/types';
 import type { LockResponse, OpenResponse, SaveResponse, StoredRun, TodayResponse, WeekView } from '../../shared/api';
 import { pendingBonus, spendBonus } from './arcade';
 import { pickVisitors } from './presence';
 import { casUpdate, withinRate, type Store } from './store';
-import { dueJobs, loadWorld, saveWorld } from './worldstore';
+import { dueJobs, loadWorld, saveWorld, withAward, withSeason } from './worldstore';
+import { updateShowcase } from './showcase';
+import { addFestival } from './festival';
 import { addPartyStars } from './block';
 import { tourSeen } from './tour';
+import { goalScale } from '../../management/tiers';
+import { signaturesOf, type Mastery } from '../../management/mastery';
+import { NIGHTS_PER_LEVEL, staffLevelCap } from '../../management/staff';
 
 /** Everything here is deterministic and talks only to `Store`, so the rules run unchanged in tests and on Devvit. */
 export type Deps = { store: Store; now: () => number };
@@ -20,7 +27,7 @@ export type Park = { rev: number; state: RestaurantState };
 type StoredOpen = { snapshot: RestaurantState; parkRev: number; openedAt: number };
 
 const DAY = 86400;
-export const TTL = { park: 30 * DAY, run: 30 * DAY, board: 45 * DAY, streak: 400 * DAY, profile: 30 * DAY } as const;
+export const TTL = { park: 30 * DAY, run: 30 * DAY, board: 45 * DAY, streak: 400 * DAY, profile: 30 * DAY, stars: 400 * DAY } as const;
 /** Who was first seen when, and who was active each day: the only inputs to the moderators' retention report. Ids only, no names. */
 export const COHORT_KEY = 'cohort:first', activeKey = (date: string): string => `active:${date}`;
 export const ACTIVE_TTL = 40 * DAY, COHORT_TTL = 150 * DAY;
@@ -30,7 +37,7 @@ async function recordActivity(store: Store, uid: string, date: string): Promise<
 }
 
 /** Dinner keeps the keys it always had; a lunch has its own, so the two services of a day never touch each other's open, result or board. */
-const slot = (date: string, shift: Shift): string => shift === 'lunch' ? `${date}:lunch` : date;
+const slot = (date: string, shift: Shift): string => shift === 'dinner' ? date : `${date}:${shift}`; // a banquet (P14) has its own keys too
 export const keys = {
   park: (uid: string) => `park:${uid}`,
   opens: (date: string, shift: Shift = 'dinner') => `opens:${slot(date, shift)}`,
@@ -39,7 +46,31 @@ export const keys = {
   community: (date: string) => `community:${date}`,
   streak: (uid: string, year: number) => `streak:${uid}:${year}`,
   profile: (uid: string) => `profile:${uid}`,
+  /** Lifetime verified stars (plan v5, P4): only the lock writes it, from the replayed receipt. */
+  stars: (uid: string) => `stars:${uid}`,
+  /** The recipe book: the owner's perfect plates by dish (plan v5, P16), written only by the lock. */
+  mastery: (uid: string) => `mastery:${uid}`,
 };
+
+/** One verified night for each teammate past level 3 and under the cap; every NIGHTS_PER_LEVEL of them is a level. */
+export function growStaff(state: RestaurantState): void {
+  const cap = staffLevelCap(state), nights = { ...state.staffNights };
+  for (const m of state.staff) {
+    if (m.level < 3 || m.level >= cap) continue;
+    const n = (nights[String(m.id)] ?? 0) + 1;
+    if (n >= NIGHTS_PER_LEVEL) { m.level++; delete nights[String(m.id)]; } else nights[String(m.id)] = n;
+  }
+  if (Object.keys(nights).length) state.staffNights = nights; else delete state.staffNights;
+}
+
+export async function loadMastery(store: Store, uid: string): Promise<Mastery> {
+  const raw = await store.hGetAll(keys.mastery(uid)), out: Mastery = {};
+  for (const [dish, n] of Object.entries(raw)) if ((DISH_IDS as readonly string[]).includes(dish) && Number(n) > 0) out[dish as Dish] = Number(n);
+  return out;
+}
+
+/** A player's lifetime verified stars: every star the server's replays have added, lunch and dinner. */
+export async function lifetimeStars(store: Store, uid: string): Promise<number> { const n = Number(await store.get(keys.stars(uid)) ?? 0); return Number.isFinite(n) && n > 0 ? n : 0; }
 
 export function utcDate(ms: number): string { const d = new Date(ms); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; }
 const fail = (status: Fail['status'], error: string, extra: { conflict?: boolean } = {}): Fail => ({ ok: false, status, error, ...extra });
@@ -72,7 +103,7 @@ function parsePark(raw: string): Park | null {
 export async function loadPark(deps: Deps, user: Player): Promise<Park | Fail> {
   const key = keys.park(user.id), raw = await deps.store.get(key);
   if (raw) { const park = parsePark(raw); return park ?? fail(500, 'Your saved restaurant could not be read.'); }
-  const fresh: Park = { rev: 1, state: { ...createRestaurant(), welcomed: true, seed: mixSeed(strHash(user.id)) } };
+  const fresh: Park = { rev: 1, state: { ...createRestaurant(), welcomed: true, rookie: true, seed: mixSeed(strHash(user.id)) } };
   await deps.store.set(key, JSON.stringify(fresh), { nx: true, expiration: expiration(deps.now(), TTL.park) });
   const stored = await deps.store.get(key), park = stored ? parsePark(stored) : null;
   return park ?? fail(500, 'Your saved restaurant could not be created.');
@@ -83,7 +114,7 @@ export const OPEN_LIVE_MS = 12 * 60 * 1000;
 /** Whether the player has a service open right now: opened recently and not yet closed. Stale entries from earlier abandoned services do not count. */
 export async function hasLiveOpen(deps: Deps, uid: string): Promise<boolean> {
   const today = utcDate(deps.now());
-  for (const date of [today, shiftDate(today, -1)]) for (const shift of ['dinner', 'lunch'] as const) {
+  for (const date of [today, shiftDate(today, -1)]) for (const shift of ['dinner', 'lunch', 'banquet'] as const) {
     const raw = await deps.store.hGet(keys.opens(date, shift), uid); if (!raw) continue;
     try { if (deps.now() - (JSON.parse(raw) as StoredOpen).openedAt < OPEN_LIVE_MS) return true; } catch { /* an unreadable entry is not live */ }
   }
@@ -96,15 +127,17 @@ export async function hasLiveOpen(deps: Deps, uid: string): Promise<boolean> {
  */
 export async function settleUpgrades(deps: Deps, user: Player, park: Park): Promise<Park> {
   const world = await loadWorld(deps.store, user.id), now = deps.now(), due = dueJobs(world, now);
-  if (!due.length) return park;
+  const built = world.project && world.project.readyAt <= now ? world.project : null;
+  if (!due.length && !built) return park;
   if (await hasLiveOpen(deps, user.id)) return park;
   const result = await casUpdate<Park>(deps.store, keys.park(user.id), current => {
     const p = current ?? park, state = structuredClone(p.state);
     for (const job of due) if (state.furniture.some(f => f.id === job.furnitureId)) state.levels[String(job.furnitureId)] = job.toLevel;
+    if (built) state.tier = Math.max(state.tier ?? 0, built.tier);
     return { value: { rev: p.rev, state } };
   }, { ttlSeconds: TTL.park, now: deps.now });
   if ('error' in result) return park;
-  world.jobs = world.jobs.filter(j => !due.includes(j)); await saveWorld(deps.store, user.id, world, now);
+  world.jobs = world.jobs.filter(j => !due.includes(j)); if (built) delete world.project; await saveWorld(deps.store, user.id, world, now);
   return result.value;
 }
 
@@ -147,6 +180,7 @@ export async function openService(deps: Deps, user: Player, rev: number, actions
     applied.state.research.points += bonus;
     const blocked = openError(applied.state);
     if (blocked) return { error: blocked };
+    if (applied.state.shift === 'banquet' && (!banquetDay(date) || tierOf(applied.state) < BANQUET_TIER)) return { error: 'The chef\u2019s table is set on Sundays, for a restaurant at tier 7.' };
     snapshot = applied.state;
     return { value: { rev: park.rev + 1, state: applied.state } };
   }, { ttlSeconds: TTL.park, now: deps.now });
@@ -183,6 +217,13 @@ export async function lockService(deps: Deps, user: Player, date: string, action
   const opened = JSON.parse(rawOpen) as StoredOpen;
   const headline = createDailyHeadline(date), replay = runService(opened.snapshot, log.data, headline);
   if ('error' in replay) return fail(400, replay.error);
+  // The recipe book: the first result of a date and shift adds its perfect plates (a replay of the same service adds nothing). A dish
+  // that reaches mastery 3 becomes a signature, copied into the saved restaurant for the next night.
+  const firstOfShift = !(await deps.store.hGet(keys.runs(date, shift), user.id)), counted = firstOfShift ? replay.perfect : {};
+  const mastery = await loadMastery(deps.store, user.id); for (const [dish, n] of Object.entries(counted)) mastery[dish as Dish] = (mastery[dish as Dish] ?? 0) + (n ?? 0);
+  const signatures = signaturesOf(mastery); if (signatures.length) replay.state.signatures = signatures; else delete replay.state.signatures;
+  // Staff past level 3 grow from verified nights worked, up to the tier's cap (the first result of a service only).
+  if (firstOfShift) growStaff(replay.state);
 
   const parkResult = await casUpdate<Park>(deps.store, keys.park(user.id), current => {
     if (!current || current.rev !== opened.parkRev) return { error: 'Your restaurant changed in another tab. Reload to continue.' };
@@ -194,9 +235,12 @@ export async function lockService(deps: Deps, user: Player, date: string, action
     return fail(409, parkResult.error, { conflict: true });
   }
   await deps.store.hDel(keys.opens(date, shift), [user.id]); // one open, one close: the same replay can never be submitted twice
+  for (const [dish, n] of Object.entries(counted)) if (n) await deps.store.hIncrBy(keys.mastery(user.id), dish, n);
+  if (Object.keys(counted).length) await deps.store.expire(keys.mastery(user.id), TTL.stars);
+  if (firstOfShift) await addFestival(deps.store, user.id, date, replay.served, deps.now());
 
   const history = replay.state.history, previousProfit = lastDinnerProfit(history.slice(0, -1));
-  const stars = evaluateStars(replay.report, replay.state.headline!, previousProfit, history.length, shift, replay.state.hustle.best);
+  const stars = evaluateStars(replay.report, replay.state.headline!, previousProfit, history.length, shift, replay.state.hustle.best, goalScale(replay.state));
   const night = nightSummary(replay.state, replay.report);
   const run: StoredRun = { report: replay.report, stars, hash: replay.hash, headline: headline.id, submittedAt: deps.now(), username: user.name, night, name: replay.state.name, style: houseStyle(replay.state), shift };
   const existingRaw = await deps.store.hGet(keys.runs(date, shift), user.id), existing = existingRaw ? (JSON.parse(existingRaw) as StoredRun) : null;
@@ -210,6 +254,14 @@ export async function lockService(deps: Deps, user: Player, date: string, action
     if (stars.stars >= 1) await markPlayed(deps.store, user.id, date);
     // The block party counts every star a verified result adds to what that player already had today for this shift.
     await addPartyStars(deps.store, date, user.id, stars.stars - (existing ? existing.stars.stars : 0));
+    // Lifetime stars get the same gain: a replaced result adds only what it beat, so replaying a day can never farm them.
+    const gain = stars.stars - (existing ? existing.stars.stars : 0);
+    if (gain > 0) { await deps.store.incrBy(keys.stars(user.id), gain); await deps.store.expire(keys.stars(user.id), TTL.stars); }
+    // The season track moves by the same verified gain.
+    // And a good award type earned for the first time goes on the trophy shelf (P19).
+    const world = await loadWorld(deps.store, user.id), next = withAward(gain > 0 ? withSeason(world, date, gain) : world, night.award.id);
+    if (next !== world) await saveWorld(deps.store, user.id, next, deps.now());
+    await updateShowcase(deps.store, user.id, replay.state, date);
   }
   await touchProfile(deps, user);
   return { ok: true, value: { type: 'lock', shift, hash: replay.hash, report: replay.report, stars, night, official, replaced, ...(await streakState(deps.store, user.id, today)), week: await weekStars(deps.store, user.id, today), rev: parkResult.value.rev, park: replay.state } };
@@ -239,7 +291,7 @@ export const WEEK_TIERS = [{ name: 'Bronze', at: 1 }, { name: 'Silver', at: 6 },
 /** Stars earned in the official results of this UTC week (Monday to Sunday), read from the day's stored runs. Nothing extra is stored. */
 export async function weekStars(store: Store, uid: string, date: string): Promise<WeekView> {
   const back = (weekday(date) + 6) % 7; let stars = 0;
-  for (let i = 0; i <= back; i++) for (const shift of ['dinner', 'lunch'] as const) { const raw = await store.hGet(keys.runs(shiftDate(date, -i), shift), uid); if (raw) stars += (JSON.parse(raw) as StoredRun).stars.stars; }
+  for (let i = 0; i <= back; i++) for (const shift of ['dinner', 'lunch', 'banquet'] as const) { const raw = await store.hGet(keys.runs(shiftDate(date, -i), shift), uid); if (raw) stars += (JSON.parse(raw) as StoredRun).stars.stars; }
   const earned = WEEK_TIERS.filter(t => stars >= t.at), next = WEEK_TIERS.find(t => stars < t.at) ?? null;
   return { stars, tier: earned.length ? earned[earned.length - 1].name : null, next: next ? { name: next.name, at: next.at } : null };
 }

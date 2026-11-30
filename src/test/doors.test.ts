@@ -5,6 +5,7 @@ import { getToday, lockService, openService, type Deps, type Player } from '@/se
 import { bulletinLine } from '@/management/social';
 import { DOORS_KEY, isDoorOpen, listDoors, readBulletin, setDoor, visitDoor } from '@/server/core/doors';
 import { SAMPLES, sampleState } from '@/server/core/samples';
+import { loadWorld, saveWorld } from '@/server/core/worldstore';
 import { FakeStore } from './fake-store';
 
 const host: Player = { id: 't2_host', name: 'host_cook' }, guest: Player = { id: 't2_guest', name: 'guest' }, third: Player = { id: 't2_third', name: 'third' };
@@ -42,6 +43,11 @@ describe('leaving the door open', () => {
     const forGuest = await listDoors(deps, guest), forHost = await listDoors(deps, host);
     expect(forGuest[0]).toMatchObject({ id: host.id, kind: 'real', host: 'host_cook', kitchen: 'Little Rooftop' }); expect(forGuest.filter(d => d.kind === 'sample')).toHaveLength(4);
     expect(forHost.every(d => d.id !== host.id)).toBe(true); expect(forHost.filter(d => d.kind === 'sample')).toHaveLength(4);
+  });
+  it('carries the host\'s trophy shelf from when the door opened, read from the verified world (P19)', async () => {
+    await closeNight(host); const world = await loadWorld(store, host.id); await saveWorld(store, host.id, { ...world, trophies: [1] }, store.now);
+    good(await setDoor(deps, host, true, true)); const door = (await listDoors(deps, guest)).find(d => d.id === host.id)!;
+    expect(door.trophies?.[0]).toBe('Season 1 finished'); expect((await listDoors(deps, guest)).filter(d => d.kind === 'sample').every(d => !d.trophies)).toBe(true);
   });
   it('lists only samples when nobody has left a door open', async () => { expect((await listDoors(deps, guest)).every(d => d.kind === 'sample')).toBe(true); });
   it('drops a door whose stored kitchen is damaged', async () => {
