@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OUTFIT_COLORS, type ChefOutfits } from './chef-outfit';
+import { OUTFIT_COLORS, PINS, pinUnlocked, type ChefOutfit, type ChefOutfits } from './chef-outfit';
 import { SHIFTS, starsFor } from './config';
 import type { Progress } from './types';
 import type { KitchenDay } from '../arcade/gig';
@@ -13,7 +13,7 @@ export const ARCADE_MAX_SCORE = 6000;
 const colorIds = OUTFIT_COLORS.map(c => c.id) as [string, ...string[]];
 /** One score per shift. A save from before the nine shifts (three scores) is padded with zeros. */
 const scores = z.array(z.number().int().min(0).max(ARCADE_MAX_SCORE)).min(3).max(SHIFTS.length).transform(a => [...a, ...Array<number>(SHIFTS.length - a.length).fill(0)]);
-const outfit = z.object({ hat: z.enum(colorIds), apron: z.enum(colorIds) });
+const outfit = z.object({ hat: z.enum(colorIds), apron: z.enum(colorIds), pin: z.enum(PINS.map(p => p.id) as [string, ...string[]]).optional() });
 /** Today's solo bests, for the catering gig (src/arcade/gig.ts). The server keeps it only for its own today. */
 const day = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), best: scores });
 /** The best endless run (plan v5, X3): only ever goes up. Not a shift score, so it earns no stars, research or gig. */
@@ -34,5 +34,8 @@ export function mergeArcade(saved: ArcadeSave, incoming: ArcadeSave, today?: str
   const days = [saved.day, incoming.day].filter((d): d is KitchenDay => d !== undefined && d.date === today);
   const day = days.length ? { date: days[0].date, best: days.reduce((a, d) => best(a, d.best), Array<number>(SHIFTS.length).fill(0)) } : undefined;
   const endless = Math.max(saved.endless ?? 0, incoming.endless ?? 0);
-  return { progress: { solo: best(saved.progress.solo, incoming.progress.solo), coop: best(saved.progress.coop, incoming.progress.coop) }, outfits: incoming.outfits, ...(day ? { day } : {}), ...(endless ? { endless } : {}) };
+  const progress = { solo: best(saved.progress.solo, incoming.progress.solo), coop: best(saved.progress.coop, incoming.progress.coop) }, stars = totalStars(progress);
+  // A hat pin stays only if the merged scores have earned it (X7): the server's copy of this merge is the check.
+  const earned = (o: ChefOutfit): ChefOutfit => pinUnlocked(o.pin, stars) ? o : { hat: o.hat, apron: o.apron };
+  return { progress, outfits: [earned(incoming.outfits[0]), earned(incoming.outfits[1])] as ChefOutfits, ...(day ? { day } : {}), ...(endless ? { endless } : {}) };
 }

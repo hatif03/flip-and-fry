@@ -6,6 +6,7 @@ import { createDinerRig } from '@/scene/diner-model';
 import { createChefArmPoser } from '@/scene/chef-arm';
 import { useReducedMotionQuery } from '@/hooks/use-reduced-motion';
 import { restaurant } from './engine';
+import { loadOutfits } from '@/game/storage';
 import { CELL, type Guest, type Staff } from './types';
 import { Meal } from './FurnitureView';
 import { MODELS } from '@/game/assets';
@@ -18,7 +19,9 @@ export function Employee({ member }: { member: Staff }) {
   const visualTime = useRef<number>(restaurant.state.clock);
   const initial = useRef({ position: [member.x * CELL, .09, member.z * CELL] as [number, number, number], rotation: [0, member.yaw, 0] as [number, number, number] });
   const outfit = restaurant.state.outfit;
-  useEffect(() => { rig.setOutfit(member.role === 'chef' ? { hat: outfit.hat, apron: outfit.apron } : { hat: 'teal', apron: 'teal' }); if (member.role === 'server') rig.hat.visible = false; }, [rig, member.role, outfit.hat, outfit.apron]);
+  // X7: the head chef wears your hat pin from the kitchen save (the server only keeps a pin your kitchen stars have earned).
+  const head = restaurant.state.staff.find(m => m.role === 'chef')?.id === member.id, pin = head ? loadOutfits()[0].pin : undefined;
+  useEffect(() => { rig.setOutfit(member.role === 'chef' ? { hat: outfit.hat, apron: outfit.apron, ...(pin ? { pin } : {}) } : { hat: 'teal', apron: 'teal' }); if (member.role === 'server') rig.hat.visible = false; }, [rig, member.role, outfit.hat, outfit.apron, pin]);
   useEffect(() => () => rig.dispose(), [rig]);
   useFrame((_, dt) => {
     if (!group.current) return;

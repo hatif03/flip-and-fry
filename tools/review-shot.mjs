@@ -98,6 +98,13 @@ try {
       await page.evaluate(() => { const e = window.__k; e.start(); e.state.hazardNext = 99; e.state.dirty = 3; e.state.plates = 0; e.notify(); });
       await page.waitForTimeout(6000); await shot('sous');
     }
+    // X7: the wardrobe's hat pins with enough kitchen stars for three of them, the crocodile wearing the crown.
+    if (want('pins')) {
+      await kitchen(); await page.evaluate(() => { const e = window.__k; e.state.progress.coop = e.state.progress.coop.map(() => 0); e.state.progress.solo = e.state.progress.solo.map((_, i) => i < 6 ? 99999 : 0); e.setOutfitPin(0, 'leaf'); e.notify(); });
+      await page.getByRole('button', { name: /Your chefs/ }).first().click(); await page.waitForTimeout(2500); await shot('pins');
+      await page.keyboard.press('Escape'); await page.evaluate(() => { const e = window.__k; e.state.progress.solo = e.state.progress.solo.map(() => 99999); e.state.progress.coop = e.state.progress.coop.map(() => 99999); e.setOutfitPin(0, 'crown'); e.select(0, 'solo'); e.start(true); });
+      await page.waitForTimeout(2500); await shot('pin-crown');
+    }
     if (want('banquet')) {
       await kitchen(); await page.getByRole('tab', { name: /Tier 3/ }).click(); await page.waitForTimeout(1200); await shot('tiers');
       await page.evaluate(() => { window.__k.select(8, 'solo'); window.__k.setPhase('briefing'); }); await page.waitForTimeout(1500); await shot('banquet-briefing');

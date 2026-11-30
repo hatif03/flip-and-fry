@@ -12,7 +12,8 @@ import { sousInput } from './sous-chef';
 import { recordDay } from '../arcade/gig';
 import { coachStep } from './coach';
 import type { HeadlineId } from '../management/daily-headline';
-import { DEFAULT_OUTFIT, isOutfitColor, type ChefOutfit, type ChefOutfits, type OutfitPart } from './chef-outfit';
+import { DEFAULT_OUTFIT, isOutfitColor, pinUnlocked, type ChefOutfit, type ChefOutfits, type OutfitPart, type PinId } from './chef-outfit';
+import { totalStars } from './arcade-save';
 import { ACTION_EFFECT_LIFETIME, MAX_ACTION_EFFECTS } from './action-feedback';
 import { CHOP_SECONDS, completedCuts, cutPosition, isVegetable } from './chopping';
 import { EMOTION_SECONDS, sampleChefEmotion, type ChefEmotion, type ChefEmotionCue } from './chef-emotion';
@@ -75,6 +76,11 @@ export class KitchenEngine {
   setOutfitColor(id: number, part: OutfitPart, color: string): void {
     if ((id !== 0 && id !== 1) || (part !== 'hat' && part !== 'apron') || !isOutfitColor(color)) return;
     this.updateOutfit(id, { ...this.state.outfits[id], [part]: color });
+  }
+  /** A hat pin (X7), only once the kitchen stars have earned it; null takes it off. */
+  setOutfitPin(id: number, pin: PinId | null): void {
+    if ((id !== 0 && id !== 1) || (pin !== null && !pinUnlocked(pin, totalStars(this.state.progress)))) return;
+    const { hat, apron } = this.state.outfits[id]; this.updateOutfit(id, pin ? { hat, apron, pin } : { hat, apron });
   }
   resetOutfit(id: number): void {
     if (id === 0 || id === 1) this.updateOutfit(id, { ...DEFAULT_OUTFIT });

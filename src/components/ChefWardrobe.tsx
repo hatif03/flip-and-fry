@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { totalStars } from '@/game/arcade-save';
 import { Check, ChefHat, Palette, RotateCcw, ShieldCheck } from 'lucide-react';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -34,7 +35,7 @@ export function ChefWardrobe({ className }: { className?: string }) {
           <p className="pb-3 text-center text-[10px] font-extrabold tracking-widest text-paper/65">YOUR LOOK, IN THE KITCHEN</p>
         </section>
         <section className="flex flex-col justify-center gap-5" aria-label={`Chef ${player + 1} outfit`}>
-          <OutfitPicker outfit={outfit} onChange={(part, color) => engine.setOutfitColor(player, part, color)} />
+          <OutfitPicker outfit={outfit} onChange={(part, color) => engine.setOutfitColor(player, part, color)} stars={totalStars(state.progress)} onPin={pin => engine.setOutfitPin(player, pin)} />
           <button onClick={() => engine.resetOutfit(player)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-ink/15 text-sm font-extrabold text-ink/65 hover:bg-ink/5"><RotateCcw className="size-4" />Reset Chef {player + 1} colors</button>
           <p className="text-xs font-bold leading-relaxed text-ink/60">Your player number, scarf and hat band stay the same, so your teammate can always spot you.</p>
         </section>

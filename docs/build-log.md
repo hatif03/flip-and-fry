@@ -4,6 +4,16 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Hat pins unlocked by kitchen stars (plan v5, X7)
+
+**Decision:** four hat pins, a gold star, a heart, a leaf and a crown, unlock at 3, 9, 18 and 30 stars across every kitchen shift and both modes (54 in all). They are chosen in the kitchen wardrobe (locked ones show their star line) and worn by your kitchen chef and by the restaurant's head chef on the rooftop (`src/game/chef-outfit.ts`, `chef-model.ts`, `Agents.tsx`).
+
+**Server-checked:** the kitchen save's merge (`mergeArcade`, which the server runs on every save) keeps a pin only if the merged stored scores have earned it, and the save schema refuses an unknown pin. The engine also refuses a locked pin, so the wardrobe never offers one. The rooftop reads the pin from the kitchen save, which on Reddit is the server's copy.
+
+**Refused:** new outfit colours (the restaurant's replayed state validates colours, and it cannot see kitchen stars). Season cosmetics (seasons live on the server's world, not in the kitchen save; a later item).
+
+Devvit or third party: none. Redis: the existing kitchen save's outfits gain an optional `pin`. Code: `src/game/chef-outfit.ts`, `arcade-save.ts`, `engine.ts` (`setOutfitPin`), `src/scene/chef-model.ts`, `src/components/OutfitPicker.tsx`, `ChefWardrobe.tsx`, `src/management/Agents.tsx`; test `hat-pins.test.ts`.
+
 ## 2026-11-30 — Your restaurant in the Test Kitchen (plan v5, K7)
 
 **Decision:** the kitchen takes four things from the restaurant.
