@@ -4,6 +4,24 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Your restaurant in the Test Kitchen (plan v5, K7)
+
+**Decision:** the kitchen takes four things from the restaurant.
+- **Station levels:** the restaurant's best grill and prep counter make the kitchen's grill and chopping 10% quicker a level above 1, to 20% at level 3. The grill countdown follows.
+- **Tier:** a clean plate more at tier 3 and another at tier 5.
+- **A hired second chef** washes up as an AI sous-chef in the solo kitchen: carries dirty plates to the sink, washes them and stacks them clean. They walk a grid path around the counters and never touch the food (`src/game/sous-chef.ts`).
+- **Staff cloth:** once researched, the restaurant's staff cloth is your kitchen chef's outfit, and a change in the kitchen wardrobe is a change on the rooftop.
+
+The briefing says all of it in one line ("Your restaurant in the kitchen: grill level 3 (patties 20% quicker), …, Sage washes up as your sous-chef").
+
+**Why:** plan v5 K7: the kitchen should feel like your restaurant's kitchen, and upgrades should show in both games.
+
+**How it stays fair:** level 1, tier 1 and no second chef are the kitchen exactly as it was, which is what the star-line bot and every existing test play. The kitchen is not replayed on the server, so these are small, bounded bonuses on its own score. The outfit goes through the restaurant's own `setOutfit`, which still checks the research and the planning phase.
+
+**Refused:** a sous-chef who cooks (it would play the shift for you). Sharing the outfit before the cloth research (the restaurant has no outfit to share until then). "Season cosmetics" here: that is X7.
+
+Devvit or third party: none. Code: `src/game/sous-chef.ts`, `kitchen-twist.ts` (`House`), `engine.ts`, `kitchen-bot.ts`, `src/components/GrillProgress.tsx`, `KitchenUI.tsx`, `src/scene/KitchenScene.tsx`, `src/arcade/TestKitchen.tsx`, `src/pages/Index.tsx`; test `kitchen-house.test.ts`.
+
 ## 2026-11-30 — A practice coach and "Show me" in the Test Kitchen (plan v5, X6)
 
 **Decision:** in practice, a coach reads the kitchen as it is (what the chef holds, what sits on the boards, cookers and counters, how many plates are clean) and says the next step for the oldest order, for every recipe (`src/game/coach.ts`). The food comes first, the plate last; a cooked dish is taken out before it burns; a wrong ingredient goes in the bin. The practice panel shows the coach's line on tier 2 and 3 shifts; tier 1 keeps its eight-step guided practice. A "Show me" button on every practice panel says the step and floats a ghost chef's hat, with a gold ring, over the station to use, for four seconds.

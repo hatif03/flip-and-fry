@@ -34,3 +34,17 @@ export const TWISTS: Record<HeadlineId, Twist> = {
   payday: { ...NO_TWIST, tip: 1.5, line: 'Payday: every tip is half again as big.' },
   inspection: { ...NO_TWIST, dirty: 10, line: 'The inspector comes at the end: each dirty plate left at the hatch costs 10 points.' },
 };
+
+/**
+ * Your restaurant in the kitchen (plan v5, K7): its best grill and prep counter levels make the kitchen's grill and chopping 10% quicker
+ * a level above 1 (level 3 at most), and its tier stacks a clean plate more at tier 3 and another at tier 5. Level 1 and tier 1 are
+ * the kitchen as it was, so the bots and star lines are unchanged.
+ */
+export type House = { grill: number; prep: number; tier: number };
+export const NO_HOUSE: House = { grill: 1, prep: 1, tier: 1 };
+export const houseSpeed = (level: number): number => 1 - .1 * (Math.min(3, Math.max(1, level)) - 1);
+export const housePlates = (tier: number): number => (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+export const houseLine = (h: House, sous: string | null): string | null => {
+  const parts = [h.grill > 1 && `grill level ${Math.min(3, h.grill)} (patties ${Math.round((1 - houseSpeed(h.grill)) * 100)}% quicker)`, h.prep > 1 && `prep level ${Math.min(3, h.prep)} (chopping ${Math.round((1 - houseSpeed(h.prep)) * 100)}% quicker)`, housePlates(h.tier) > 0 && `tier ${h.tier} (+${housePlates(h.tier)} clean plate${housePlates(h.tier) > 1 ? 's' : ''})`, sous && `${sous} washes up as your sous-chef`].filter(Boolean);
+  return parts.length ? `Your restaurant in the kitchen: ${parts.join(', ')}.` : null;
+};

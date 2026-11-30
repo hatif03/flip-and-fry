@@ -1,7 +1,8 @@
 import { CHEF_WALK_SPEED, cookerOf, RECIPES, SHIFTS } from './config';
 import { CHOP_SECONDS } from './chopping';
 import { KitchenEngine } from './engine';
-import type { Chef, Mode, PlayerInput, Recipe, Station, StationKind } from './types';
+import { spotBeside } from './sous-chef';
+import type { Mode, PlayerInput, Recipe, Station, StationKind } from './types';
 
 /**
  * A scripted kitchen chef (plan v5, X2): one chef, one order at a time, oldest (VIP first) to newest, never two things at once. It pays
@@ -11,13 +12,7 @@ import type { Chef, Mode, PlayerInput, Recipe, Station, StationKind } from './ty
 const IDLE: PlayerInput = { x: 0, y: 0, pick: false, work: false, dash: false };
 const WORK: PlayerInput = { ...IDLE, work: true };
 
-/** Where a player would stand to work a station: a free spot (straight in front first, then around it) from which it is the nearest one. */
-export function spotBeside(g: KitchenEngine, chef: Chef, st: Station): { x: number; z: number } {
-  const spots = [[0, 1.25], [0, -1.25], [1.25, 0], [-1.25, 0], ...Array.from({ length: 12 }, (_, i) => [Math.sin(i * Math.PI / 6) * 1.5, Math.cos(i * Math.PI / 6) * 1.5])].map(([dx, dz]) => ({ x: st.x + dx, z: st.z + dz }));
-  const was = { x: chef.x, z: chef.z, facing: chef.facing };
-  const spot = spots.find(p => { if (!g.canMove(p.x, p.z)) return false; Object.assign(chef, { x: p.x, z: p.z, facing: Math.atan2(st.x - p.x, st.z - p.z) }); return g.nearest(chef) === st; });
-  Object.assign(chef, was); return spot ?? spots[0];
-}
+export { spotBeside } from './sous-chef';
 
 export function botShift(level: number, mode: Mode = 'solo', date = '', trace?: (line: string) => void): number {
   const g = new KitchenEngine(), s = g.state;

@@ -7,7 +7,8 @@ export const ENDLESS_MISSES = 3;
 /** On a set date the orders follow the date, so everyone gets the same ones that day (a shared daily challenge). */
 export function orderSeed(date: string, n: number): number { let h = 0x811c9dc5; for (const c of `${date}#${n}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h; }
 import { CRATE_PLATES, CRATE_SECONDS, FLICKER_SECONDS, HAZARDS, HAZARD_LINES, MOP_SECONDS, NO_HAZARDS, RUSH_TICKETS, SPILL_AT, SPILL_RADIUS, SPILL_SECONDS, SPILL_SLOW, VIP_PATIENCE, VIP_POINTS, type HazardKind } from './hazards';
-import { NO_TOOLS, NO_TWIST, TWISTS, burnAt, chopSeconds, gardenBonus, type Tools, type Twist } from './kitchen-twist';
+import { NO_HOUSE, NO_TOOLS, NO_TWIST, TWISTS, burnAt, chopSeconds, gardenBonus, housePlates, houseSpeed, type House, type Tools, type Twist } from './kitchen-twist';
+import { sousInput } from './sous-chef';
 import { recordDay } from '../arcade/gig';
 import { coachStep } from './coach';
 import type { HeadlineId } from '../management/daily-headline';
@@ -45,6 +46,9 @@ export class KitchenEngine {
   garden: string[] = [];
   /** The owner's chef skill ranks as kitchen tools (X5). Set by the kitchen screen on Reddit. */
   tools: Tools = NO_TOOLS;
+  /** Your restaurant in the kitchen (K7): station levels and tier, and the name of a hired chef who washes up in solo (null: none). */
+  house: House = NO_HOUSE;
+  sous: string | null = null;
   /** "Show me" in practice (X6): the station the coach points at, until this many seconds into the shift. */
   ghost: { station: string; until: number } | null = null;
   constructor() {
@@ -100,7 +104,7 @@ export class KitchenEngine {
     const base = practice || !this.state.headline ? NO_TWIST : TWISTS[this.state.headline], theme = practice ? undefined : SHIFTS[level].theme;
     // A shift's theme (X2) sits on top of the day's headline.
     this.twist = theme ? { ...base, walk: base.walk * (theme.walk ?? 1), arrival: base.arrival * (theme.arrival ?? 1), patience: base.patience * (theme.patience ?? 1), tip: base.tip * (theme.tip ?? 1), miss: Math.max(base.miss, theme.miss ?? 0) } : base;
-    Object.assign(this.state, { phase: 'playing', practice, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(level), chefs: this.makeChefs(), plates: mode === 'solo' ? 4 : 6, dirty: 0, returns: [], nextOrder: SHIFTS[level].service[mode].arrivalSeconds * this.twist.arrival, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress, sound, music, endless: endless && !practice, spill: null, flicker: 0, crateLeft: 0, hazardNext: 0, hazards: { ...NO_HAZARDS } });
+    Object.assign(this.state, { phase: 'playing', practice, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(level), chefs: this.makeChefs(), plates: (mode === 'solo' ? 4 : 6) + housePlates(this.house.tier), dirty: 0, returns: [], nextOrder: SHIFTS[level].service[mode].arrivalSeconds * this.twist.arrival, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress, sound, music, endless: endless && !practice, spill: null, flicker: 0, crateLeft: 0, hazardNext: 0, hazards: { ...NO_HAZARDS } });
     const menu = SHIFTS[level].recipes; this.addOrder(menu[0]); if (!practice) this.addOrder(menu[1] ?? menu[0]);
     this.notify();
   }
@@ -273,7 +277,7 @@ export class KitchenEngine {
     if (!chopping && !washing) return;
     chef.working = true;
     const previousCuts = completedCuts(station.progress);
-    station.progress = Math.min(1, station.progress + dt / (chopping ? chopSeconds(CHOP_SECONDS, this.tools) : 2.5));
+    station.progress = Math.min(1, station.progress + dt / (chopping ? chopSeconds(CHOP_SECONDS, this.tools) * houseSpeed(this.house.prep) : 2.5));
     // Contact boundaries belong to the board, not a global audio clock. Co-op
     // retains its additive work rate without duplicating a shared-board impact.
     if (chopping && isVegetable(station.item)) {
@@ -299,8 +303,8 @@ export class KitchenEngine {
     for (const [id, cue] of this.chefHops) if (s.elapsed >= cue.startedAt + CHEF_HOP_SECONDS) this.chefHops.delete(id);
     if (!s.practice && !s.endless) s.time = Math.max(0, s.time - dt);
     s.messageTime = Math.max(0, s.messageTime - dt);
-    for (const chef of s.chefs.slice(0, s.mode === 'solo' ? 1 : 2)) {
-      const input = inputs[chef.id] ?? EMPTY_INPUT;
+    for (const chef of s.chefs.slice(0, s.mode === 'solo' && !this.sous ? 1 : 2)) {
+      const input = s.mode === 'solo' && chef.id === 1 ? sousInput(this, chef, basis) : inputs[chef.id] ?? EMPTY_INPUT;
       chef.working = false;
       const magnitude = Math.hypot(input.x, input.y);
       const hasDirection = magnitude > .1;
@@ -338,7 +342,7 @@ export class KitchenEngine {
     for (const station of s.stations) {
       if (station.kind !== 'grill' || !station.item || station.item.kind !== 'patty' || station.fire > 0 || s.flicker > 0) continue;
       station.heat += dt;
-      if (station.heat >= GRILL_COOK_SECONDS && station.item.state === 'raw') { station.item.state = 'cooked'; this.say('Patty ready! Take it off the grill.'); }
+      if (station.heat >= GRILL_COOK_SECONDS * houseSpeed(this.house.grill) && station.item.state === 'raw') { station.item.state = 'cooked'; this.say('Patty ready! Take it off the grill.'); }
       if (station.heat >= burnAt(this.tools) && station.item.state === 'cooked') {
         station.item.state = 'burnt'; this.say('Patty burnt — discard it before a fire starts!');
         const cook = this.grillCooks.get(station.item);

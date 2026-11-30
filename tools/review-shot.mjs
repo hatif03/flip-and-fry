@@ -91,6 +91,13 @@ try {
       await kitchen(); await page.evaluate(() => { const e = window.__k; e.select(3, 'solo'); e.start(true); e.state.orders = [{ id: 1, recipe: 'soup', remaining: 99, duration: 99 }]; e.notify(); });
       await page.waitForTimeout(1500); await page.getByRole('button', { name: 'Show me' }).click(); await page.waitForTimeout(1200); await shot('coach');
     }
+    // K7: a hired chef washing up as the sous-chef, a level 3 grill and tier 5 plates, and the briefing line that says so.
+    if (want('sous')) {
+      await kitchen(); await page.evaluate(() => { const e = window.__k; e.house = { grill: 3, prep: 2, tier: 5 }; e.sous = 'Sage'; e.select(0, 'solo'); e.setPhase('briefing'); });
+      await page.waitForTimeout(1500); await shot('sous-briefing');
+      await page.evaluate(() => { const e = window.__k; e.start(); e.state.hazardNext = 99; e.state.dirty = 3; e.state.plates = 0; e.notify(); });
+      await page.waitForTimeout(6000); await shot('sous');
+    }
     if (want('banquet')) {
       await kitchen(); await page.getByRole('tab', { name: /Tier 3/ }).click(); await page.waitForTimeout(1200); await shot('tiers');
       await page.evaluate(() => { window.__k.select(8, 'solo'); window.__k.setPhase('briefing'); }); await page.waitForTimeout(1500); await shot('banquet-briefing');

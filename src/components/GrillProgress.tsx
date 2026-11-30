@@ -1,10 +1,13 @@
 import { Check, Flame, TriangleAlert } from 'lucide-react';
-import { GRILL_COOK_SECONDS } from '@/game/config';
+import { GRILL_COOK_SECONDS as BASE_GRILL } from '@/game/config';
+import { engine } from '@/game/engine';
+import { houseSpeed } from '@/game/kitchen-twist';
 import type { Station } from '@/game/types';
 
 /** Station-local countdown driven by simulation time, so pausing also freezes it. */
 export function GrillProgress({ station }: { station: Station }) {
   if (station.kind !== 'grill' || station.item?.kind !== 'patty') return null;
+  const GRILL_COOK_SECONDS = BASE_GRILL * houseSpeed(engine.house.grill); // a better grill in the restaurant cooks quicker here (K7)
 
   const burning = station.fire > 0;
   const burnt = station.item.state === 'burnt';
