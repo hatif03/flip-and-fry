@@ -54,6 +54,7 @@ export function itemLabel(item: Item | null): string {
   if (item.kind === 'plate') return recipeFor(item) ? RECIPES[recipeFor(item)!].name : item.parts.length ? `Plate: ${item.parts.map(p => p.split(':')[0]).join(' + ')}` : 'Clean plate';
   if (item.kind === 'dirty') return 'Dirty plate';
   if (item.kind === 'extinguisher') return 'Extinguisher';
+  if (item.kind === 'crate') return 'Delivery crate';
   return `${item.state === 'raw' ? '' : `${item.state} `}${item.kind}`;
 }
 /** Layouts share a legible perimeter and vary their central prep islands. */

@@ -16,6 +16,7 @@ function start(level: number, mode: Mode, practice = false): KitchenEngine {
   const game = new KitchenEngine();
   game.state.progress = { solo: [1000, 1000, 1000], coop: [1000, 1000, 1000] };
   game.select(level, mode); game.start(practice);
+  game.state.hazardNext = 99; // the base pacing rule, without the hazard timetable (hazards.test.ts covers that)
   return game;
 }
 function tick(game: KitchenEngine, seconds: number): void {

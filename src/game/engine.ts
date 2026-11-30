@@ -6,6 +6,7 @@ import { ENDLESS_MAX } from './arcade-save';
 export const ENDLESS_MISSES = 3;
 /** On a set date the orders follow the date, so everyone gets the same ones that day (a shared daily challenge). */
 export function orderSeed(date: string, n: number): number { let h = 0x811c9dc5; for (const c of `${date}#${n}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h; }
+import { CRATE_PLATES, CRATE_SECONDS, FLICKER_SECONDS, HAZARDS, HAZARD_LINES, MOP_SECONDS, NO_HAZARDS, RUSH_TICKETS, SPILL_AT, SPILL_RADIUS, SPILL_SECONDS, SPILL_SLOW, VIP_PATIENCE, VIP_POINTS, type HazardKind } from './hazards';
 import { NO_TOOLS, NO_TWIST, TWISTS, burnAt, chopSeconds, gardenBonus, type Tools, type Twist } from './kitchen-twist';
 import { recordDay } from '../arcade/gig';
 import type { HeadlineId } from '../management/daily-headline';
@@ -43,7 +44,7 @@ export class KitchenEngine {
   /** The owner's chef skill ranks as kitchen tools (X5). Set by the kitchen screen on Reddit. */
   tools: Tools = NO_TOOLS;
   constructor() {
-    this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay(), endless: false, endlessBest: loadEndless() };
+    this.state = { phase: 'menu', mode: 'solo', level: 0, practice: false, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(0), chefs: this.makeChefs(), plates: 4, dirty: 0, returns: [], nextOrder: 0, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress: loadProgress(), progressSaveFailed: false, outfits: loadOutfits(), outfitSaveFailed: false, revision: 0, sound: true, music: true, date: '', headline: null, day: loadDay(), endless: false, endlessBest: loadEndless(), spill: null, flicker: 0, crateLeft: 0, hazardNext: 0, hazards: { ...NO_HAZARDS } };
     this.snapshot = { ...this.state };
   }
   private makeChefs(): Chef[] { return [0, 1].map(id => ({ id, x: id === 0 ? -3.5 : 3.5, z: 1.1, facing: 0, held: null, near: null, moving: false, working: false, dash: 0, cooldown: 0 })); }
@@ -91,15 +92,15 @@ export class KitchenEngine {
     this.actionEffects = []; this.serviceRewards = [];
     const { level, mode, progress, sound, music } = this.state;
     this.twist = practice || !this.state.headline ? NO_TWIST : TWISTS[this.state.headline];
-    Object.assign(this.state, { phase: 'playing', practice, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(level), chefs: this.makeChefs(), plates: mode === 'solo' ? 4 : 6, dirty: 0, returns: [], nextOrder: SHIFTS[level].service[mode].arrivalSeconds * this.twist.arrival, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress, sound, music, endless: endless && !practice });
+    Object.assign(this.state, { phase: 'playing', practice, paused: false, time: 180, elapsed: 0, score: 0, combo: 0, orderPoints: 0, tips: 0, penalties: 0, served: 0, missed: 0, orders: [], stations: makeStations(level), chefs: this.makeChefs(), plates: mode === 'solo' ? 4 : 6, dirty: 0, returns: [], nextOrder: SHIFTS[level].service[mode].arrivalSeconds * this.twist.arrival, nextId: 1, message: '', messageKind: 'info', messageTime: 0, tutorial: 0, results: null, progress, sound, music, endless: endless && !practice, spill: null, flicker: 0, crateLeft: 0, hazardNext: 0, hazards: { ...NO_HAZARDS } });
     this.addOrder('salad'); if (!practice) this.addOrder('burger');
     this.notify();
   }
-  private addOrder(recipe?: 'salad' | 'burger'): void {
+  private addOrder(recipe?: 'salad' | 'burger', vip = false): void {
     const s = this.state;
-    const duration = SHIFTS[s.level].service[s.mode].patienceSeconds * this.twist.patience;
+    const duration = SHIFTS[s.level].service[s.mode].patienceSeconds * this.twist.patience * (vip ? VIP_PATIENCE : 1);
     const pick = s.date ? orderSeed(s.date, s.nextId) % 3 === 0 : (s.nextId + 1) % 3 === 0; // the old rule read the id after it was taken
-    s.orders.push({ id: s.nextId++, recipe: recipe ?? (pick ? 'burger' : 'salad'), remaining: duration, duration });
+    s.orders.push({ id: s.nextId++, recipe: recipe ?? (pick ? 'burger' : 'salad'), remaining: duration, duration, ...(vip ? { vip: true } : {}) });
     this.dining.order(s.orders[s.orders.length - 1], s.elapsed);
   }
   say(message: string, kind: GameState['messageKind'] = 'info'): void { this.state.message = message; this.state.messageKind = kind; this.state.messageTime = 3; }
@@ -178,6 +179,7 @@ export class KitchenEngine {
       if (station.kind === 'lettuce' && s.tutorial === 0) s.tutorial = 1;
       return;
     }
+    if (station.kind === 'plates' && chef.held?.kind === 'crate') { s.plates += CRATE_PLATES; chef.held = null; s.hazards.crate++; s.crateLeft = 0; this.say(`Delivery stocked: ${CRATE_PLATES} more clean plates.`); this.sound('pick'); return; }
     if (station.kind === 'plates') {
       if (chef.held?.kind === 'plate' && chef.held.parts.length === 0) { s.plates++; chef.held = null; }
       else if (!chef.held && s.plates > 0) { chef.held = { kind: 'plate', parts: [] }; s.plates--; s.tutorial = Math.max(s.tutorial, 4); this.sound('pick'); }
@@ -198,11 +200,12 @@ export class KitchenEngine {
     }
     if (station.kind === 'serve') {
       const recipe = recipeFor(chef.held);
-      const index = s.orders.findIndex(order => order.recipe === recipe);
+      const vipIndex = s.orders.findIndex(order => order.recipe === recipe && order.vip), index = vipIndex >= 0 ? vipIndex : s.orders.findIndex(order => order.recipe === recipe);
       if (index < 0 || !recipe) { this.say(recipe ? 'No matching order. Keep the dish for the next guest.' : 'Finish a recipe on a clean plate before serving.'); return; }
       const order = s.orders[index];
       s.combo = Math.min(5, s.combo + 1);
-      const points = Math.round(RECIPES[recipe].points * (recipe === 'burger' ? this.twist.burger : 1) * (s.practice ? 1 : gardenBonus(this.garden)));
+      const points = Math.round(RECIPES[recipe].points * (recipe === 'burger' ? this.twist.burger : 1) * (s.practice ? 1 : gardenBonus(this.garden)) * (order.vip ? VIP_POINTS : 1));
+      if (order.vip) s.hazards.vip++;
       const tip = Math.round((Math.round(20 * order.remaining / order.duration) + (s.combo - 1) * (5 + this.tools.rhythm)) * this.twist.tip * (1 + .05 * this.tools.charm));
       s.orderPoints += points; s.tips += tip; s.score = s.orderPoints + s.tips - s.penalties; s.served++;
       if (s.phase === 'playing' && !s.paused && (chef.id === 0 || s.mode === 'coop')) {
@@ -296,8 +299,8 @@ export class KitchenEngine {
       chef.moving = hasDirection || dashTime > 0;
       if (dashTime > 0) this.move(chef, Math.sin(chef.facing) * CHEF_DASH_SPEED * dashTime, Math.cos(chef.facing) * CHEF_DASH_SPEED * dashTime);
       if (walkTime > 0 && hasDirection) {
-        chef.facing = Math.atan2(x, z);
-        this.move(chef, x * CHEF_WALK_SPEED * this.twist.walk * walkTime, z * CHEF_WALK_SPEED * this.twist.walk * walkTime);
+        chef.facing = Math.atan2(x, z); const wet = this.inSpill(chef) ? SPILL_SLOW : 1;
+        this.move(chef, x * CHEF_WALK_SPEED * this.twist.walk * wet * walkTime, z * CHEF_WALK_SPEED * this.twist.walk * wet * walkTime);
       }
       chef.dash = Math.max(0, chef.dash - dt);
       chef.cooldown = Math.max(0, chef.cooldown - dt);
@@ -308,10 +311,12 @@ export class KitchenEngine {
       if (input.pick && !this.chefHops.has(chef.id)) this.chefHops.set(chef.id, { startedAt: s.elapsed });
       if (input.pick && station) this.interact(chef, station);
       else if (input.pick) this.say('Move close to a station to pick up or place.');
-      if (input.work && station) this.work(chef, station, dt);
+      if (input.work && s.spill && this.inSpill(chef)) this.mop(chef, dt);
+      else if (input.work && station) this.work(chef, station, dt);
     }
+    if (!s.practice && !s.endless) this.hazardTick(dt);
     for (const station of s.stations) {
-      if (station.kind !== 'grill' || !station.item || station.item.kind !== 'patty' || station.fire > 0) continue;
+      if (station.kind !== 'grill' || !station.item || station.item.kind !== 'patty' || station.fire > 0 || s.flicker > 0) continue;
       station.heat += dt;
       if (station.heat >= GRILL_COOK_SECONDS && station.item.state === 'raw') { station.item.state = 'cooked'; this.say('Patty ready! Take it off the grill.'); }
       if (station.heat >= burnAt(this.tools) && station.item.state === 'cooked') {
@@ -338,6 +343,34 @@ export class KitchenEngine {
     this.lastNotify += dt;
     if (this.lastNotify >= .08) { this.lastNotify = 0; this.notify(); }
   }
+  private inSpill(chef: Chef): boolean { const p = this.state.spill; return p !== null && Math.hypot(chef.x - p.x, chef.z - p.z) < SPILL_RADIUS; }
+  private mop(chef: Chef, dt: number): void {
+    const s = this.state; if (!s.spill) return; chef.working = true; s.spill.mop += dt;
+    if (s.spill.mop >= MOP_SECONDS) { s.spill = null; s.hazards.spill++; this.say('Floor mopped. Mind your step!'); this.sound('wash'); }
+  }
+  /** Start the timetable's hazards as their time comes, and run down the ones in play. */
+  private hazardTick(dt: number): void {
+    const s = this.state, plan = HAZARDS[s.level] ?? [];
+    while (s.hazardNext < plan.length && s.elapsed >= plan[s.hazardNext].at && this.trigger(plan[s.hazardNext].kind)) s.hazardNext++;
+    if (s.spill) { s.spill.left -= dt; if (s.spill.left <= 0) s.spill = null; }
+    s.flicker = Math.max(0, s.flicker - dt);
+    if (s.crateLeft > 0) { s.crateLeft -= dt; if (s.crateLeft <= 0) { s.crateLeft = 0; const at = s.stations.find(st => st.item?.kind === 'crate'); if (at) { at.item = null; this.say('The driver took the crate back.'); } } }
+  }
+  /** False when the hazard has to wait (no front counter is free for the crate). */
+  private trigger(kind: HazardKind): boolean {
+    const s = this.state;
+    if (kind === 'crate') {
+      const plates = s.stations.find(st => st.kind === 'plates')!, free = s.stations.filter(st => st.kind === 'counter' && !st.item && st.z > 3).sort((a, b) => Math.hypot(a.x - plates.x, a.z - plates.z) - Math.hypot(b.x - plates.x, b.z - plates.z))[0];
+      if (!free) return false;
+      free.item = { kind: 'crate' }; s.crateLeft = CRATE_SECONDS;
+    }
+    if (kind === 'spill') s.spill = { ...SPILL_AT, left: SPILL_SECONDS, mop: 0 };
+    if (kind === 'flicker') { s.flicker = FLICKER_SECONDS; s.hazards.flicker++; }
+    // A VIP or a rush may pass the usual queue cap by two: the dining room seats six and has a lobby for the rest.
+    if (kind === 'vip' && s.orders.length < MAX_ACTIVE_ORDERS + 2) this.addOrder(undefined, true);
+    if (kind === 'rush') { for (let i = 0; i < RUSH_TICKETS && s.orders.length < MAX_ACTIVE_ORDERS + 2; i++) this.addOrder(); s.hazards.rush++; }
+    this.say(HAZARD_LINES[kind]); this.sound(kind); return true;
+  }
   finish(): void {
     const s = this.state;
     if (s.practice || s.phase !== 'playing') return;
@@ -354,7 +387,7 @@ export class KitchenEngine {
     if (newBest) s.progress = { ...s.progress, [s.mode]: s.progress[s.mode].map((n, i) => i === s.level ? s.score : n) };
     if (newBest || s.progressSaveFailed) s.progressSaveFailed = !saveProgress(s.progress);
     if (s.mode === 'solo' && s.date && s.score > ((s.day?.date === s.date ? s.day.best[s.level] : 0) ?? 0)) { s.day = recordDay(s.day, s.date, s.level, s.score); saveDay(s.day); }
-    s.results = { score: s.score, orderPoints: s.orderPoints, tips: s.tips, penalties: s.penalties, served: s.served, missed: s.missed, stars, gained: Math.max(0, stars - before), level: s.level, mode: s.mode, newBest, unlocked: !wasUnlocked && stars > 0 && s.level < 2 };
+    s.results = { score: s.score, orderPoints: s.orderPoints, tips: s.tips, penalties: s.penalties, served: s.served, missed: s.missed, stars, gained: Math.max(0, stars - before), level: s.level, mode: s.mode, newBest, unlocked: !wasUnlocked && stars > 0 && s.level < 2, hazards: { ...s.hazards } };
     this.actionEffects = []; this.serviceRewards = [];
     this.chefHops.clear();
     this.resetEmotions();
@@ -367,6 +400,7 @@ export class KitchenEngine {
     if (station.fire > 0) return chef.held?.kind === 'extinguisher' ? 'Hold Work · Extinguish' : 'Fire! Find extinguisher';
     if (station.kind === 'board' && station.item && 'state' in station.item && station.item.state === 'raw') return 'Hold Work · Chop';
     if (station.kind === 'sink' && station.item?.kind === 'dirty') return 'Hold Work · Wash';
+    if (station.kind === 'plates' && chef.held?.kind === 'crate') return 'Place · Stock the plates';
     return `${chef.held ? 'Place' : 'Pick up'} · ${LABELS[station.kind]}`;
   }
 }

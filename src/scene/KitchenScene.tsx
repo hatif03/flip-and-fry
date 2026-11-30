@@ -16,6 +16,7 @@ import { ServiceRewards } from './ServiceRewards';
 import { Box } from './Primitives';
 import { Food } from './Food';
 import type { Ingredient } from '@/game/types';
+import { MOP_SECONDS, SPILL_RADIUS } from '@/game/hazards';
 
 export let activeInput:KitchenInput|null=null;
 /** The live input bridge, or null until the canvas has mounted. A function, so a caller never holds a stale binding. */
@@ -59,11 +60,17 @@ function GardenCrate({ parts }: { parts: readonly string[] }) {
   <Box position={[.5, 1.1, .4]} size={[.03, .8, .03]} color="#224F4A" /><Box position={[.5, 1.42, .4]} size={[.36, .2, .03]} color="#5aac98" />
  </group>;
 }
+/** X4: the spill on the walk to the hatch, shrinking as a chef mops it. */
+function Spill({spill}:{spill:GameState['spill']}) {
+ if(!spill)return null;
+ const left=1-spill.mop/MOP_SECONDS;
+ return <group name="spill" position={[spill.x,.07,spill.z]}><mesh rotation={[-Math.PI/2,0,0]} scale={[left,left,1]}><circleGeometry args={[SPILL_RADIUS,24]}/><meshStandardMaterial color="#3f9fd0" transparent opacity={.8} roughness={.05}/></mesh>{[[.35,.2],[-.3,-.25]].map(([x,z])=><mesh key={x} rotation={[-Math.PI/2,0,0]} position={[x*left,.005,z*left]}><circleGeometry args={[.12*left,12]}/><meshBasicMaterial color="#e9f8fb"/></mesh>)}</group>;
+}
 export default function KitchenScene({state}:{state:GameState}) {
  const [lost,setLost]=useState<boolean>(false);const playing=state.phase==='playing';
  return <GraphicsBoundary><Canvas orthographic shadows dpr={[1,1.5]} camera={{position:[0,18,18],zoom:45,near:.1,far:160}} gl={{antialias:true,alpha:false,powerPreference:'high-performance'}} onCreated={({gl})=>{gl.localClippingEnabled=true;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.1;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();setLost(true);engine.pause(true);});}}>
- <Sky/><fog attach="fog" args={['#e4b395',35,85]}/><ambientLight intensity={.65} color="#ffecdb"/><hemisphereLight args={['#ffe6c5','#576a49',1.1]}/><directionalLight position={[-8,15,-9]} intensity={2.5} color="#ffd499" castShadow shadow-mapSize={[2048,2048]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-radius={3} shadow-normalBias={.035} shadow-bias={-.00015}/><directionalLight position={[4,8,12]} intensity={.6} color="#b9d8e0"/>
- <CameraAndSimulation phase={state.phase}/><Rooftop/>{state.stations.map(st=><StationView key={`${state.level}-${st.id}`} station={st} playing={playing}/>)}<GardenCrate parts={engine.garden}/><ChefView id={0} playing={playing}/>{(!playing||state.mode==='coop')&&<ChefView id={1} playing={playing}/>}
+ <Sky/><fog attach="fog" args={['#e4b395',35,85]}/><ambientLight intensity={state.flicker>0?.25:.65} color="#ffecdb"/><hemisphereLight args={['#ffe6c5','#576a49',state.flicker>0?.45:1.1]}/><directionalLight position={[-8,15,-9]} intensity={state.flicker>0?1:2.5} color="#ffd499" castShadow shadow-mapSize={[2048,2048]} shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-radius={3} shadow-normalBias={.035} shadow-bias={-.00015}/><directionalLight position={[4,8,12]} intensity={.6} color="#b9d8e0"/>
+ <CameraAndSimulation phase={state.phase}/><Rooftop/>{state.stations.map(st=><StationView key={`${state.level}-${st.id}`} station={st} playing={playing}/>)}<GardenCrate parts={engine.garden}/><Spill spill={state.spill}/><ChefView id={0} playing={playing}/>{(!playing||state.mode==='coop')&&<ChefView id={1} playing={playing}/>}
  <ActionEffects/><ServiceRewards/><Diners phase={state.phase}/>
  <Confetti active={state.phase==='results'&&(state.results?.stars??0)>0}/>
  </Canvas><LoadingModels/>{lost&&<div className="absolute inset-0 z-40 flex items-center justify-center bg-ink/80"><div className="paper max-w-sm p-6 text-center"><h2 className="text-2xl">Graphics paused</h2><p className="my-4">The browser reset its graphics connection. Reload to reopen the rooftop.</p><button className="game-button mx-auto" onClick={()=>window.location.reload()}>Reload kitchen</button></div></div>}</GraphicsBoundary>;

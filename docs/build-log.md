@@ -4,6 +4,27 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-11-30 — Hazards and events in the Test Kitchen (plan v5, X4)
+
+**Decision:** five kitchen events on a fixed timetable per shift (`src/game/hazards.ts`): Golden Hour has a delivery and a VIP; Dinner Rush adds a spill and a rush; Last Call has all five, power flicker included.
+- **Spill** by the serving hatch: walking through it is half speed. It dries in 15 s, or a chef holds Work in it for 1.2 s to mop it.
+- **Power flicker:** the lights dim and the grills stop heating for 6 s, so a patty neither cooks nor burns.
+- **VIP order:** a gold-ringed ticket with 70% of the usual patience, worth half again in points, and served first when two tickets match.
+- **Delivery crate:** lands on the empty front counter nearest the plates; carried to the plate stack it adds two clean plates, and it goes back after 25 s.
+- **Rush:** three tickets at once.
+
+Each event plays a mixer cue and a line in the message bar. The results card counts what was handled ("1 spill mopped · 1 crate stocked · 1 VIP served · 1 rush · 1 power flicker").
+
+**Why:** plan v5 X4. Three shifts of the same two recipes had no surprises; these add a decision without adding a recipe.
+
+**How it stays fair:** fixed times, never random, so everyone playing a date's shift meets the same kitchen (the shared daily challenge holds). None in practice or endless. A VIP or a rush may pass the usual four-ticket cap by two (the dining room seats six and has a lobby). The base pacing tests switch the timetable off and still pass unchanged.
+
+**Refused:** a crate dropped in the middle aisle (first try): the front row of counters hides it from the camera, and it could land on a chef. Random event times (they would break the shared daily). A hazard in endless (its own rule set; later).
+
+**Fixed on the way:** in the joined game the kitchen's menu, briefing and results screens rendered below the 3D canvas, off screen (the canvas took the container's full height). The canvas now sits behind them. Fixed on `plan-v5` too.
+
+Devvit or third party: none. Code: `src/game/hazards.ts`, `engine.ts`, `types.ts`, `config.ts`, `audio.ts`, `src/scene/KitchenScene.tsx` (puddle, dimmed lights), `Food.tsx` (crate), `src/components/KitchenUI.tsx` (VIP ticket, results line), `src/arcade/TestKitchen.tsx` (layering); tests `hazards.test.ts`, `service-pace.test.ts`.
+
 ## 2026-11-30 — The Test Kitchen plays through the restaurant's mixer (plan v5, X9)
 
 **Decision:** the Test Kitchen's music and effects now come from the same generated mixer as the rooftop (`src/audio/mixer.ts`). Five new synthesised cues (chop, wash, fire, miss, dash) join the existing ones; picking up uses the pop and serving the bell. The kitchen's speaker button is the rooftop's soundtrack switch: the kitchen opens with the rooftop's setting and writes a change back, so one switch silences both games. `music.mp3`, `served.mp3` and `chop.mp3` are deleted (327 KB); the audio in the build falls from 356 KB to 29 KB (the two city traffic files stay).

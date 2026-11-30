@@ -111,6 +111,16 @@ try {
       await page.waitForTimeout(3000); await shot('kitchen');
       await page.keyboard.press('Escape'); await page.waitForTimeout(500);
     }
+    if (want('hazards')) {
+      // X4: a Last Call shift with the clock moved on, so every hazard on its timetable is in play at once.
+      await page.getByRole('button', { name: /Test Kitchen/ }).first().click(); await page.waitForTimeout(4000);
+      console.log('menu main', await page.evaluate(() => { const r = document.querySelector('[data-testid="test-kitchen"] main')?.getBoundingClientRect(); return r ? [r.y, r.height] : 'none'; }));
+      await page.evaluate(async () => { const { engine } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => n.endsWith('/src/game/engine.ts'))); window.__k = engine; engine.state.progress.solo = [9999, 9999, 9999]; engine.select(2, 'solo'); engine.start(); engine.state.elapsed = 139.9; engine.state.time = 40; engine.update(.05, []); engine.update(.05, []); });
+      await page.waitForTimeout(1500); await shot('hazards-flicker');
+      await page.evaluate(() => { window.__k.state.flicker = 0; window.__k.state.messageTime = 0; window.__k.notify(); }); await page.waitForTimeout(2500); await shot('hazards');
+      await page.evaluate(() => { const e = window.__k; e.state.hazards = { spill: 1, flicker: 1, vip: 1, crate: 1, rush: 1 }; e.state.score = 640; e.state.time = 0; e.update(.05, []); });
+      await page.waitForTimeout(2500); console.log('receipt', await page.evaluate(() => { const r = document.querySelector('.receipt')?.getBoundingClientRect(); return r ? [r.x, r.y, r.width, r.height, getComputedStyle(document.querySelector('.receipt')).opacity] : 'none'; })); await shot('hazards-results');
+    }
     if (want('city')) { await page.getByRole('button', { name: 'Neighborhood view' }).click(); await page.waitForTimeout(2500); await shot('city'); }
 
     await page.close();
