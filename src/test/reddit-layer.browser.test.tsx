@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { vi } from 'vitest';
-import { Toaster } from '@/components/ui/sonner';
+import { Toaster } from '@/components/game/toast';
 import { restaurant, type RemoteSession } from '@/management/engine';
 import ManagementGame from '@/management/ManagementGame';
 import { createDailyHeadline } from '@/management/daily-headline';
@@ -269,33 +269,25 @@ describe('the award stamp', () => {
   });
 });
 
-it('keeps the nav rail clear of the daily bar and the milestone card, and docks the nav when the window is short', async () => {
-  restaurant.remote = remote(null);
-  const screen = await render(<ManagementGame />);
-  const nav = () => document.querySelector<HTMLElement>('nav[aria-label="Restaurant management"]')!;
-  const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
-  const label = screen.getByText('Your next milestone'), bar = screen.getByRole('complementary', { name: 'Today' });
-  // A tall desktop window: the rail, with the strips and the card beside it rather than under it.
-  await page.viewport(1280, 800);
-  await expect.element(label).toBeVisible();
-  expect(getComputedStyle(nav()).position).toBe('fixed');
-  for (const el of [bar.element(), label.element().parentElement!]) expect(apart(nav().getBoundingClientRect(), el.getBoundingClientRect())).toBe(true);
-  // 1280 by 537, a laptop at 150% in Reddit's expanded view: no room for the rail, so the nav sits in the dock and the card steps aside.
-  await page.viewport(1280, 537);
-  await expect.element(label).not.toBeVisible();
-  expect(getComputedStyle(nav()).position).not.toBe('fixed');
-  for (const button of nav().querySelectorAll('button')) expect(apart(bar.element().getBoundingClientRect(), button.getBoundingClientRect())).toBe(true);
-});
-
-it('gives every dock button its own room in Reddit’s desktop modal', async () => {
+it('fills the screen with the scene and keeps the HUD’s corners apart at the sizes Reddit gives the game', async () => {
   restaurant.remote = remote(null); localStorage.setItem('flipfry:show-all', '1'); // every tab, as for a player some nights in
   const screen = await render(<ManagementGame onTestKitchen={() => undefined} />);
   const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
-  for (const width of [724, 660]) { // 724 by 596 is the modal in a 1440-wide window; smaller windows give a narrower one
-    await page.viewport(width, 596);
+  const rect = (el: Element) => el.getBoundingClientRect();
+  // 1280x537 a laptop at 150%, 724x596 the desktop modal, 375x596 the phone view, 660 a narrower modal, 1440x900 a big window.
+  for (const [width, height] of [[1280, 537], [724, 596], [660, 596], [375, 596], [1440, 900]]) {
+    await page.viewport(width, height);
     await expect.element(screen.getByRole('button', { name: /Test Kitchen/ })).toBeVisible();
-    const dock = [...document.querySelectorAll('footer button')].map(b => b.getBoundingClientRect()).filter(r => r.width > 0);
-    for (const [i, a] of dock.entries()) for (const b of dock.slice(i + 1)) expect(apart(a, b), `${width}px`).toBe(true);
+    const scene = rect(screen.getByTestId('restaurant-scene').element());
+    expect([scene.left, scene.top, scene.width, scene.height], `${width}x${height}`).toEqual([0, 0, width, height]);
+    const plate = rect(screen.getByRole('heading', { level: 1 }).element().closest('.hud-plate')!);
+    const corner = ['How to play', 'Restaurant settings'].map(name => rect(screen.getByRole('button', { name }).element())).concat(rect(screen.getByTestId('cash-register').element()));
+    const today = rect(screen.getByRole('complementary', { name: 'Today' }).element());
+    const tabs = [...document.querySelectorAll('nav[aria-label="Restaurant management"] button')].map(rect);
+    const actions = [screen.getByRole('button', { name: /Test Kitchen/ }), screen.getByRole('button', { name: 'Open restaurant' })].map(l => rect(l.element()));
+    for (const c of corner) expect(apart(plate, c), `${width}x${height}: name plate and the top-right buttons`).toBe(true);
+    for (const t of tabs) { expect(apart(today, t), `${width}x${height}: headline and tabs`).toBe(true); for (const a of actions) expect(apart(t, a), `${width}x${height}: tabs and actions`).toBe(true); }
+    for (const [i, a] of [...tabs, ...actions].entries()) for (const b of [...tabs, ...actions].slice(i + 1)) expect(apart(a, b), `${width}x${height}: bottom buttons`).toBe(true);
   }
   localStorage.removeItem('flipfry:show-all');
 });

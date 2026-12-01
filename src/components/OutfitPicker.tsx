@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { RadioGroup, RadioGroupItem } from '@/components/game/controls';
 import { isOutfitColor, OUTFIT_COLORS, outfitColor, PINS, pinUnlocked, type ChefOutfit, type OutfitColor, type OutfitPart, type PinId } from '@/game/chef-outfit';
 import { cn } from '@/lib/utils';
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Radio, Users } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/game/dialog';
 import { restaurant, type RestaurantEngine } from './engine';
 import { readBulletin } from './bulletin';
 
@@ -11,7 +11,7 @@ export function BulletinReader({ engine = restaurant }: { engine?: RestaurantEng
   const state = engine.state, data = readBulletin(state, engine.paused);
   useEffect(() => { setOpen(false); }, [state]);
   return <Dialog open={open && !engine.catchingUp} onOpenChange={setOpen}>
-    <DialogTrigger asChild><button aria-label="Read street bulletin" title="Read street bulletin" className="grid size-11 place-items-center rounded-xl border border-paper/60 bg-paper/85 text-teal shadow-sm transition hover:bg-paper active:scale-95"><Radio size={18} /></button></DialogTrigger>
+    <DialogTrigger asChild><button aria-label="Read street bulletin" title="Read street bulletin" className="hud-icon size-11 sm:size-9"><Radio size={18} /></button></DialogTrigger>
     <DialogContent className="max-h-[85svh] w-[calc(100%-24px)] max-w-md overflow-y-auto rounded-3xl border-paper bg-paper p-5 text-ink sm:p-6">
       <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-teal"><Radio size={17} />Neighborhood live · Day {data.day}</div>
       <DialogTitle className="font-display text-3xl">Street bulletin</DialogTitle>

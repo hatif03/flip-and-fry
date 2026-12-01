@@ -1,8 +1,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import { totalStars } from '@/game/arcade-save';
 import { Check, ChefHat, Palette, RotateCcw, ShieldCheck } from 'lucide-react';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/game/dialog';
+import { RadioGroup, RadioGroupItem } from '@/components/game/controls';
 import { engine } from '@/game/engine';
 import { outfitColor } from '@/game/chef-outfit';
 import { OutfitPicker } from '@/components/OutfitPicker';

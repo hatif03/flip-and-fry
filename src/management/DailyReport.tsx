@@ -1,5 +1,5 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus, ReceiptText, ShoppingBag } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/game/dialog';
 import { cn } from '@/lib/utils';
 import { money } from './format';
 import { DailyChallenges } from './DailyChallenges';
@@ -34,8 +34,6 @@ export function DailyReport({ report, previous, restaurantName, closing, onConti
   ];
   return <Dialog open onOpenChange={open => { if (!open && !closing) onClose(); }}>
     <DialogContent
-      onEscapeKeyDown={event => { if (closing) event.preventDefault(); }}
-      onPointerDownOutside={event => { if (closing) event.preventDefault(); }}
       className="flex max-h-[90svh] w-[calc(100%-24px)] max-w-[580px] flex-col gap-0 overflow-hidden rounded-3xl border-paper bg-paper p-0 text-ink shadow-[0_6px_0_#73513d55,0_24px_60px_#1b252355] sm:rounded-3xl [&>button:last-child]:hidden"
     >
       <div className="shrink-0 border-b border-dashed border-ink/20 px-5 py-4 sm:px-7">

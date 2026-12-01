@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Droplets, Hammer, Hand, Sprout } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/game/toast';
 import { cue } from '@/audio/cues';
 import { cn } from '@/lib/utils';
 import { HANDS_MINUTES } from '@/arcade/gig';

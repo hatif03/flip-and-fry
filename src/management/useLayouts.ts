@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/game/toast';
 import { restaurant } from './engine';
 import type { WorldView } from '../shared/api';
 

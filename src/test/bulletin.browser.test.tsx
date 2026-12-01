@@ -6,6 +6,7 @@ import { RestaurantEngine } from '@/management/engine';
 import { readBulletin } from '@/management/bulletin';
 import { paintBulletin } from '@/management/bulletin-screen';
 import '@/index.css';
+import { minTarget } from './targets';
 
 it('opens an accessible live readout, updates without pausing, and resets cleanly', async () => {
   const engine = new RestaurantEngine(); const screen = await render(<BulletinReader engine={engine} />);
@@ -31,7 +32,7 @@ it('reflects menu edits while open and closes with the native dialog control', a
 
 it.each([320, 390, 768, 1440])('fits the reading dialog and touch target at %ipx', async width => {
   await page.viewport(width, 844); const engine = new RestaurantEngine(); const screen = await render(<BulletinReader engine={engine} />);
-  const trigger = screen.getByRole('button', { name: 'Read street bulletin' }); const bounds = trigger.element().getBoundingClientRect(); expect(bounds.width).toBeGreaterThanOrEqual(44); expect(bounds.height).toBeGreaterThanOrEqual(44);
+  const trigger = screen.getByRole('button', { name: 'Read street bulletin' }); const bounds = trigger.element().getBoundingClientRect(); expect(bounds.width).toBeGreaterThanOrEqual(minTarget(width)); expect(bounds.height).toBeGreaterThanOrEqual(minTarget(width));
   await trigger.click(); const dialog = page.getByRole('dialog').element(); const rect = dialog.getBoundingClientRect(); expect(rect.left).toBeGreaterThanOrEqual(0); expect(rect.right).toBeLessThanOrEqual(width); expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
 });
 

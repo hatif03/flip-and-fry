@@ -1,5 +1,5 @@
 import { ChefHat, Crown, Hand } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/game/toast';
 import { cn } from '@/lib/utils';
 import { challengeObjective, challengeTitles } from './daily-challenges';
 import { restaurant } from './engine';

@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import ManagementGame from '@/management/ManagementGame';
 import { restaurant } from '@/management/engine';
 import '@/index.css';
+import { minTarget } from './targets';
 
 vi.mock('@/management/RestaurantScene', () => ({ default: () => <div>Restaurant world</div> }));
 beforeEach(async () => { restaurant.reset(); restaurant.welcome(); await page.viewport(1280, 800); });
@@ -11,7 +12,7 @@ afterEach(() => vi.restoreAllMocks());
 function lowFunds(cash = 110) { restaurant.open(); restaurant.state.cash = cash; restaurant.notify(); }
 function reachable(element: Element) {
   const b = element.getBoundingClientRect();
-  expect(b.width).toBeGreaterThanOrEqual(44); expect(b.height).toBeGreaterThanOrEqual(44);
+  expect(b.width).toBeGreaterThanOrEqual(minTarget(window.innerWidth)); expect(b.height).toBeGreaterThanOrEqual(minTarget(window.innerWidth));
   expect(element.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))).toBe(true);
 }
 
@@ -23,14 +24,16 @@ it.each([[320, 568], [390, 844], [768, 800], [1280, 800]])('keeps the red alert,
   const bounds = alert.element().getBoundingClientRect();
   expect(getComputedStyle(alert.element()).backgroundColor).toBe('rgb(220, 83, 60)');
   expect(bounds.top).toBeGreaterThan(screen.getByTestId('cash-register').element().getBoundingClientRect().bottom);
-  expect(screen.getByTestId('restaurant-scene').element().getBoundingClientRect().top).toBeGreaterThanOrEqual(bounds.bottom);
+  // The scene is the whole screen; the alert is drawn on it, and nothing opened later may cover the alert or the pause control.
+  expect(screen.getByTestId('restaurant-scene').element().getBoundingClientRect().top).toBe(0);
+  const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
   reachable(alert.getByRole('button', { name: 'Close for renovation' }).element());
   reachable(screen.getByRole('button', { name: 'Pause service' }).element());
   for (const tab of ['Build', 'Team', 'Menu', 'Goals']) {
     await screen.getByRole('button', { name: tab, exact: true }).click();
     const panel = screen.getByRole('complementary').element(), box = panel.getBoundingClientRect();
-    expect(box.top).toBeGreaterThanOrEqual(bounds.bottom);
-    expect(box.bottom).toBeLessThanOrEqual(screen.getByRole('button', { name: 'Pause service' }).element().getBoundingClientRect().top);
+    expect(apart(box, bounds), `${tab} panel over the alert`).toBe(true);
+    expect(apart(box, screen.getByRole('button', { name: 'Pause service' }).element().getBoundingClientRect()), `${tab} panel over Pause`).toBe(true);
     reachable(screen.getByRole('button', { name: 'Close panel', exact: true }).element());
     reachable(alert.getByRole('button', { name: 'Close for renovation' }).element());
     expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);

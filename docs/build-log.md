@@ -4,6 +4,45 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-01 — A game HUD over a full-screen scene, and our own UI parts instead of shadcn
+
+**Why:** the author found the screen cluttered, and the nav and buttons too much like a web app ("SaaS-like"). They asked for the scene to take the whole screen with everything on top, and for slightly smaller buttons. They also asked for the shadcn components to be replaced with our own, in the game's style. Last year's Daily Games winners point the same way. The best game was a cozy 3D builder praised for "thoughtful user experience… ease AND intricacy", and the mobile award went to "simple tapping".
+
+**Decisions:**
+- **The scene fills the screen.** The restaurant no longer sits between a header bar and a dock. Everything floats on the edges and the centre stays for play.
+- **Top left:** a slim name plate (the name, the day and the time).
+- **Top right:** the resources as game counters (cash, then reputation in a gold coin), and round help and settings buttons.
+- **The left column:** the day's headline plate (the night's status and the speed pill while the doors are open). Below it, what wants you as chips: two at a time, the ready ones first, the rest behind a "+N" chip. The challenges and the latest receipt are two chips, not a card.
+- **Removed from the screen:** the milestone card (it is in Goals), the seats and cosiness line, and the event line. The save state and the weather are one tiny line at the bottom edge.
+- **Bottom left:** the five tabs as round icon buttons with outlined labels.
+- **Bottom right:** the shift picker, a round Kitchen button and the one big Open button.
+- **The camera:** a small round cluster at the right edge.
+- **Panels:** a plate on the right on a desktop, a sheet above the Open button on a phone.
+- **One UI kit in `src/index.css`:** a 3 px ink outline, cream plates and a hard ink drop instead of soft shadows. Controls press down when tapped. `.paper` and `.game-button` moved to the same look, so every panel follows.
+- **Sizes:** on a phone every control is still at least 44 px. From 640 px wide the round buttons are 36–40 px, which is the "slightly smaller" asked for. The tests check this through one rule in `src/test/targets.ts`.
+
+**Our own parts (`src/components/game/`):**
+- A dialog on the native `<dialog>`: focus stays inside, and Escape or the backdrop closes it.
+- A switch, a radio group with arrow keys, and a collapsible.
+- Toasts in a popover, so a toast shows above an open dialog.
+
+They keep the names the screens already used, so only the imports changed.
+
+**Removed:** `src/components/ui` (the shadcn kit) with its scaffold test and the unused `use-mobile` hook. Also 116 packages: every `@radix-ui` package, `sonner`, `cmdk`, `vaul`, `embla-carousel-react`, `input-otp`, `react-day-picker`, `date-fns`, `recharts`, `react-resizable-panels`, `next-themes` and `class-variance-authority`.
+
+**Refused:**
+- Hiding the reputation and the save state entirely (players should see them).
+- A collapsible "tasks" drawer (the chips already fold to two).
+- 36 px buttons on phones (below the 44 px touch target).
+
+**Tests changed on purpose:**
+- The capital warning now floats on the scene, so its test checks that no panel covers the alert or Pause.
+- The garden strip test taps "+N" for the rest.
+- The stand-in scenes in two tests put their tile buttons mid-screen.
+- One new test checks the scene fills the screen and the HUD's corners never overlap. It runs at 1280×537, 724×596, 660×596, 375×596 and 1440×900.
+
+Devvit or third party: none added; the packages above dropped. Code: `src/management/ManagementGame.tsx`, `TasksStrip.tsx`, `BusinessUpdates.tsx`, `RedditLayer.tsx` (the headline and the shift picker), `TonightBar.tsx`, `CashRegister.tsx`, `NoticeBanner.tsx`, `KitchenPostCard.tsx`, `CoopPanel.tsx`, `CapitalWarningBanner.tsx`, `BulletinReader.tsx`, `Coach.tsx`, `Panels.tsx`, `src/components/game/*`, `src/index.css`, `src/App.tsx`.
+
 ## 2026-12-01 — Fitting the sizes Reddit really gives the game (found in a playtest)
 
 **How it was found:** the first test on Reddit itself (a playtest build on r/flip_and_fry_dev, opened in a signed-in browser). Reddit gives the game three shapes that local screenshots never used:

@@ -6,8 +6,9 @@ import { restaurant } from '@/management/engine';
 import { capacity, comfort, SAVE_KEY, type Furniture, type Point } from '@/management/types';
 import { money } from '@/management/format';
 import '@/index.css';
+import { minTarget } from './targets';
 
-vi.mock('@/management/RestaurantScene', () => ({ default: ({ draft, onTile }: { draft: Furniture | null; onTile: (point: Point) => void }) => <div data-testid="interiors-scene" data-draft={draft?.kind ?? ''}><button onClick={() => onTile({ x: 5, z: 4 })}>Occupied tile</button><button onClick={() => onTile({ x: 0, z: 7 })}>Free tile</button></div> }));
+vi.mock('@/management/RestaurantScene', () => ({ default: ({ draft, onTile }: { draft: Furniture | null; onTile: (point: Point) => void }) => <div data-testid="interiors-scene" className="absolute left-1/3 top-[42%] flex gap-2" data-draft={draft?.kind ?? ''}><button onClick={() => onTile({ x: 5, z: 4 })}>Occupied tile</button><button onClick={() => onTile({ x: 0, z: 7 })}>Free tile</button></div> }));
 beforeEach(async () => { restaurant.reset(); restaurant.welcome(); await page.viewport(1280, 800); });
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -39,7 +40,7 @@ it.each([320, 390, 1280])('previews, cancels and buys a table without overflow o
   const firstCard = screen.getByRole('button', { name: /Preview Bistro table/ }).element().getBoundingClientRect();
   const panel = screen.getByRole('complementary', { name: 'Interiors' }).element().getBoundingClientRect();
   expect(firstCard.top).toBeGreaterThan(panel.top); expect(firstCard.bottom).toBeLessThanOrEqual(panel.bottom);
-  for (const button of store.querySelectorAll('button')) { const rect = button.getBoundingClientRect(); expect(rect.left).toBeGreaterThanOrEqual(0); expect(rect.right).toBeLessThanOrEqual(width); expect(rect.height).toBeGreaterThanOrEqual(44); }
+  for (const button of store.querySelectorAll('button')) { const rect = button.getBoundingClientRect(); expect(rect.left).toBeGreaterThanOrEqual(0); expect(rect.right).toBeLessThanOrEqual(width); expect(rect.height).toBeGreaterThanOrEqual(minTarget(width)); }
   await screen.getByRole('button', { name: /Preview Bistro table/ }).click();
   expect(restaurant.state.cash).toBe(1250);
   await expect.element(screen.getByTestId('purchase-budget')).toHaveTextContent('After purchase: $1,070');
@@ -47,7 +48,7 @@ it.each([320, 390, 1280])('previews, cancels and buys a table without overflow o
   const inspector = screen.getByRole('region', { name: 'Furniture placement' }).element();
   expect(inspector.scrollWidth).toBeLessThanOrEqual(inspector.clientWidth);
   expect(screen.getByTestId('scene-frame').element().getBoundingClientRect().bottom).toBeLessThanOrEqual(inspector.getBoundingClientRect().top);
-  for (const button of inspector.querySelectorAll('button')) { const rect = button.getBoundingClientRect(); expect(rect.right).toBeLessThanOrEqual(width); expect(rect.height).toBeGreaterThanOrEqual(44); expect(rect.width).toBeGreaterThanOrEqual(44); }
+  for (const button of inspector.querySelectorAll('button')) { const rect = button.getBoundingClientRect(); expect(rect.right).toBeLessThanOrEqual(width); expect(rect.height).toBeGreaterThanOrEqual(minTarget(width)); expect(rect.width).toBeGreaterThanOrEqual(minTarget(width)); }
   await screen.getByRole('button', { name: 'Cancel placement' }).click();
   expect(restaurant.state.cash).toBe(1250);
   await screen.getByRole('button', { name: 'Build', exact: true }).click();

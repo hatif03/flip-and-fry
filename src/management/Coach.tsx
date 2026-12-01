@@ -114,7 +114,7 @@ export function Coach({ building, drafting, hidden }: { building: boolean; draft
     {t && <div aria-hidden className="absolute rounded-xl border-[3px] border-gold motion-safe:animate-pulse" style={{ left: t.left - PAD, top: t.top - PAD, width: t.width + PAD * 2, height: t.height + PAD * 2 }} />}
     {boxes.ring && <div aria-hidden className="absolute rounded-full border-[3px] border-gold shadow-[0_0_0_3px_#233D3B88] motion-safe:animate-pulse" style={{ left: boxes.ring.left - 14, top: boxes.ring.top - 14, width: boxes.ring.width + 28, height: boxes.ring.height + 28 }} />}
     <div className="absolute inset-x-3 mx-auto max-w-sm" style={place}>
-      <div role="status" aria-live="polite" aria-label="Guide" className="pointer-events-auto rounded-2xl border-[3px] border-[#233D3B] bg-paper p-3 text-ink shadow-[4px_4px_0_#233D3B55]">
+      <div role="status" aria-live="polite" aria-label="Guide" className="pointer-events-auto rounded-2xl border-[3px] border-ink bg-paper p-3 text-ink shadow-[0_4px_0_#233d3b]">
         <div className="flex gap-2.5">
           <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal text-paper"><ChefHat size={22} /></span>
           <div className="min-w-0 flex-1">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HandHelping, LogOut } from 'lucide-react';
-import { toast } from 'sonner';
-import { Switch } from '@/components/ui/switch';
+import { toast } from '@/components/game/toast';
+import { Switch } from '@/components/game/controls';
 import { restaurant } from './engine';
 import type { CoopListing } from './coop';
 
@@ -32,5 +32,5 @@ export function CoopPanel() {
 export function HelpingBanner() {
   const coop = restaurant.remote?.coop, host = coop?.helpingAt();
   if (!coop || !host) return null;
-  return <aside aria-label="Helping" className="pointer-events-auto mx-auto mt-2 flex max-w-[1600px] items-center gap-3 rounded-2xl border border-gold/70 bg-paper/95 px-4 py-2 text-ink shadow-md"><HandHelping size={18} className="shrink-0 text-teal" aria-hidden /><p className="min-w-0 flex-1 text-sm"><b>Helping at {host}’s pass.</b> <span className="text-xs text-ink/65">Your own restaurant is safe and untouched.</span></p><button className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-ink/8 px-3 text-sm font-extrabold" onClick={() => void coop.leave()}><LogOut size={16} aria-hidden />Leave</button></aside>;
+  return <aside aria-label="Helping" className="hud-plate pointer-events-auto flex w-full items-center gap-3 px-4 py-2"><HandHelping size={18} className="shrink-0 text-teal" aria-hidden /><p className="min-w-0 flex-1 text-sm"><b>Helping at {host}’s pass.</b> <span className="text-xs text-ink/65">Your own restaurant is safe and untouched.</span></p><button className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-ink/8 px-3 text-sm font-extrabold" onClick={() => void coop.leave()}><LogOut size={16} aria-hidden />Leave</button></aside>;
 }

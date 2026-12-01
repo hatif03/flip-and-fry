@@ -5,8 +5,9 @@ import ManagementGame from '@/management/ManagementGame';
 import { restaurant } from '@/management/engine';
 import type { Furniture, Point } from '@/management/types';
 import '@/index.css';
+import { minTarget } from './targets';
 
-vi.mock('@/management/RestaurantScene', () => ({ default: ({ building, draft, onTile, onSelect }: { building: boolean; draft: Furniture | null; onTile: (point: Point) => void; onSelect: (id: number) => void }) => <div data-testid="grid-scene" data-building={building} data-rotation={draft?.rotation}>
+vi.mock('@/management/RestaurantScene', () => ({ default: ({ building, draft, onTile, onSelect }: { building: boolean; draft: Furniture | null; onTile: (point: Point) => void; onSelect: (id: number) => void }) => <div data-testid="grid-scene" className="absolute left-1/3 top-[42%] flex gap-2" data-building={building} data-rotation={draft?.rotation}>
   <button onClick={() => onTile({ x: 5, z: 4 })}>Occupied cell</button><button onClick={() => onTile({ x: 0, z: 7 })}>Free cell</button><button onClick={() => onSelect(3)}>Select existing table</button>
 </div> }));
 beforeEach(async () => { restaurant.reset(); restaurant.welcome(); await page.viewport(1280, 800); });
@@ -70,7 +71,7 @@ it.each([320, 390, 768])('keeps the grid readout, preview area and placement con
   if (width < 640) expect(rect.bottom).toBeLessThan(screen.getByText('Saved on this device').element().getBoundingClientRect().top);
   for (const button of region.querySelectorAll('button')) {
     const bounds = button.getBoundingClientRect();
-    expect(bounds.width).toBeGreaterThanOrEqual(44); expect(bounds.height).toBeGreaterThanOrEqual(44);
+    expect(bounds.width).toBeGreaterThanOrEqual(minTarget(width)); expect(bounds.height).toBeGreaterThanOrEqual(minTarget(width));
     expect(bounds.right).toBeLessThanOrEqual(width); expect(bounds.bottom).toBeLessThan(740);
   }
 });

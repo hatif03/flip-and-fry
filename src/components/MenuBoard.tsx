@@ -1,6 +1,6 @@
 import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Utensils } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/game/controls';
 import { RECIPES, SHIFTS } from '@/game/config';
 import type { Order, Recipe } from '@/game/types';
 import { cn } from '@/lib/utils';

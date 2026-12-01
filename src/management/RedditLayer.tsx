@@ -7,8 +7,8 @@ import { unlocked } from './ladder';
 import { ladderCtx } from './Coach';
 import { tryNext } from './awards';
 import type { AwardId } from './awards';
-import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { toast } from '@/components/game/toast';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/game/dialog';
 import { cn } from '@/lib/utils';
 import { restaurant } from './engine';
 import { money } from './format';
@@ -44,11 +44,11 @@ export function ShiftPicker() {
   const remote = restaurant.remote, state = restaurant.state;
   if (!remote?.today || state.phase !== 'planning' || state.history.length === 0) return null;
   const { run, lunchRun } = remote.today, done: Partial<Record<Shift, typeof run>> = { lunch: lunchRun, dinner: run };
-  return <div role="group" aria-label="Choose the service" data-tour="shifts" className="pointer-events-none absolute inset-x-3 bottom-[104px] z-[6] flex justify-center sm:bottom-[112px]">
-    <div className="pointer-events-auto flex gap-1 rounded-xl border-2 border-teal/80 bg-paper/95 p-1 shadow-md">
+  return <div role="group" aria-label="Choose the service" data-tour="shifts" className="pointer-events-auto">
+    <div className="hud-segment">
       {SHIFTS.filter(shift => shift !== 'banquet' || (tierOf(state) >= BANQUET_TIER && banquetDay(remote.today!.date))).map(shift => {
         const got = done[shift]?.stars.stars, on = state.shift === shift;
-        return <button key={shift} type="button" aria-pressed={on} onClick={() => restaurant.setShift(shift)} className={cn('flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold', on ? 'bg-teal text-paper' : 'text-teal')}>
+        return <button key={shift} type="button" aria-pressed={on} onClick={() => restaurant.setShift(shift)} className="!min-h-11 sm:!min-h-9">
           <span>{SHIFT_NAMES[shift]}</span><span className={cn('font-normal', on ? 'text-paper/80' : 'text-ink/55')}>{shift === 'lunch' ? '1 min' : shift === 'banquet' ? '5 courses' : '2½ min'}</span>
           {got !== undefined && <span aria-label={`${got} of ${shift === 'lunch' ? 3 : 3} stars today`} className="text-gold">{'★'.repeat(got) || '·'}</span>}
         </button>;
@@ -64,7 +64,7 @@ export function DailyBar() {
   const { today, result } = remote, streak = result?.streak ?? today.streak, goal = goalText(today.headline.id, restaurant.state.history.length + (result ? 0 : 1), restaurant.state.shift, goalScale(restaurant.state));
   // From the second night: what to do about today's headline, with the panel that does it (the first night belongs to the guide).
   const tip = restaurant.state.history.length >= 1 && restaurant.state.phase === 'planning' ? headlineTip(today.headline.id, restaurant.state) : null;
-  return <aside aria-label="Today" className="pointer-events-auto mx-auto mt-1.5 max-w-[1600px] rounded-xl border border-paper/70 bg-teal/95 px-3 py-1.5 text-paper shadow-[0_3px_0_#0e2a2766] sm:mt-2 sm:rounded-2xl sm:px-4">
+  return <aside aria-label="Today" className="hud-banner pointer-events-auto w-full px-3 py-1.5">
     <div className="flex items-center gap-x-2">
       <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-widest text-gold">{today.neighborhood ? `${today.neighborhood} · ` : ''}{prettyDate(today.date)}</span>
       <span className="min-w-0 flex-1 truncate font-display text-sm leading-tight">{today.headline.title}</span>

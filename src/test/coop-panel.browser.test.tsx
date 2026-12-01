@@ -1,6 +1,6 @@
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import { Toaster } from '@/components/ui/sonner';
+import { Toaster } from '@/components/game/toast';
 import { restaurant, type RemoteSession } from '@/management/engine';
 import { CoopPanel, HelpingBanner } from '@/management/CoopPanel';
 import { createDailyHeadline } from '@/management/daily-headline';

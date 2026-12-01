@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { vi } from 'vitest';
-import { Toaster } from '@/components/ui/sonner';
+import { Toaster } from '@/components/game/toast';
 import { connectArcade } from '@/client/arcade-sync';
 import { ArcadeShare } from '@/arcade/ArcadeShare';
 import { setArcadeDriver, localDriver } from '@/game/storage';

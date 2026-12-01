@@ -26,13 +26,16 @@ export function tasksFor(view: WorldView, now: number, kitchen = false): { key: 
 }
 
 export function TasksStrip({ onOpen, kitchen = false }: { onOpen: (key: string) => void; kitchen?: boolean }) {
-  const peek = restaurant.remote?.world?.peek?.(), [, setTick] = useState(0);
+  const peek = restaurant.remote?.world?.peek?.(), [, setTick] = useState(0), [all, setAll] = useState(false);
   useEffect(() => { const id = setInterval(() => setTick(n => n + 1), 15000); return () => clearInterval(id); }, []);
   if (!peek || restaurant.state.phase !== 'planning') return null;
-  const tasks = tasksFor(peek.view, Date.now() + peek.offset, kitchen);
+  // The ready ones first, two at a time: the rest wait behind a +N chip, so the strip never becomes a list.
+  const tasks = tasksFor(peek.view, Date.now() + peek.offset, kitchen).sort((a, b) => Number(b.urgent) - Number(a.urgent));
   if (!tasks.length) return null;
+  const shown = all ? tasks : tasks.slice(0, 2), more = tasks.length - shown.length;
   const icons = { crops: Sprout, shop: Soup, builder: Hammer, orders: Package, round: ListChecks, gig: ChefHat } as const;
-  return <nav aria-label="Between nights" className="pointer-events-auto mx-auto mt-1.5 flex max-w-[1600px] gap-1.5 overflow-x-auto px-0.5 pb-0.5 sm:mr-14">
-    {tasks.map(t => { const Icon = icons[t.key as keyof typeof icons]; return <button key={t.key} type="button" onClick={() => onOpen(t.key)} className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold shadow-sm', t.urgent ? 'border-gold bg-gold text-ink' : 'border-paper/70 bg-paper/90 text-ink/80')}><Icon size={14} aria-hidden />{t.text}</button>; })}
+  return <nav aria-label="Between nights" className="pointer-events-auto flex max-w-full flex-wrap gap-1.5">
+    {shown.map(t => { const Icon = icons[t.key as keyof typeof icons]; return <button type="button" key={t.key} onClick={() => onOpen(t.key)} className={cn('hud-chip', t.urgent && 'hud-chip-hot')}><Icon size={14} strokeWidth={2.6} aria-hidden />{t.text}</button>; })}
+    {more > 0 && <button type="button" aria-label={`Show ${more} more`} onClick={() => setAll(true)} className="hud-chip">+{more}</button>}
   </nav>;
 }

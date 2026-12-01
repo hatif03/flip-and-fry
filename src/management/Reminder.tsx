@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BellRing } from 'lucide-react';
-import { toast } from 'sonner';
-import { Switch } from '@/components/ui/switch';
+import { toast } from '@/components/game/toast';
+import { Switch } from '@/components/game/controls';
 import { restaurant } from './engine';
 
 /**

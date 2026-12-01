@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DoorOpen, Footprints, MessageSquareText } from 'lucide-react';
-import { toast } from 'sonner';
-import { Switch } from '@/components/ui/switch';
+import { toast } from '@/components/game/toast';
+import { Switch } from '@/components/game/controls';
 import { cn } from '@/lib/utils';
 import { restaurant } from './engine';
 import { kitchenCardImage } from './kitchen-card';

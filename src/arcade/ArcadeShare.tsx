@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { MessageSquareText } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/game/toast';
 import { arcadeHttp } from '@/client/arcade-sync';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/game/dialog';
 import { ShareScore } from '@/components/ShareScore';
 import type { Results } from '@/game/types';
 import { scorecardDataUri } from '@/game/scorecard';

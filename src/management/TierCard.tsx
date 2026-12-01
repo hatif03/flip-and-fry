@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Building2, Check } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/game/toast';
 import { cn } from '@/lib/utils';
 import { cue } from '@/audio/cues';
 import { restaurant } from './engine';

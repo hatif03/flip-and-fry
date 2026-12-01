@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, ImagePlus, LoaderCircle, RefreshCw, Share2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/game/dialog';
 import { canShareScorecard, createScorecard, scorecardDetails } from '@/game/scorecard';
 import type { Results } from '@/game/types';
 

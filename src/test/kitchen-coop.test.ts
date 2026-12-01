@@ -14,6 +14,7 @@ function rig(lag: (n: number) => number, seed: number) {
   const post = (to: Message['to'], deliver: () => void): void => { const at = Math.max(now + lag(sent++), ...net.filter(m => m.to === to).map(m => m.at)); net.push({ at, to, deliver }); }; // in order, late
   const hostEngine = new KitchenEngine(), guestEngine = new KitchenEngine();
   prepareCoop(hostEngine, 1, '2026-12-09', 'rush'); prepareCoop(guestEngine, 1, '2026-12-09', 'rush');
+  // eslint-disable-next-line prefer-const -- assigned once, after the host that refers to it
   let guest!: KitchenCoopGuest;
   const host = new KitchenCoopHost(hostEngine, { commit: (step: CoopStep) => post('guest', () => guest.commit(step)), horizon: (tick, hash) => post('guest', () => guest.horizon(tick, hash)) });
   guest = new KitchenCoopGuest(guestEngine, { request: bits => post('host', () => host.request(bits)) });
@@ -43,6 +44,7 @@ describe('online kitchen co-op in lockstep', () => {
   });
   it('a kitchen that drifted is caught by the heartbeat', () => {
     const hostEngine = new KitchenEngine(), guestEngine = new KitchenEngine(); prepareCoop(hostEngine, 0, '2026-12-09', null); prepareCoop(guestEngine, 0, '2026-12-09', null);
+    // eslint-disable-next-line prefer-const -- assigned once, after the host that refers to it
     let guest!: KitchenCoopGuest; const host = new KitchenCoopHost(hostEngine, { commit: s => guest.commit(s), horizon: (t, h) => guest.horizon(t, h) });
     guest = new KitchenCoopGuest(guestEngine, { request: b => host.request(b) });
     guestEngine.state.chefs[1].x += 1; // a kitchen out of step

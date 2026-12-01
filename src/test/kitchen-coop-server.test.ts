@@ -21,6 +21,7 @@ describe('online kitchen co-op through the server', () => {
     const hostEngine = new KitchenEngine(), guestEngine = new KitchenEngine(); prepareCoop(hostEngine, room.level, room.date, room.headline); prepareCoop(guestEngine, joined.level, joined.date, joined.headline);
     const pending: Promise<unknown>[] = []; let guest!: KitchenCoopGuest;
     const host = new KitchenCoopHost(hostEngine, { commit: step => { pending.push(relayKitchenHost(deps, alice, { kind: 'commit', step }, send).then(good)); }, horizon: (tick, hash) => { pending.push(relayKitchenHost(deps, alice, { kind: 'horizon', tick, hash }, send).then(good)); } });
+    // eslint-disable-next-line prefer-const -- assigned once, after the host that refers to it
     guest = new KitchenCoopGuest(guestEngine, { request: bits => { pending.push(relayKitchenRequest(deps, bob, alice.id, bits, send).then(good)); } });
     const deliver = async (): Promise<void> => {
       await Promise.all(pending.splice(0)); const batch = channel.splice(0);

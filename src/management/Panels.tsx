@@ -8,7 +8,7 @@ import { ProfileCard, Showcase } from './StreetCard';
 import { NIGHTS_PER_LEVEL, TRAITS, TRAIT_IDS, staffLevelCap, traitsOwed } from './staff';
 import { tierInfo } from './tiers';
 import { Flower2, LampCeiling, Sparkles, Music, Zap, Clock, Phone, Umbrella, Waves, Shell, LifeBuoy, Sofa, FlaskConical, Armchair, ChefHat, Flame, Leaf, Lamp, Fence, LockKeyhole, Soup, CookingPot, Utensils, Plus, Minus, Star, UserPlus, Users, ArrowUpRight, Trash2, TrendingUp, Check, Award, Coins, UtensilsCrossed, ArrowRight , Wine , ShoppingBag , Footprints } from 'lucide-react';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@/components/game/controls';
 import { cn } from '@/lib/utils';
 import { GOALS, restaurant } from './engine';
 import { OutfitPicker } from '@/components/OutfitPicker';
@@ -28,7 +28,7 @@ const furnitureIcons: Record<FurnitureKind, typeof Armchair> = { table: Armchair
 export type Panel = 'build' | 'garden' | 'team' | 'menu' | 'goals' | 'money' | 'street';
 export type Action = (error: string | null) => void;
 export function SmallButton({ children, onClick, disabled, className, label }: { children: ReactNode; onClick: () => void; disabled?: boolean; className?: string; label?: string }) {
-  return <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className={cn('flex min-h-11 items-center justify-center gap-2 rounded-xl border border-ink/15 bg-white/40 px-3 text-sm font-extrabold transition hover:bg-white/80 active:scale-95 disabled:opacity-40', className)}>{children}</button>;
+  return <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className={cn('flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-paper px-3 text-sm font-extrabold shadow-[0_2px_0_#233d3b] transition-transform hover:bg-[#fffaf0] active:translate-y-px disabled:opacity-40 sm:min-h-10', className)}>{children}</button>;
 }
 export function FurnitureArt({ kind }: { kind: FurnitureKind }) {
   const Icon = furnitureIcons[kind];

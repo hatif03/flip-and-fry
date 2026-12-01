@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { vi } from 'vitest';
-import { Toaster } from '@/components/ui/sonner';
+import { Toaster } from '@/components/game/toast';
 import { restaurant } from '@/management/engine';
 import ManagementGame from '@/management/ManagementGame';
 import { Session, type Http } from '@/client/session';
@@ -68,7 +68,7 @@ describe('the garden tab', () => {
   it('the between-nights strip says what needs you and opens the garden', async () => {
     const session = new Session(restaurant, network(), { set: () => 0, clear: () => undefined }); expect(await session.start()).toBeNull(); session.tour.seen.add('skip'); // a returning player: the guide has its own tests
     const screen = await render(<ManagementGame />), strip = screen.getByRole('navigation', { name: 'Between nights' });
-    await expect.element(strip).toHaveTextContent('Plant something'); await expect.element(strip).toHaveTextContent('orders waiting');
+    await expect.element(strip).toHaveTextContent('Plant something'); await strip.getByRole('button', { name: /^Show \d+ more$/ }).click(); await expect.element(strip).toHaveTextContent('orders waiting'); // two at a time, the ready ones first; +N shows the rest
     for (const b of strip.element().querySelectorAll('button')) expect(b.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     await strip.getByRole('button', { name: /Plant something/ }).click(); await expect.element(screen.getByRole('region', { name: 'The garden' })).toBeVisible();
     await screen.getByRole('button', { name: /^Plant tomatoes/ }).first().click(); await screen.getByRole('button', { name: 'Close panel' }).click();

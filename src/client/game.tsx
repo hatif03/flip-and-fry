@@ -37,7 +37,7 @@ async function boot(): Promise<void> {
     const error = await session.start();
     if (error) { show(error, () => void boot()); return; }
     // The Test Kitchen's scores live on the server too. Set before the kitchen code loads; a failure only means it starts empty.
-    const arcade = await connectArcade(http, 600, points => { void import('sonner').then(({ toast }) => toast(`The Test Kitchen earned +${points} research. It is added when you next open the doors.`)); });
+    const arcade = await connectArcade(http, 600, points => { void import('@/components/game/toast').then(({ toast }) => toast(`The Test Kitchen earned +${points} research. It is added when you next open the doors.`)); });
     // Changes are batched for under a second; make sure the last ones leave before the tab is hidden.
     document.addEventListener('visibilitychange', () => { if (document.hidden) void session.flush(); });
     window.addEventListener('pagehide', () => { void session.flush(); void arcade.flush(); });
@@ -46,9 +46,9 @@ async function boot(): Promise<void> {
     // The dish a visiting neighbor would order: the most expensive one on this menu.
     startPresence(http, () => houseDish(restaurant.state));
     // Hosted service: invite a neighbor to help at the pass, or help in theirs.
-    restaurant.remote!.coop = coopControls(restaurant, http, session, options => connectRealtime(options), channel => disconnectRealtime(channel), text => { void import('sonner').then(({ toast }) => toast(text)); });
+    restaurant.remote!.coop = coopControls(restaurant, http, session, options => connectRealtime(options), channel => disconnectRealtime(channel), text => { void import('@/components/game/toast').then(({ toast }) => toast(text)); });
     // A live heads-up when a neighbor stops by. The toast library loads only if one arrives.
-    listenForVisits(options => connectRealtime(options), context.userId, line => { void import('sonner').then(({ toast }) => toast(line)); });
+    listenForVisits(options => connectRealtime(options), context.userId, line => { void import('@/components/game/toast').then(({ toast }) => toast(line)); });
     await import('../main');
     // Ready once the scene has had a frame or two to draw, not merely when the code has loaded.
     requestAnimationFrame(() => requestAnimationFrame(() => redditJourneys.appReady()));
