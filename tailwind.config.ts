@@ -1,5 +1,6 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
+import plugin from "tailwindcss/plugin";
 
 export default {
   darkMode: ["class"],
@@ -109,5 +110,12 @@ export default {
       },
     },
   },
-  plugins: [tailwindcssAnimate],
+  plugins: [tailwindcssAnimate, plugin(({ addVariant }) => {
+    // Variants, not screens: a raw screen would switch off max-sm: and min-[420px]: across the app.
+    // Scoped under html so they beat sm: to xl: (Tailwind writes plugin variants before the breakpoints).
+    // rail: wide and tall enough for the left nav rail (it needs ~382px of height between the header and the dock).
+    addVariant('rail', '@media (min-width: 1024px) and (min-height: 640px) { html & }');
+    // short: too low for the floating milestone card (a laptop at 150% in Reddit's expanded view is ~540px).
+    addVariant('short', '@media (max-height: 639px) { html & }');
+  })],
 } satisfies Config;

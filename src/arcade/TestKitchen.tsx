@@ -40,13 +40,12 @@ export default function TestKitchen({ onExit, touch = isTouchDevice(), date = ne
   const props = { state, go, start };
   return <div className="fixed inset-0 z-0 overflow-y-auto overflow-x-hidden bg-teal" data-testid="test-kitchen">
     <div className="fixed inset-0"><KitchenScene state={state} /></div>
-    {state.phase === 'menu' && <HomeScreen {...props} extra={state.mode === 'coop' ? <OnlineCoop level={state.level} /> : <DailyKitchenButton date={today} />} />}
+    {state.phase === 'menu' && <HomeScreen {...props} top={<DailyShiftCard date={today} gig={gig} />} extra={state.mode === 'coop' ? <OnlineCoop level={state.level} /> : <DailyKitchenButton date={today} />} />}
     {state.phase === 'briefing' && <Briefing {...props} />}
     {state.phase === 'playing' && <GameHUD state={state} />}
     {state.phase === 'results' && <ResultsScreen {...props} share={result => <ArcadeShare result={result} />} reward={result => <>{reward?.(result)}{result.daily && <DailyVerdict />}</>} />}
     {state.phase === 'playing' && touch && (state.mode === 'solo' || engine.net !== null) && !state.paused && <TouchControls />}
     <Toolbar {...props} />
-    {state.phase === 'menu' && <DailyShiftCard date={today} gig={gig} />}
     {state.phase !== 'playing' && <button type="button" aria-label="Back to your restaurant" onClick={onExit} className="pointer-events-auto fixed left-4 top-4 z-30 flex min-h-11 items-center gap-2 rounded-xl bg-ink/70 px-3 text-sm font-extrabold text-paper shadow-md md:left-8"><ArrowLeft size={18} aria-hidden /><span className="sm:hidden">Back</span><span className="hidden sm:inline">Back to your restaurant</span></button>}
   </div>;
 }

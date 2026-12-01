@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, ChefHat, CircleHelp, Clock3, Coins, Flame, Home, Keyboard, LockKeyhole, Music2, Pause, Play, RotateCcw, Settings2, ShieldCheck, Sparkles, Star, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { arcadeHttp } from '@/client/arcade-sync';
 import { hazardSummary } from '@/game/hazards';
 import { coachStep } from '@/game/coach';
 import { useState } from 'react';
@@ -19,13 +20,14 @@ import { HighScoreCard } from './HighScoreCard';
 
 interface ScreenProps { state: GameState; go: (path: string) => void; start: (practice?: boolean) => void; }
 /** `extra`: shown under the mode buttons, in the menu's own column (V4: the online co-op panel on Reddit). */
-export function HomeScreen({ state, go, start, extra }: ScreenProps & { extra?: React.ReactNode }) {
+export function HomeScreen({ state, go, start, top, extra }: ScreenProps & { top?: React.ReactNode; extra?: React.ReactNode }) {
   const [tier, setTier] = useState(Math.floor(state.level / TIER_SIZE));
-  return <main className="pointer-events-none relative flex min-h-[100svh] flex-col justify-between px-5 pb-6 pt-24 sm:px-8 md:h-[100svh] md:min-h-[690px] md:pb-6 md:pt-[12vh] lg:px-12">
+  return <main className="pointer-events-none relative flex min-h-[100svh] flex-col justify-between px-5 pb-6 pt-[68px] sm:px-8 md:h-[100svh] md:min-h-[690px] md:pb-6 md:pt-[max(68px,12vh)] lg:px-12">
     <section className="pointer-events-auto w-[min(330px,90vw)] pb-5">
-      <h1 className="mb-5"><Wordmark /></h1>
-      <p className="mb-5 w-fit -rotate-2 rounded-lg bg-paper px-4 py-2 font-display text-lg font-semibold shadow-lg md:text-xl">Good food. Great chaos.</p>
-      <HighScoreCard progress={state.progress} mode={state.mode} className="mb-5 md:absolute md:right-8 md:top-28 md:mb-0 md:w-72 lg:right-12" />
+      {top}
+      <h1 className="mb-5 short:mb-3 [&>.wordmark]:mt-[.62em]"><Wordmark /></h1>
+      <p className="mb-5 w-fit -rotate-2 rounded-lg bg-paper px-4 py-2 font-display text-lg font-semibold shadow-lg short:hidden md:text-xl">Good food. Great chaos.</p>
+      <HighScoreCard progress={state.progress} mode={state.mode} className="mb-5 short:mb-3 md:absolute md:right-8 md:top-28 md:mb-0 md:w-72 lg:right-12" />
       <div role="radiogroup" aria-label="Play mode" className="space-y-2">
         {(['solo','coop'] as Mode[]).map(mode => <button key={mode} role="radio" aria-checked={state.mode === mode} onClick={() => engine.select(state.level, mode)} className="mode-option"><ChefHat className={cn('size-8',mode === 'solo' ? 'fill-tomato/25 text-tomato' : 'fill-[#3b9c98]/25 text-[#33817b]')}/>{mode === 'solo' ? 'Solo' : 'Couch co-op'}<span className="radio-dot" /></button>)}
       </div>
@@ -34,7 +36,7 @@ export function HomeScreen({ state, go, start, extra }: ScreenProps & { extra?: 
       <div className="mt-3 grid grid-cols-2 gap-3"><button className="game-button gap-2 px-3 py-2.5 text-lg" onClick={() => start(true)}><ChefHat className="size-5 shrink-0"/><span>Practice<span className="block font-body text-[10px] font-bold leading-tight opacity-60">No timer</span></span></button><ChefWardrobe className="gap-2 px-3 text-base [&>span]:hidden" /></div>
     </section>
     <section className="pointer-events-auto w-full" aria-label="Choose your shift">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-paper"><h2 className="text-sm font-medium tracking-[.2em] drop-shadow-md">YOUR ROOFTOP. YOUR RUSH.</h2><div role="tablist" aria-label="Shift tier" className="flex gap-1.5">{[0,1,2].map(t => { const open = engine.unlocked(t*TIER_SIZE); return <button key={t} role="tab" aria-selected={tier===t} onClick={() => setTier(t)} className={cn('min-h-11 rounded-xl px-3 text-xs font-extrabold shadow-md', tier===t ? 'bg-gold text-ink' : 'bg-paper/85 text-ink/70', !open && 'opacity-70')}>Tier {t+1}{!open && <LockKeyhole className="ml-1.5 inline size-3.5"/>}</button>; })}</div>{!state.progressSaveFailed && <span className="flex items-center gap-1.5 text-xs font-bold text-paper/85"><ShieldCheck aria-hidden="true" className="size-3.5"/>High scores saved on this browser</span>}</div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-paper"><h2 className="text-sm font-medium tracking-[.2em] drop-shadow-md">YOUR ROOFTOP. YOUR RUSH.</h2><div role="tablist" aria-label="Shift tier" className="flex gap-1.5">{[0,1,2].map(t => { const open = engine.unlocked(t*TIER_SIZE); return <button key={t} role="tab" aria-selected={tier===t} onClick={() => setTier(t)} className={cn('min-h-11 rounded-xl px-3 text-xs font-extrabold shadow-md', tier===t ? 'bg-gold text-ink' : 'bg-paper/85 text-ink/70', !open && 'opacity-70')}>Tier {t+1}{!open && <LockKeyhole className="ml-1.5 inline size-3.5"/>}</button>; })}</div>{!state.progressSaveFailed && <span className="flex items-center gap-1.5 text-xs font-bold text-paper/85"><ShieldCheck aria-hidden="true" className="size-3.5"/>{arcadeHttp ? 'High scores saved on Reddit' : 'High scores saved on this browser'}</span>}</div>
       {state.progressSaveFailed && <ProgressSaveNotice />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {SHIFTS.map((shift,i) => i >= tier*TIER_SIZE && i < (tier+1)*TIER_SIZE && (() => { const unlocked = engine.unlocked(i); const best = state.progress[state.mode][i]; return <button key={shift.name} onClick={() => engine.select(i,state.mode)} disabled={!unlocked} aria-pressed={state.level === i} aria-label={`${shift.name}${!unlocked ? `, earn one star in ${SHIFTS[i-1].name} to unlock` : ''}`} className={cn('paper group flex min-h-28 overflow-hidden p-2.5 text-left transition md:min-h-32', state.level === i ? 'border-gold ring-2 ring-gold shadow-[0_0_24px_#f2b74355]' : 'border-paper/80 hover:-translate-y-1',!unlocked && 'border-white/10 bg-[#637476]/85 opacity-80 grayscale')}>

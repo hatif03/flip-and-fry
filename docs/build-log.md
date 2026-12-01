@@ -4,6 +4,40 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-01 — Fitting the sizes Reddit really gives the game (found in a playtest)
+
+**How it was found:** the first test on Reddit itself (a playtest build on r/flip_and_fry_dev, opened in a signed-in browser). Reddit gives the game three shapes that local screenshots never used:
+- **The desktop modal:** about 724 by 596.
+- **Fullscreen on a laptop at 150% scaling:** about 1280 by 537.
+- **The phone view:** 375 by 596 in the owner's Mobile preview.
+
+**Decisions:**
+- **The nav rail only where it fits.** The left rail needs about 382 px of height, but it was centred at any desktop width, so on short windows it covered the evening banner, the task chips, the updates card and the dock. It now appears only from 1024 px wide **and** 640 px tall (a `rail:` variant). Shorter windows keep the nav in the bottom dock, as on a tablet.
+- **Everything on the left stays beside the rail.** Where the rail shows, the header strips, the milestone card and the updates card start to its right.
+- **The milestone card moves into the header's flow.** On Reddit it sat under the task chips at every height. It now follows below whatever the header holds, and hides on windows under 640 px tall.
+- **Below 1024 px wide, the dock uses the compact stacked tabs.** The row tabs ran into the Test Kitchen button in the desktop modal.
+- **The updates card sits above the shift picker below 1280 px wide.** It covered Lunch.
+- **The task chips stop before the camera buttons.**
+- **The Test Kitchen menu:**
+  - The day's card (the catering gig, or today's shift) is now in the menu column above the headline. As a fixed card it covered the top of KITCHEN RUSH and its hat at every size.
+  - Short windows get a smaller headline and no tagline, so Let's cook stays on screen.
+  - The scores line says "saved on Reddit" on Reddit, where `arcade-sync` keeps them, and "on this browser" elsewhere.
+
+**Platform limit and the way around it:** Tailwind 3 turns off `max-sm:` and `min-[420px]:` across the whole app as soon as `screens` holds a raw media query (the cash register test caught it). So `rail:` and `short:` are plugin variants instead. They are scoped under `html` because Tailwind writes plugin variants before its breakpoints, so `sm:` to `xl:` would otherwise win.
+
+**Refused:**
+- A rail that shrinks on short windows (it still collides at about 540 px).
+- Measuring the header in JavaScript.
+- Raw `screens` entries.
+
+**Checks:** two browser tests in `reddit-layer.browser.test.tsx` and one in `test-kitchen.browser.test.tsx`. Each fails on the old layout. They cover:
+- The rail clears the strips and the card at 1280 by 800.
+- At 1280 by 537 the nav is docked and nothing overlaps.
+- Every dock button has its own room at 724 and 660 wide.
+- The day's card is clear of the headline's hat, and Let's cook is on screen, at 1280 by 537, 724 by 596 and 375 by 596.
+
+Devvit or third party: a playtest upload only, no publish and no new permission. Code: `tailwind.config.ts`, `src/management/ManagementGame.tsx`, `BusinessUpdates.tsx`, `TasksStrip.tsx`, `src/components/KitchenUI.tsx`, `src/arcade/TestKitchen.tsx`, `src/arcade/DailyShiftCard.tsx`, `src/index.css`.
+
 ## 2026-12-01 — The second floor (plan v5, P13)
 
 **Decision:** at tier 6 a **staircase** ($900, one tile) opens a second floor, a 10 by 10 room above the terrace.

@@ -32,7 +32,7 @@ export function TasksStrip({ onOpen, kitchen = false }: { onOpen: (key: string) 
   const tasks = tasksFor(peek.view, Date.now() + peek.offset, kitchen);
   if (!tasks.length) return null;
   const icons = { crops: Sprout, shop: Soup, builder: Hammer, orders: Package, round: ListChecks, gig: ChefHat } as const;
-  return <nav aria-label="Between nights" className="pointer-events-auto mx-auto mt-1.5 flex max-w-[1600px] gap-1.5 overflow-x-auto px-0.5 pb-0.5">
+  return <nav aria-label="Between nights" className="pointer-events-auto mx-auto mt-1.5 flex max-w-[1600px] gap-1.5 overflow-x-auto px-0.5 pb-0.5 sm:mr-14">
     {tasks.map(t => { const Icon = icons[t.key as keyof typeof icons]; return <button key={t.key} type="button" onClick={() => onOpen(t.key)} className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold shadow-sm', t.urgent ? 'border-gold bg-gold text-ink' : 'border-paper/70 bg-paper/90 text-ink/80')}><Icon size={14} aria-hidden />{t.text}</button>; })}
   </nav>;
 }

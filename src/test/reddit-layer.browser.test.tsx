@@ -268,3 +268,34 @@ describe('the award stamp', () => {
     }
   });
 });
+
+it('keeps the nav rail clear of the daily bar and the milestone card, and docks the nav when the window is short', async () => {
+  restaurant.remote = remote(null);
+  const screen = await render(<ManagementGame />);
+  const nav = () => document.querySelector<HTMLElement>('nav[aria-label="Restaurant management"]')!;
+  const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+  const label = screen.getByText('Your next milestone'), bar = screen.getByRole('complementary', { name: 'Today' });
+  // A tall desktop window: the rail, with the strips and the card beside it rather than under it.
+  await page.viewport(1280, 800);
+  await expect.element(label).toBeVisible();
+  expect(getComputedStyle(nav()).position).toBe('fixed');
+  for (const el of [bar.element(), label.element().parentElement!]) expect(apart(nav().getBoundingClientRect(), el.getBoundingClientRect())).toBe(true);
+  // 1280 by 537, a laptop at 150% in Reddit's expanded view: no room for the rail, so the nav sits in the dock and the card steps aside.
+  await page.viewport(1280, 537);
+  await expect.element(label).not.toBeVisible();
+  expect(getComputedStyle(nav()).position).not.toBe('fixed');
+  for (const button of nav().querySelectorAll('button')) expect(apart(bar.element().getBoundingClientRect(), button.getBoundingClientRect())).toBe(true);
+});
+
+it('gives every dock button its own room in Reddit’s desktop modal', async () => {
+  restaurant.remote = remote(null); localStorage.setItem('flipfry:show-all', '1'); // every tab, as for a player some nights in
+  const screen = await render(<ManagementGame onTestKitchen={() => undefined} />);
+  const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+  for (const width of [724, 660]) { // 724 by 596 is the modal in a 1440-wide window; smaller windows give a narrower one
+    await page.viewport(width, 596);
+    await expect.element(screen.getByRole('button', { name: /Test Kitchen/ })).toBeVisible();
+    const dock = [...document.querySelectorAll('footer button')].map(b => b.getBoundingClientRect()).filter(r => r.width > 0);
+    for (const [i, a] of dock.entries()) for (const b of dock.slice(i + 1)) expect(apart(a, b), `${width}px`).toBe(true);
+  }
+  localStorage.removeItem('flipfry:show-all');
+});

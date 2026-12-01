@@ -126,3 +126,17 @@ describe('today\'s shift', () => {
     await card.click(); expect(engine.state.phase).toBe('playing'); expect(engine.state.level).toBe(level); expect(engine.state.mode).toBe('solo'); expect(engine.state.practice).toBe(false);
   });
 });
+
+it('puts the day’s card above the headline, clear of its hat, with Let’s cook on screen in Reddit’s short views', async () => {
+  const screen = await render(<TestKitchen onExit={() => undefined} />);
+  const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+  for (const [width, height] of [[1280, 537], [724, 596], [375, 596]]) { // a laptop at 150%, the desktop modal, the phone view
+    await page.viewport(width, height);
+    const card = screen.getByRole('button', { name: /Play today|Play the catering/ }), cook = screen.getByRole('button', { name: /Let.s cook/ });
+    await expect.element(card).toBeVisible();
+    const hat = document.querySelector('.wordmark-hat')!.getBoundingClientRect();
+    expect(apart(hat, card.element().getBoundingClientRect()), `${width}x${height}`).toBe(true);
+    expect(apart(hat, screen.getByRole('button', { name: 'Back to your restaurant' }).element().getBoundingClientRect()), `${width}x${height}`).toBe(true);
+    expect(cook.element().getBoundingClientRect().bottom, `${width}x${height}`).toBeLessThanOrEqual(height);
+  }
+});

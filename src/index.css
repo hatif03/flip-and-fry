@@ -33,6 +33,7 @@
   .wordmark-hat { @apply absolute -top-[.61em] left-[.27em] size-[.65em] fill-paper text-ink; }
   .logo-tomato { @apply relative -top-2 ml-1 inline-block text-[.45em] text-tomato; }
   .logo-tomato::before { content: '✦'; @apply absolute -top-[.44em] left-[.2em] text-[.7em] text-[#64a546]; }
+  @media (max-height: 639px) { .wordmark:not(.wordmark-small) { font-size: 3.4rem; } }
   .wordmark-small { @apply text-[30px]; -webkit-text-stroke: 0; }
   .wordmark-small > span { @apply inline; }
   .wordmark-small > span:nth-of-type(2) { @apply ml-1 text-[1em]; }
