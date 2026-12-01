@@ -6,7 +6,7 @@
 
 <table>
 <tr>
-<td align="center"><img src="docs/img/phone-planning.png" width="220" alt="Planning on a phone: one header row, today's headline and goal, one hint, one dock row"><br><sub>Planning</sub></td>
+<td align="center"><img src="docs/img/phone-planning.png" width="220" alt="Planning on a phone: the rooftop fills the screen, with the name plate, today's headline and chips at the top and round tabs and the Open button at the bottom"><br><sub>Planning</sub></td>
 <td align="center"><img src="docs/img/phone-service.png" width="220" alt="Service on a phone: the night bar with the bills, and the pass with a ticket waiting"><br><sub>Service: bills, goal, the pass</sub></td>
 <td align="center"><img src="docs/img/phone-card.png" width="220" alt="The result card: stars, profit, award, goals and today's board"><br><sub>The result card</sub></td>
 <td align="center"><img src="docs/img/phone-garden.png" width="220" alt="The rooftop garden: level, plots on timers, pantry, builder and the order board"><br><sub>The garden</sub></td>
@@ -15,18 +15,20 @@
 
 <img src="docs/img/desktop-planning.png" alt="The same game on a desktop window" width="760"><br><sub>On a desktop window. Screens are captured by <code>tools/look-shot.mjs</code> from the running game with a stand-in daily post.</sub>
 
+**Demo video:** on the Devpost page (under a minute), with a longer tour of every feature. Both are made from the game by `node tools/submission-media.mjs video`; the gallery images are in [`docs/submission/gallery/`](docs/submission/gallery/).
+
 ## How to play
 
 Run the pass of a rooftop restaurant: cook the orders, earn up to three stars, come back for tomorrow's headline.
 
 1. Open today's post. The headline (for example *Rain on the roof*) and a goal for the night are at the top.
-2. **Build:** place tables, planters, lanterns and kitchen equipment. **Team:** hire and train. **Menu:** switch dishes on and set prices. **Goals:** your restaurant's tier, what to aim for next and today's round of three small jobs; tap your cash for the books. The restaurant grows through seven tiers, from a rooftop stall to a Legend: each needs a level, stars from your nights and cash, and takes a builder a few hours, and each brings more staff, higher station levels, busier nights and bigger goals.
+2. **Build:** place tables, planters, lanterns and kitchen equipment. **Team:** hire and train. **Menu:** switch dishes on and set prices. **Goals:** your restaurant's tier, what to aim for next and today's round of three small jobs; tap your cash for the books. The restaurant grows through seven tiers, from a rooftop stall to a Legend: each needs a level, stars from your nights and cash, and takes a builder a few hours, and each brings more staff, higher station levels, busier nights and bigger goals. Tier 4 adds a **bar** with a bartender and a **takeaway window**, tier 6 a **staircase** to a second floor, and tier 7, on Sundays, the **chef's table**: a five-course banquet cooked at the pass.
 3. Tap **Open** (your first service is a one-minute **lunch**; after that choose lunch or dinner). **You run the pass.** Parties wait at the door: tap a table to **seat** them (a ✦ cosy table, with decor nearby, tips more), **take their order**, **cook** it (tap **Cook**, or **Take over** from a chef who has just started; **Flip**, **Stir** or **Toss** when the marker is in the box; plate in the green zone), **serve** it and **clear** the table. Each quick move adds to your **combo** (⚡), which raises tips. One **decision** at a time comes up (a complaint, an allergy, a supplier). **Rush** moves a ticket up, **Free meal** keeps a guest who is about to walk. Your team does all of it more slowly if you leave it, but a night where you do nothing earns few stars, and the result card says so. If you lose money night after night the bank sends a final notice, then takes a few of your pieces into storage; it never takes the restaurant. A neighbor can help at your pass (**Cook together**).
 4. When the night ends the server replays it and gives you up to three stars: the headline goal, two of three daily challenges, and beating your last night. Your first three nights have a gentler goal (serve 8 guests and finish in profit), so a new owner always sees a star.
 5. **Between nights**, tend the **Garden** (Reddit only): plant, water and harvest crops on real timers, spend the harvest in your dishes (free ingredients, tips 15% more), fill the order board for cash and XP, turn produce into stock, dough and pickles in the workshop, put your builder on a better stove, give each chef a station, and save three layouts of your room to switch between. Level up for more plots, seeds and a second builder.
 6. Come back tomorrow. A new headline arrives, your streak grows, and the neighbors have been busy.
 
-Between nights you can step into the **Test Kitchen** and cook by hand: three shifts, solo or two chefs, under the same daily headline as the restaurant. Each star you earn there is a **skill point** for your own hands at the pass (Knife, Fire, Rhythm, Charm, set in Team). The date's shift is a neighbor's **catering gig**: reach its target once a day for a little cash, XP and produce. New stars also earn a little research (at most 10 a day), and a result can be posted to the thread with the same confirm step as the restaurant's.
+Between nights you can step into the **Test Kitchen** and cook by hand: nine shifts in three tiers (soups, flatbreads, fries and stir-fries join the burgers and salads), with spills, flickering lights, VIP orders and rushes, a coach that can **Show me** the next move, one chef or two, under the same daily headline as the restaurant. The **Daily Kitchen** is one shared shift a day with a leaderboard and a streak; watch other players' runs or race them as ghosts. **Cook with a friend online**: two devices, one chef each, in lockstep. A scorecard picture can go to the thread with your result. Each star you earn there is a **skill point** for your own hands at the pass (Knife, Fire, Rhythm, Charm, set in Team). The date's shift is a neighbor's **catering gig**: reach its target once a day for a little cash, XP and produce. New stars also earn a little research (at most 10 a day), and a result can be posted to the thread with the same confirm step as the restaurant's.
 
 ## The daily headline
 
@@ -67,14 +69,14 @@ The weekday picks the kind of night; the numbers behind it do not change. Each k
 
 | | Keyboard | Touch |
 |---|---|---|
-| The restaurant | Click and tap everywhere. `R` rotates a piece being placed, arrow keys nudge it, `Esc` cancels, `Space` pauses service | Tap. Every control is at least 44 px |
+| The restaurant | Click and tap everywhere. `R` rotates a piece being placed, arrow keys nudge it, `Esc` cancels, `Space` pauses service | Tap. On a phone every control is at least 44 px |
 | The pass | Tap **Cook**, then **Plate it** | The same |
 | Test Kitchen, one chef | `WASD` move, `E` pick up and put down, `F` hold to work, `Space` dash | A stick plus **Work**, **Pick** and **Dash** buttons |
 | Test Kitchen, two chefs | Chef 2: arrows, `K`, `L`, `J` | Needs two keyboards |
 
 ## Accessibility
 
-Every control has a visible label and an accessible name. Meters and thoughts are spoken as text, so colour is never the only signal. Reduced-motion preferences are respected. Touch targets are at least 44 px, and the layout works from 360 px wide.
+Every control has a visible label and an accessible name. Meters and thoughts are spoken as text, so colour is never the only signal. Reduced-motion preferences are respected. On a phone every touch target is at least 44 px; from 640 px wide the round buttons are 36 to 40 px. The layout works from 320 px wide, and at the sizes Reddit gives the game (a 724 by 596 desktop window, about 1280 by 537 on a laptop at 150%).
 
 ## What changed in the port
 
@@ -83,8 +85,9 @@ Every control has a visible label and an accessible name. Meters and thoughts ar
 - The **daily headline**, shared **daily challenges**, stars and the streak.
 - **Twelve dishes in three menu styles**, five appliances, contracts, regulars, research and guest thoughts.
 - **The owner at the pass**: cook a ticket by hand during service, with the quality worked out by the engine from simulated time (a client cannot claim a perfect plate).
-- The **pixel presentation** of the existing 3D scene (palette-snapped, with an automatic pixel size so it stays readable on a phone).
-- The **Test Kitchen** (the original hands-on arcade) mounted with touch controls and server-side saves.
+- A **game HUD over a full-screen scene**: the rooftop fills the screen and the interface sits on its edges, drawn with the game's own UI parts (no component library). A pixel presentation of the same scene is still there with `?pixel=1`.
+- **Seven tiers** of growth, a garden on real timers, a bar, a takeaway window, a second floor and a chef's table.
+- The **Test Kitchen** (the original hands-on arcade) mounted with touch controls and server-side saves, grown to nine shifts, with a Daily Kitchen (leaderboard, ghosts), online co-op and shared scorecards.
 - Every Reddit feature above.
 
 The decisions behind each of these, including the ones we refused, are in [`docs/build-log.md`](docs/build-log.md).

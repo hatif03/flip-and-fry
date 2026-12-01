@@ -22,7 +22,9 @@ Each decision, why it was made, and what was refused. Grouped by theme. The date
 
 **The stakes are on the screen, not in a menu.** Wages, rent and the loan instalment were always charged at closing, and reputation always set how often guests arrive; the author could not see either. During service the header shows the bills against what the till has taken, so a quiet night visibly costs money; the card shows the till line by line and one sentence on reputation. Two server-side stakes were added: today's board (from the same replay that locks the score, names only for open doors) and streak freezes (earned every 7 days, read from the day bits, so nothing can be forged). **Refused:** wiping a restaurant after a bad night (a missed star still never resets anything), and any score the browser reports.
 
-**The screen has one job at a time.** Planning shows a one-row header, today's headline and goal, one hint line and a one-row dock. Service replaces the daily bar with the night bar and the dock with the pass. Everything else (zoom, rotate, the Test Kitchen on a phone, flair, follow, the kitchen card) is one tap further away.
+**The screen has one job at a time.** Planning shows today's headline and goal, what wants you (two chips at a time), one hint line, the tabs and one Open button. Service replaces the headline with the night's plate and the tabs with the pass. Everything else (the camera, flair, follow, the kitchen card) is one tap further away.
+
+**A game HUD over a full-screen scene (1 December).** The author found the screen cluttered and too much like a web app. The scene now fills the screen and the interface sits on its edges. Top left: a name plate and the headline. Top right: resources as game counters. Bottom left: round icon tabs. Bottom right: the one big action. Our own UI parts replace the shadcn kit (116 packages removed). A side rail of tabs was tried first and refused: in Reddit's real windows (724 by 596, 1280 by 537) it covered the headline. See the build log.
 
 <img src="img/phone-service.png" width="220" alt="Service on a phone: the night bar with the bills and the pass">
 
@@ -35,7 +37,7 @@ Each decision, why it was made, and what was refused. Grouped by theme. The date
 <img src="img/phone-planning.png" width="220" alt="Planning on a phone"> <img src="img/desktop-planning.png" width="520" alt="Planning on a desktop window">
 
 
-**Pixel art on the real 3D scene, not a flat replacement.** Replacing the scene with a 2D canvas, then with billboard animals, were both refused; the scene renders small and is drawn back up with nearest filtering through a per-weather palette. The first phone check showed it was too pixelated to read, so the pixel size is automatic by screen width and the palettes were reduced to 24 clustered colours from real captures.
+**Pixel art on the real 3D scene, not a flat replacement** (since 1 December an option, `?pixel=1`: the author chose the polished look for the whole game). Replacing the scene with a 2D canvas, then with billboard animals, were both refused; the scene renders small and is drawn back up with nearest filtering through a per-weather palette. The first phone check showed it was too pixelated to read, so the pixel size is automatic by screen width and the palettes were reduced to 24 clustered colours from real captures.
 
 **The interface follows.** Square corners, hard edges and a pixel typeface for headings and numbers (Pixelify Sans, with the digit 5 from Fredoka because the pixel font's 5 reads as an S). Body text stays Nunito for readability. Silkscreen was tried and dropped for width.
 

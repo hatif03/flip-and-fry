@@ -34,3 +34,7 @@ tools/pixel/out/
 # Vitest failure screenshots and attachments
 .vitest-attachments/
 src/test/__screenshots__/
+
+# submission videos: made locally by tools/submission-media.mjs, shared on YouTube
+docs/submission/*.mp4
+docs/submission/.clips/

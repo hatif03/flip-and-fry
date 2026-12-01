@@ -1,59 +1,34 @@
-# What is left, and what Claude needs to do it
+# What is left
 
-Written 19 November 2026, after v0.0.25. Everything below is the work that **cannot be proved by the automated tests**, because it needs a real Reddit session, a real phone or a second account. The code for all of it exists and is tested against fakes. Nothing here is a missing feature unless it says so.
+Updated 1 December 2026. Every planned feature is built and on `master`, uploaded with `devvit upload` and installed as **version 0.0.26** on r/flip_and_fry_dev (public, under 200 members). Nothing is published, and nothing should be until the hackathon is over. What follows is the work the automated tests cannot prove (it needs your account, your phone or a second account), and the submission steps.
 
-## 1. What Claude can already do alone, on this machine
+## 1. Tests only you can do
 
-| Capability | How | State |
+Open **r/flip_and_fry_dev** in the Reddit app on your phone and use the newest "Today on the roof" post. A pass or a problem (a screenshot helps) for each:
+
+| | Test | What to look for |
 |---|---|---|
-| Run every automated test, the 3-engine hash test, lint, both typechecks, the size budgets | `npm test`, `npm run test:engines`, `npm run lint`, `npm run perf:check` | Working |
-| Screenshot every screen at phone and desktop size from the running game | `node tools/look-shot.mjs` | Working |
-| Upload and install a build on r/flip_and_fry_dev (never `devvit publish`) | `npm run upload`, `npx devvit install flip_and_fry_dev` | Working, you are logged in |
-| Read the real server's live log while you play | `npx devvit logs flip_and_fry_dev` (streams new lines only; ask Claude to run it while you test) | Working. It shows server errors from real Reddit, not the screen |
-| Drive an Android phone: screenshots, taps, screen recording, open a URL, dump the on-screen buttons | `adb` (installed at `C:\Users\mdhat\AppData\Local\Android\Sdk\platform-tools`) | Needs a device, see 2A |
-| An Android emulator | `flipfry_a` was created (Android 16 with Google Play). It boots, but on this machine it freezes with "System UI isn't responding", so it is not usable until RAM and CPU are freed (close other heavy programs) or it is run on a stronger machine | Created, not yet usable |
+| T1 | **Phone pass** (plan item H2) | Everything readable and easy to tap: Build, Garden, Team, Menu, Goals, the Kitchen, the camera button, help, settings. To see the guided first lunch again: How to play, then "Replay the tour on my next lunch". |
+| T2 | **A real night** | Open for a lunch, then a dinner. The result card and the stars appear; the night's plate at the top stays readable during service. |
+| T3 | **Daily Kitchen** | Kitchen, then Daily Kitchen; finish a run and find your rank on the board. The next day, race a ghost. |
+| T4 | **Online co-op** (needs a friend or a second account on another device) | Kitchen, Couch co-op, Host online. The friend opens the same post, Kitchen, Couch co-op, types your username, Join. Cook a shift together: both screens stay in step. |
+| T5 | **Share** | After a kitchen run, Share: a comment with the scorecard picture appears under the post. |
+| T6 | **Garden timers on real Redis** | Plant something, use the moderator menu item "Playtest: skip 6 hours of my garden timers", reopen the post and harvest. |
 
-## 2. What Claude needs from you, by item
+While you test, Claude can stream the server's log (`npx devvit logs flip_and_fry_dev`) and read any errors.
 
-### A. A real-device pass over every new screen (needs one thing: a device Claude can reach)
+## 2. The submission
 
-Pick one:
+Everything for the Devpost form is in [`submission.md`](submission.md): the text for every field, the thumbnail, thirteen gallery images and two videos in [`submission/`](submission/). Still to do, all yours:
 
-1. **Your own Android phone over USB (best).** Settings, About phone, tap Build number seven times; Developer options, turn on **USB debugging**; plug the phone into this PC; accept the "Allow USB debugging" prompt. Claude then runs `adb devices` to confirm, opens the post in the Reddit app (or Chrome), takes screenshots, taps through the game and records a short video. You stay logged in to Reddit on the phone yourself.
-2. **Wireless debugging** (no cable): Developer options, Wireless debugging, Pair device with pairing code. Tell Claude the IP:port and the code.
-3. **The emulator.** Only after the machine has room for it. You log in to Reddit in the emulator window yourself (Reddit's login has a bot check that Claude must not and cannot get past).
-4. **A browser tool.** If you enable one that can drive your Chrome (for example the Claude in Chrome extension or a built-in browser tool) and open reddit.com while logged in, Claude can click through the web post. Claude has none in this session.
-5. **No tool at all:** send phone screenshots or a screen recording of each screen in the checklist in section 3. Slowest, still works.
+- [ ] Upload `submission/flip-and-fry-demo.mp4` to YouTube as **Public** and paste the link into the form.
+- [ ] Choose the test post (the newest daily post), and highlight it from the subreddit menu.
+- [ ] Optional: the developer survey (the Feedback prize), from [`devvit-feedback.md`](devvit-feedback.md).
+- [ ] Submit before **Tuesday 8 December, 6:00 pm PT**.
 
-Claude never needs your Reddit password and must not be given it. A password was pasted into the chat earlier in this project: **change it**.
+## 3. Notes that still matter
 
-### B. The two-account co-op test (needs a second Reddit account on a second device or profile)
-
-The lockstep and the server relay are tested with fakes (`src/test/coop.test.ts`, `src/test/coop-panel.browser.test.tsx`). What a fake cannot show is Reddit's real realtime channel, its delays and a real second player. Needed: the second account logged in on a second device (a second phone, a second Chrome profile, or a second emulator), and the same post open on both. Then, with `adb` on each or your screenshots: one turns on **Cook together**, the other taps **Help at (kitchen)**; both cook a night; the host's result card should list the neighbor's cooking and the hashes should agree. Claude can read `npx devvit logs` for both while you do it.
-
-### C. Real timings on Reddit's production Redis
-
-Needs the post open on any logged-in device. Steps: plant a crop; use the moderator menu item **"Playtest: skip 6 hours of my garden timers"**; reopen the post; the crop should be ready, the strip should say so, and tapping the bed should harvest it. Repeat with a builder upgrade and a workshop batch. If it works, the server clock, the revision checks and the settling of finished jobs work on the real Redis. Claude watches `devvit logs` for errors during it.
-
-### D. Push notifications ("your basil is ready")
-
-Not a code gap. Reddit's push-notification beta must be granted to the app in the developer portal (apply under the app's settings; the form needs the app's name and a short use case: a once-a-day reminder when a crop or a job is ready). If granted, Claude adds a scheduler job that, for opted-in players, notifies when a timer finished and nothing was opened that day, reusing the streak-reminder code in `src/server/core/notify.ts`. If it is not granted, a ready crop shows only when the post is opened, which is already built and tested.
-
-## 3. Checklist for the real-device pass
-
-- First lunch (60 s): the hint, Open, the pass, the result card, "Spend your $X".
-- Dinner: the door queue, seat, order, cook with the marker, flip, serve, clear, a decision card; the hustle meter; the camera framing above the pass.
-- Garden tab and farm view: plant, water, harvest by tapping a bed and by the panel; the roof boxes; the tasks strip chips; level up.
-- Workshop, builder (with overtime), order board, the block (party and fridge).
-- Build tab: Layouts (save, change the room, use), the station chips on the Team tab.
-- Sound with the speaker switch on: chain chime, coin, bell, ding, flip, pop, hammer.
-- At the end of a losing streak (hard to reach by hand; covered by tests): the final notice and the foreclosure card.
-
-## 4. What is still not done, plainly
-
-- **Real-device and two-account verification** (sections 2A and 2B): not done.
-- **Real-Redis timings** (2C): not done; the playtest menu item is the way.
-- **Push notifications** (2D): waits on Reddit's beta.
-- **The demo video, the Devpost form and the developer survey**: yours to do before **8 December, 6 pm PT**. Claude can draft the video script, the form text and the survey answers from `docs/listing.md` and `docs/submission.md`, and can record the phone screen through `adb` if a device is connected.
-- **Making r/flip_and_fry_dev public**: the request is with Reddit.
-- **Remove the moderator menu item "Playtest: skip 6 hours of my garden timers" from `devvit.json`** before the real submission if you do not want any moderator of any community to be able to use it on their own garden.
+- **Push notifications** wait on Reddit's beta; the draft application is in [`push-beta-application.md`](push-beta-application.md). Until it is granted, the reminder switch says it is not available and nothing else depends on it.
+- **The moderator item "Playtest: skip 6 hours of my garden timers"** is for testing. Remove it from `devvit.json` before the app is published after the hackathon, or any moderator could use it on their own garden.
+- **Testing on Reddit from this machine** works without a browser tool. Claude opens a separate Chrome window with a throwaway profile. You sign in there yourself, and Claude never sees the password. Claude drives the window over Chrome's local debugging port, then closes it and deletes the profile. That is how the layout problems at Reddit's real window sizes were found on 1 December.
+- **Remaking the media:** `node tools/submission-media.mjs` (the gallery, the thumbnail and both videos) and `node tools/look-shot.mjs docs docs/img` (the README screenshots).

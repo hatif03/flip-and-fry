@@ -1,5 +1,7 @@
 # Plan status
 
+> Historical: this tracks the first hackathon plan. The live tracker is section 8 of [`plan-v5.md`](plan-v5.md), and what is left is in [`remaining-work.md`](remaining-work.md).
+
 [`hackathon-plan.md`](hackathon-plan.md) against what exists, by build phase (plan section 18). "Changed" means built differently from the plan, always with the reason in [`build-log.md`](build-log.md).
 
 | Phase | Plan | Status |

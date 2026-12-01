@@ -1,72 +1,165 @@
 # Submission package
 
-Copy-ready text for the Devpost form, a shot list for the demo video, and the checklist of things only the author can do. Deadline: Tuesday 8 December 2026, 6:00 pm PT (02:00 UTC on the 9th). Judging runs 9 to 16 December, so the app must keep working the whole week.
+Everything the Devpost form asks for, in the form's order, ready to paste. Media is in [`docs/submission/`](submission/) and can be remade with `node tools/submission-media.mjs` (stills, thumbnail and both videos). The two videos are not in git (31 MB). They are made locally into `docs/submission/`, and the YouTube upload is the copy to share.
 
-## Devpost description (paste as is)
+Hackathon: Reddit's Game of the Day (redditgameofday2026.devpost.com). Deadline Tuesday 8 December 2026, 6:00 pm PT (02:00 UTC on the 9th). Judging runs 9 to 16 December, so the app must keep working that week. **Do not run `devvit publish`:** the rules ask entrants not to, and an uploaded (private) app qualifies.
 
-**Flip and Fry** is a rooftop restaurant tycoon that lives inside a Reddit post. Every day brings a new neighborhood headline (a rainy night, a critic in town, payday). You build the room, hire a crew of animals, set the menu, and open the doors for one night. Reddit's server replays your service with the same deterministic engine the game runs on and locks the result, so the stars you earn are real.
+---
 
-**How it plays.** Open today's post and tap *Open for service*. Build tables, planters and kitchen equipment, hire and train, set your prices (a fair price, a bargain or greedy: guests notice). When the night runs, step in at the pass and cook a ticket yourself when your chefs are busy: hold Prep until the bar is green, then plate it in the green zone for a perfect dish and a better tip. At closing you get up to three stars for the headline goal, the daily challenges and beating your last night, plus a kitchen card (Welcome, Speed, Value) and one award. Come back tomorrow: a new headline, a growing streak, and a neighborhood that has been busy without you.
+## General info
 
-**What makes it a Reddit game.**
-- One official, server-verified service a day, shared headline and shared goals, and a streak with flair.
-- Neighbors who have the post open come over as guests while you serve. Leave your door open and neighbors can visit your kitchen; four sample kitchens are always there to visit. A bulletin collects their notes, and a live toast tells you when someone stops by.
-- You can post your kitchen as its own post, post your result as a comment, wear streak flair and follow the community. Each is its own button, shows exactly what it will do first, and nothing in the game waits for any of them.
-- Moderators name the neighborhood and switch open doors on or off in the subreddit settings; each day's post is highlighted, stickied with a results comment, and followed by a short report on the night before.
-- A neighbor can help at your pass for a night (two devices in lockstep over realtime, replayed by the server), and an opt-in reminder protects a streak.
-- Journeys instrument the whole loop, and the final event is written by the server from the replayed result.
+**Project name**
 
-**Also in the game.** Twelve dishes in three menu styles, five appliances, contracts, named regulars, a research budget that unlocks new equipment, guest thoughts over the tables, a pixel-art presentation of the 3D city, a generated soundtrack that follows the weather, and the Test Kitchen: the original hands-on arcade (three shifts, solo or two chefs, touch controls), with its scores saved on Reddit.
+```
+Flip and Fry
+```
 
-### Port statement (required for Best Ported Daily Game)
+**Elevator pitch** (185 of 200 characters)
 
-Flip and Fry is a **port of a game we already owned**: a browser restaurant tycoon, *Too Many Cooks*, built in React Three Fiber (tagged `pre-devvit` in the repository). For Reddit we significantly updated it:
+```
+Build a cozy rooftop restaurant inside a Reddit post. Each day a new headline sets the night: open the doors, cook at the pass, and earn stars that Reddit's server replays and verifies.
+```
+
+**Thumbnail** (3:2, under 5 MB): [`submission/thumbnail.png`](submission/thumbnail.png), 1500 × 1000.
+
+---
+
+## Project details
+
+### About the project (paste as is)
+
+```markdown
+## Inspiration
+
+Flip and Fry began as *Too Many Cooks*, a 3D restaurant tycoon we had built for the browser with React Three Fiber. Reddit's Game of the Day brief asked for something people come back to every day, and a restaurant already lives by a daily rhythm: you get ready in the morning and open the doors in the evening. So we asked what it would look like if a whole subreddit shared the same evening. Everyone reads the same neighborhood headline (rain on the roof, a critic in town, payday), everyone gets one service, and the street fills with neighbors who can drop by.
+
+## What it does
+
+- **A new headline every day.** The weekday picks the kind of night (a busy boulevard, rain, a critic, payday and more), each told three different ways so it never reads the same twice. It changes how guests walk, wait, tip and pay, and it sets the night's goal.
+- **Plan in the morning.** Build your rooftop (tables, planters, lanterns, kitchen equipment), hire and train a crew of animals, set the menu and the prices. The restaurant grows through seven tiers, from a stall to a Legend: a bar with a bartender, a takeaway window, a second floor reached by a staircase and, on Sundays at the top tier, a five-course chef's table.
+- **Run the pass at night.** Seat parties, take orders, cook by hand (flip, stir or toss when the marker is in the box, plate in the green zone), serve and clear. Keep a combo going for bigger tips, and handle one decision at a time: a complaint, an allergy, a supplier. Or let your crew carry the night.
+- **Stars that mean something.** When the night ends, Reddit's server replays your service with the same deterministic engine and locks the result. You get up to three stars (the headline's goal, the daily challenges, beating your last night), an award, a kitchen card and a place on today's board. Days with a star build a streak, with flair to match.
+- **Between nights.** A rooftop garden on real timers, a workshop, a builder, an order board, the block's weekly party and a shared fridge, and three saved layouts of your room.
+- **The Test Kitchen.** The original hands-on cooking arcade, now with nine shifts in three tiers (soups, flatbreads, fries and stir-fries), spills, flickering lights and VIP rushes. A coach can show you the next move, and you can play one chef or two, with touch controls. Every day there is a **Daily Kitchen**: one shared shift with a leaderboard, a streak, and other players' runs to watch and race as ghosts. Cook **online with a friend** on two devices, in lockstep, and share a scorecard picture to the thread.
+- **The street is the subreddit.** Neighbors who have the post open come over as guests. Leave your door open for visits, read the bulletin, or help at a neighbor's pass for a night. The app creates each day's post, highlights it and writes a short report on the night before, and moderators name the neighborhood.
+
+## How we built it
+
+- **Devvit Web.** A Hono server runs the rules. Redis keeps each player's restaurant, which changes only through validated actions. Realtime carries the co-op lockstep, media uploads carry scorecards, and the scheduler rolls the day, writes the night report and sends streak reminders. The Reddit API posts, comments and sets flair, and menu actions, settings and triggers give moderators control.
+- **The game:** React and React Three Fiber (Three.js) draw an orthographic 3D city. Tailwind and our own small UI kit (a native-dialog modal, switches, toasts) are drawn in the game's style, so the scene fills the screen with the interface on its edges. A Web Audio soundtrack is generated live and follows the weather.
+- **A deterministic simulation at the core.** A fixed step, a seeded random source and an action log: the client plays it, the server replays it to score. The same state hash comes out in Chromium, Firefox and WebKit, held there by tests and 96 golden hashes. The kitchen uses its own deterministic trigonometry for the same reason.
+- **Testing:**
+  - 1,260 unit tests (Vitest).
+  - About 270 browser tests (Playwright).
+  - Engine-equivalence tests across three browsers.
+  - Calibration bots that play many dates to keep the daily goals fair.
+  - Playtests on Reddit itself with `devvit playtest`.
+
+## Challenges we ran into
+
+- **A score you can trust.** A browser can't be trusted to report its own night, so the whole simulation had to replay identically on the server. That meant no floating-point drift between browsers and no dependence on frame rate: the kitchen steps every 50 ms whatever the screen does.
+- **Two players, two devices, one kitchen.** Online co-op runs in lockstep over Devvit realtime. The host stamps every input a few ticks ahead and sends heartbeats with state hashes, and the guest never steps past what it has been promised.
+- **The sizes Reddit really gives a game.** Our first test inside Reddit showed the desktop window is about 724 × 596, and a laptop at 150% scaling gets about 1280 × 537. Our own screenshots had never used those sizes: a side rail covered the headline and buttons overlapped. That, plus honest feedback that the screen looked like a web app, led to the final HUD. The scene fills the screen, everything else sits on its edges, and only what matters right now is shown.
+- **Daily without being punishing.** New owners get a gentler goal for their first three nights. Streak freezes cover a missed day, and the bank warns before it takes anything. An unlock ladder introduces each system on the night it becomes useful.
+
+## Accomplishments that we're proud of
+
+- Every official star is replayed and verified by Reddit's server.
+- A cozy 3D city that runs inside a Reddit post, on a phone.
+- Real-time co-op cooking between two Reddit users, in lockstep.
+- A long game (seven tiers, a garden on real timers, a second floor) alongside a two-minute daily ritual.
+- 84 planned features shipped, each with a dated decision in our build log.
+
+## What we learned
+
+- Test inside the real container early: Reddit's windows were not the sizes we had designed for.
+- Determinism pays for itself. Once the engine was pure (a saved state plus a log gives a receipt), fair scores, replays, ghosts and co-op almost came for free.
+- Less HUD is more. Show two tasks, not seven; put information where the eye already is; keep the middle of the screen for play.
+
+## What's next for Flip and Fry
+
+- Publish after the hackathon and open it to more communities, each with its own neighborhood name and board.
+- Seasonal headlines and festivals, more dishes and decor sets, and themed weeks the subreddit votes on.
+- Push reminders once Reddit enables them for the app, and more ways to visit and help neighbors.
+```
+
+### Built with
+
+```
+devvit, devvit-web, reddit, reddit-api, redis, typescript, react, three.js, react-three-fiber, drei, webgl, vite, tailwindcss, hono, node.js, zod, web-audio-api, react-hook-form, lucide, vitest, playwright, eslint
+```
+
+### "Try it out" links
+
+- Play: `https://www.reddit.com/r/flip_and_fry_dev/` (open the newest "Today on the roof" post)
+- App page: `https://developers.reddit.com/apps/flip-and-fry`
+- Code: `https://github.com/hatif03/flip-and-fry`
+
+---
+
+## Project media
+
+**Image gallery** (each 1500 × 1000, 3:2, under 5 MB), in this order, with a caption for each:
+
+| File | Caption |
+|---|---|
+| [`01-the-rooftop.png`](submission/gallery/01-the-rooftop.png) | The rooftop on a rainy day: today's headline and goal, what wants you, and the doors ready to open. |
+| [`02-build.png`](submission/gallery/02-build.png) | Build: place a table on the grid; you pay only when it fits. |
+| [`03-garden.png`](submission/gallery/03-garden.png) | Between nights: a rooftop garden on real timers, a workshop and the order board. |
+| [`04-team.png`](submission/gallery/04-team.png) | Hire, train and give each cook a station. |
+| [`05-service.png`](submission/gallery/05-service.png) | The night: guests arrive, the pass fills, the bills are on the line. |
+| [`06-result-card.png`](submission/gallery/06-result-card.png) | Reddit's server replays the night: stars, an award and today's board. |
+| [`07-the-neighborhood.png`](submission/gallery/07-the-neighborhood.png) | The neighborhood: the whole city around your rooftop. |
+| [`08-bar-and-takeaway.png`](submission/gallery/08-bar-and-takeaway.png) | Tier 4: a bar with a bartender and a takeaway window. |
+| [`09-second-floor.png`](submission/gallery/09-second-floor.png) | Tier 6: a staircase opens a second floor. |
+| [`10-test-kitchen.png`](submission/gallery/10-test-kitchen.png) | The Test Kitchen: cook by hand, alone, with a friend, or in the Daily Kitchen. |
+| [`11-cooking.png`](submission/gallery/11-cooking.png) | Tickets, stations and a combo: the hands-on arcade. |
+| [`12-last-call.png`](submission/gallery/12-last-call.png) | Last Call: spills, flickering lights and VIP rushes. |
+| [`13-on-a-phone.png`](submission/gallery/13-on-a-phone.png) | On a phone: planning, a service and the result card. |
+
+**Video demo link:** upload [`submission/flip-and-fry-demo.mp4`](submission/flip-and-fry-demo.mp4) (56 seconds, 1280 × 720) to YouTube as **Public** (the rules say "publicly visible"; Unlisted is not enough), then paste its link. Judges are not required to watch past one minute, so this cut covers the whole game in under a minute.
+[`submission/flip-and-fry-full-tour.mp4`](submission/flip-and-fry-full-tour.mp4) (1 minute 52 seconds) shows every feature at a slower pace. Put it in the README or a comment, not in the form.
+
+Both videos were recorded from the game itself, with the same stand-in daily post the docs screenshots use. The rules ask for "footage that shows the Project functioning on the device for which it was built". If you can, add 5 to 10 seconds of your phone screen opening the post in the Reddit app at the start, or record the whole thing on your phone.
+
+---
+
+## Additional info (for judges, not public)
+
+| Field | Answer |
+|---|---|
+| Sponsor / special prizes | **Feedback Awards** only if you complete the developer survey (notes for it are in [`devvit-feedback.md`](devvit-feedback.md)). **Devvit Helper Award** only if you helped other developers on r/Devvit or Discord. Otherwise leave both unticked. |
+| Reddit username | `u/ho1505` (the account the game greets on the playtest; change it if you submit from another) |
+| developers.reddit.com app page | `https://developers.reddit.com/apps/flip-and-fry` |
+| Link to test post | The newest "Today on the roof" post on r/flip_and_fry_dev, for example `https://www.reddit.com/r/flip_and_fry_dev/comments/1y8thy1/today_on_the_roof_mon_30_nov/`. Every daily post opens the current day's game, so an older post keeps working through judging. Highlight it from the subreddit menu, **Highlight today's post**. The subreddit is public. |
+| Nominate a most helpful user | Leave blank unless someone helped you. |
+| Is this submission a ported game? | **Yes** (this also enters you for Best Ported Daily Game; "you must own the original app/IP", which you do). |
+| Link to the original game | `https://github.com/hatif03/flip-and-fry/tree/pre-devvit` (the browser game *Too Many Cooks*, before the Reddit work began on 18 November 2026) |
+
+### What was significantly updated during the hackathon (if asked)
+
+The rules ask a port to explain what changed during the submission period. All of this was built between 18 November and 8 December 2026:
+
 1. The restaurant is saved on Reddit (Redis) and changed only through validated actions.
 2. The simulation became a deterministic action-log replay, and the server's replay is the only source of a score.
-3. A daily headline, shared daily challenges, stars and a streak.
-4. A pixel-art presentation of the existing 3D scene and a pixel interface, designed to stay readable on a phone.
-5. The owner at the pass, and the Test Kitchen mounted with touch controls and server-side saves.
-6. Twelve dishes, contracts, regulars, research and guest thoughts.
-7. Every Reddit feature listed above.
+3. A daily headline, shared daily challenges, stars, a streak and flair.
+4. Seven tiers, a garden on real timers, a workshop, a builder, a bar, a takeaway window, a second floor and a chef's table.
+5. The Test Kitchen: nine shifts, events, a coach, a Daily Kitchen with a leaderboard and ghosts, online co-op over realtime, and shared scorecards.
+6. Every neighborhood feature: visits, the bulletin, helping at a neighbor's pass, daily posts and reports.
+7. A new game HUD over a full-screen scene, with its own UI parts.
 
-The decisions behind each, and the ones we refused, are in `docs/build-log.md` in the repository.
+Every decision, including the refused ones, is dated in [`build-log.md`](build-log.md).
 
-Screens for the video and the page are in [`img/`](img/) and can be retaken with `node tools/look-shot.mjs name docs/img`.
+---
 
-<img src="img/phone-planning.png" width="200" alt="Planning"> <img src="img/phone-service.png" width="200" alt="Service"> <img src="img/phone-card.png" width="200" alt="Result card">
+## Checklist
 
-## Demo video shot list (under one minute, shot on a phone)
-
-| Seconds | Shot |
-|---|---|
-| 0 to 5 | The feed: the daily post card with today's headline. Tap *Open for service*. |
-| 5 to 15 | The rooftop in pixel style. Build a lantern and a table, set one price. |
-| 15 to 30 | Tap *Open restaurant*. A rainy service: guests arrive, a thought bubble ("Long wait"), a neighbor from the thread arrives by name. |
-| 30 to 40 | A ticket waits: tap *Cook*, plate it in the green zone. |
-| 40 to 50 | The result card: stars, award, kitchen card, a neighbor's note. Tap *Post this result* and show the text first. |
-| 50 to 58 | Ledger: leave the door open, the bulletin, a sample kitchen visit. |
-| 58 to 60 | Title card: Flip and Fry. |
-
-## Checklist for the author
-
-Done by me: the MIT licence; the demo subreddit already has the Devvit Admin Helper (`dr-admin-approve`) installed next to the app; models and audio compressed; the icon redrawn; every feature built and tested against fakes. What is left needs your account, a real device or an answer only you have.
-
-### Needs you (a few minutes each)
-- [ ] **Confirm the demo subreddit** is public with under 200 members (r/flip_and_fry_dev, created by `devvit upload`). Reddit does not let me read it from here.
-- [ ] **Moderator rights for the app** on that subreddit (Mod Tools, Moderators, the app account) so it can set user flair and highlight the post. After one daily post, check the post is highlighted and try "Wear flair" once. If either is refused the game still works; note it in `docs/devvit-feedback.md`.
-- [x] **Provenance:** answered on 19 November: the props, the music and sound effects and the original icon were made by the author with free, partly AI-assisted tools (recorded in `assets-provenance.md` as the author's statement).
-- [ ] **Push notifications:** apply for the beta at the link on the Devvit docs page. Nothing depends on it; the reminder switch says "not available" until Reddit enables it.
-- [ ] **Developer survey** before 8 December 6 pm PT (the Feedback prize), using `docs/devvit-feedback.md`.
-
-- [ ] **Developer portal listing** (does not publish): fill Developer Settings and the In-app catalog from [`listing.md`](listing.md), using the images in `docs/listing/`. Push the repository first so the privacy and terms links work.
-
-### Phone checks (each is listed under "Needs a phone to confirm" in the build log)
-- [ ] Open the post on your Android phone: the inline card shows today's headline; the game loads; the pixel interface and the soundtrack are pleasant at phone volume and come back after the app returns from the background.
-- [ ] **Hosted service needs two Reddit accounts.** Account A (the owner, on your phone): Ledger, switch on "Invite a neighbor to help tonight", then Open. Account B (a second account on a laptop or second phone, in the same subreddit, with the same daily post open): Ledger, Cook together, tap Help. Both should see the same room; B's taps should appear on A within about two seconds. Watch for a "Catching up" notice (it means a message arrived late, and it recovers by itself).
-- [ ] Visit a sample kitchen; leave your door open and visit it from the second account; check the toast and the bulletin note.
-- [ ] Try "Post my kitchen" (does the picture attach?) and a neighbor's avatar on their tag (does the image load, or does the pixel face stay?).
-
-### Optional
-- [ ] Record the under-one-minute video from the shot list above.
-- [ ] Look at the pixel interface and the redrawn icon, and say if anything should change.
-- [ ] Do not run `devvit publish` during the hackathon.
+- [x] App uploaded (private) and installed on r/flip_and_fry_dev, version 0.0.26.
+- [x] Subreddit public, with under 200 members.
+- [x] Detailed README in the repository root: how to play, what is on Reddit, how it works.
+- [x] Public repository with the MIT licence; the `pre-devvit` tag marks the original game.
+- [ ] Upload the demo video to YouTube (Public) and paste the link.
+- [ ] Pick the test post and highlight it.
+- [ ] Optional: the developer survey before the deadline (Feedback Awards).
+- [ ] Your own tests T1 to T6 on the review page (a phone pass, a real night, the Daily Kitchen, online co-op, sharing, garden timers).
+- [ ] Do not run `devvit publish` until the hackathon is over.

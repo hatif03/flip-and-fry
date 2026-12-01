@@ -4,6 +4,36 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-01 — The submission package: every form field, media from the game, and the docs brought up to date
+
+**Decision:** the Devpost form is answered field by field in [`docs/submission.md`](submission.md): the name, a 185-character pitch, the story in the form's seven sections, 22 built-with tags, the try-it-out links and the judges-only answers. The media comes from the running game, made by `tools/submission-media.mjs` with the same stand-in daily post as `tools/look-shot.mjs`:
+- A thumbnail and thirteen gallery images, each 1500 by 1000 (3:2).
+- A captioned demo cut under a minute, and a full tour of every feature.
+- The kitchen clips show a real shift played by the pilot and replayed with `engine.watch`, stepped forward to the busy part.
+
+The videos are filmed on the real GPU (Chrome's own headless mode, 59 frames a second) from Chrome's screencast, which starts when the scene is set and gives every frame its capture time. Two things failed first:
+- **The software renderer** drew about 4 frames a second.
+- **Playwright's built-in recorder** fell about five seconds behind while the dev build loaded, so the clicks showed up after their captions.
+
+The videos are not in git (31 MB); the YouTube upload is the shared copy.
+
+The `pre-devvit` tag (the original browser game) is now on GitHub, so the "ported game" link works. The README, `remaining-work.md`, `testing.md`, `architecture.md`, `design-decisions.md`, `how-it-was-built.md` and the docs index now describe the game as it is on 1 December.
+
+**Checked against the rules** (`docs/devpost/`): "Please do not submit your app for publishing… Once uploaded to Devvit, the app can remain private to qualify." So the app stays uploaded and unpublished. The submission needs:
+- The app listing link.
+- A README in the root.
+- A public test subreddit and post.
+- A description.
+- Optionally, a video under a minute, publicly visible on YouTube or similar.
+
+**Refused:**
+- A thumbnail drawn outside the game.
+- A video over a minute for the form (judges stop at one minute; the longer tour is for the README).
+
+Recording on the Reddit post itself needs a signed-in browser, so it is offered to the author: the rules ask for footage of the game "on the device for which it was built", and a few seconds of the phone opening the post would add that.
+
+Devvit or third party: none added. `ffmpeg-static` (already a dev dependency) cuts the video. Code: `tools/submission-media.mjs`; docs: `docs/submission.md`, `docs/submission/`, `docs/remaining-work.md`.
+
 ## 2026-12-01 — A game HUD over a full-screen scene, and our own UI parts instead of shadcn
 
 **Why:** the author found the screen cluttered, and the nav and buttons too much like a web app ("SaaS-like"). They asked for the scene to take the whole screen with everything on top, and for slightly smaller buttons. They also asked for the shadcn components to be replaced with our own, in the game's style. Last year's Daily Games winners point the same way. The best game was a cozy 3D builder praised for "thoughtful user experience… ease AND intricacy", and the mobile award went to "simple tapping".

@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 
-const PORT = 5199, tag = process.argv[2] ?? 'look', out = process.argv[3] ?? 'tools/pixel/out';
+const PORT = Number(process.env.PORT ?? 5199), tag = process.argv[2] ?? 'look', out = process.argv[3] ?? 'tools/pixel/out';
 await mkdir(out, { recursive: true });
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 const standIn = async () => {

@@ -91,10 +91,11 @@ Writes that read-modify-write use `WATCH/MULTI/EXEC` through `casUpdate`, with a
 
 ## Rendering
 
-- The restaurant is a real 3D scene (React Three Fiber, orthographic camera). The **pixel look** renders the scene to a low-resolution target, converts to display space in a shader, snaps every pixel to a 24-colour palette per weather through a 32 by 32 by 32 lookup texture (one texture fetch), and upscales with nearest filtering. The pixel size is automatic (one scene pixel per 420 CSS pixels of width, 1 to 3) so a 360 px phone stays readable. The palettes were clustered from captures of the real scene (`tools/pixel/`).
+- The restaurant is a real 3D scene (React Three Fiber, orthographic camera) that fills the screen; the interface is a HUD on its edges (see below). The default look is polished (smooth). The **pixel look**, opt-in with `?pixel=1` since 1 December, renders the scene to a low-resolution target, converts to display space in a shader, snaps every pixel to a 24-colour palette per weather through a 32 by 32 by 32 lookup texture (one texture fetch), and upscales with nearest filtering. The pixel size is automatic (one scene pixel per 420 CSS pixels of width, 1 to 3) so a 360 px phone stays readable. The palettes were clustered from captures of the real scene (`tools/pixel/`).
 - The interface carries the same look through one stylesheet block keyed on a `pixel-ui` class.
 - **Quality tiers** (high, medium, low) choose shadow map size and rain density from the device, with a runtime step-down if frames run slow. Only presentation changes; a score is identical on every tier.
-- `?pixel=0` turns the pixel look off everywhere; `?ui=0` only the interface; `?q=low|medium|high` forces a tier.
+- `?pixel=1` turns the pixel look on; `?ui=0` keeps it off the interface; `?q=low|medium|high` forces a tier.
+- **The HUD and its parts.** The interface is our own small kit in `src/index.css` (`hud-plate`, `hud-icon`, `hud-pill`, `hud-chip`, `hud-banner`, `hud-cta`, `hud-segment`, `.paper`, `.game-button`): a 3 px ink outline, cream plates and a hard drop. The modal is a native `<dialog>`; the switch, radio group, collapsible and toasts are in `src/components/game/`. There is no component library. Buttons are at least 44 px on a phone and 36 to 40 px from 640 px wide (`src/test/targets.ts`).
 
 ## Hosted service (lockstep)
 

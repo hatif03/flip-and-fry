@@ -6,8 +6,8 @@ What is tested, how, and what the tests cannot prove. Run them with the commands
 
 | Command | What | Size (at writing) |
 |---|---|---|
-| `npm test` | Unit tests (Vitest, Node), then browser tests (Vitest browser mode on Playwright Chromium, 360 by 760 phone viewport) | about 980 unit, 231 browser |
-| `npm run test:engines` | The same receipts in Chromium, Firefox and WebKit | 3 files, 96 fixtures |
+| `npm test` | Unit tests (Vitest, Node), then browser tests (Vitest browser mode on Playwright Chromium, 360 by 760 phone viewport unless a test sets its own) | 1,260 unit, about 270 browser (1 December) |
+| `npm run test:engines` | The same receipts in Chromium, Firefox and WebKit, for the restaurant and the Test Kitchen | 96 restaurant fixtures plus the kitchen's golden logs |
 | `npm run lint` | ESLint over the repository | clean |
 | `npx tsc -p tsconfig.app.json`, `-p tsconfig.server.json` | Type checks for client and server | clean |
 | `npm run build:devvit` then `npm run perf:check` | The Reddit build and the size guard | budgets in `scripts/perf-check.mjs` |
@@ -29,6 +29,7 @@ What is tested, how, and what the tests cannot prove. Run them with the commands
 - **Whole loop:** `full-loop.browser.test.tsx` plays a night through the real screens (open, cook, the server's card, post, flair, follow, leave the door open); `judging-week.test.ts` runs 9 to 16 December for three kinds of player; `coop-client.test.ts` runs a hosted night end to end and checks the server's lock of the host's log equals the host's hash.
 - **Stakes and measurement:** the bills shown during service against the engine's closing report (`bills.test.ts`), today's board (ranking, name privacy, only the lock writes it), streak freezes (six cases over the day bits), and the retention report (cohorts, D1 and D7 only for players old enough, ids never names, expiry).
 - **Pixel and assets:** the lookup-table colour distance, the render pass against real palettes, the real models loading after compression.
+- **Layout at Reddit's sizes:** `reddit-layer.browser.test.tsx` checks the scene fills the screen and the HUD's corners never overlap at 1280 by 537, 724 by 596, 660 by 596, 375 by 596 and 1440 by 900 (the sizes found in the first playtest on Reddit); `test-kitchen.browser.test.tsx` checks the kitchen menu at the short ones. Tap targets follow one rule, `src/test/targets.ts`: at least 44 px on a phone, 36 px from 640 px wide.
 - **Hosted service core:** two engines and a pretend network with latency, lag, reordering, a deliberately late message caught by the checksum, and late joining.
 
 ## Watching the guide in a playtest

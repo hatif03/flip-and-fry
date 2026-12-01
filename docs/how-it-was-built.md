@@ -85,4 +85,12 @@ This set of documents, the README, asset provenance and feedback notes for the d
 </tr></table>
 
 
-The numbers at the time of writing: 981 unit tests, 231 browser tests, a three-engine hash test, lint and both typechecks clean; installed as version 0.0.17 on `r/flip_and_fry_dev`. What is not built, and what needs a device or an approval, is in [`submission.md`](submission.md) and [`devvit-and-reddit.md`](devvit-and-reddit.md).
+## The last stretch (plan v5, 26 November to 1 December)
+
+- **Easy to learn.** A guided first lunch, clear rules and symbols, and an unlock ladder that introduces one system on the night it becomes useful.
+- **A long game.** Seven tiers, rooms and decor sets, a bar with a bartender, a takeaway window, a second floor reached by a staircase, and a Sunday chef's table.
+- **The Test Kitchen joined in** with nine shifts in three tiers, events (spills, flickers, VIPs, rushes) and a coach. It also gained a Daily Kitchen with a leaderboard, a streak and ghosts, online co-op in lockstep over realtime, and shared scorecard pictures. The kitchen engine became replayable: deterministic trigonometry, a fixed 50 ms step, input logs.
+- **Tested on Reddit itself.** The first test inside a real post showed the windows Reddit actually gives a game: a 724 by 596 desktop modal, about 1280 by 537 on a laptop at 150%, and 375 by 596 on a phone. They broke the layout in ways local screenshots never had.
+- **A game HUD.** The author found the screen cluttered and too much like a web app. The scene now fills the screen, the interface sits on its edges in the game's own style, and the component library is gone.
+
+The numbers on 1 December: 1,260 unit tests, about 270 browser tests, the engine hash tests in Chromium, Firefox and WebKit, lint and both typechecks clean. It is uploaded and installed as version 0.0.26 on `r/flip_and_fry_dev`. What is left is in [`remaining-work.md`](remaining-work.md), and the submission is in [`submission.md`](submission.md).
