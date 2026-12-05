@@ -122,7 +122,7 @@ devvit, devvit-web, reddit, reddit-api, redis, typescript, react, three.js, reac
 
 The demo is cut from two sources. Half of it was filmed on Reddit itself (r/flip_and_fry_dev, version 0.0.33, 5 December) from two test accounts in desktop Chrome: today's post, a hosted dinner with both players side by side, the host's night card thanking the helper, a neighbor's kitchen post, the owner's bulletin note and the results thread. The rest (title, building, a solo service, the garden, the Test Kitchen, the tiers and the end card) comes from `tools/submission-media.mjs`, with the stand-in daily post the docs screenshots use; that tool now writes it to `flip-and-fry-game-cut.mp4`, so remaking the media never overwrites the demo. The full tour is all from the game. The rules ask for "footage that shows the Project functioning on the device for which it was built": the Reddit shots are that, on desktop. The demo has 3.5 seconds to spare, so a few seconds of a phone opening the post in the Reddit app would still fit under a minute.
 
-The voiceover is Microsoft Zira, the text-to-speech voice built into Windows, reading one line per shot as its caption appears. [`submission/flip-and-fry-demo-silent.mp4`](submission/flip-and-fry-demo-silent.mp4) is the same cut without it, for recording a human voice over these lines:
+The voiceover is Kokoro, an open-source voice model (Apache-2.0, the "Heart" voice), run offline on the author's machine. It reads one line per shot as its caption appears. [`submission/flip-and-fry-demo-silent.mp4`](submission/flip-and-fry-demo-silent.mp4) is the same cut without it, for recording a human voice over these lines:
 
 | Starts | Line |
 |---|---|

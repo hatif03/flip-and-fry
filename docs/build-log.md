@@ -4,7 +4,23 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-05 — The voiceover is Kokoro, not a Windows voice
+
+**Decision:** the author found the built-in Windows voice (below) too robotic and asked for one that sounds natural, is used professionally and is free. The demo's voiceover is now Kokoro, an open-source voice model with 82 million parameters, in its "Heart" voice, the highest-rated in its voice list. It reads the same 13 lines at their same times. Every line fits its shot at normal speed, and the mix is at -16.4 LUFS with peaks at -4.4 dB.
+
+**Why:** Kokoro sounds close to a human narrator and is widely used for narration. Its model and voices are Apache-2.0, so commercial use is allowed. It runs offline on the CPU, so the script still never leaves the machine.
+
+**Refused:**
+
+- **Online neural voices** (Edge's read-aloud service through unofficial tools, or a cloud speech account), for the reason given below.
+- **Models whose weights are for non-commercial use only**, such as XTTS-v2 and F5-TTS.
+- **Larger models that want a GPU.**
+
+Devvit or third party: `kokoro-js` 1.2.1 (Apache-2.0) and the `onnx-community/Kokoro-82M-v1.0-ONNX` model (Apache-2.0, full precision). Both were used once, from a scratch folder outside the project. Neither is a project dependency. Docs: `docs/submission.md`.
+
 ## 2026-12-05 — The demo has a voiceover in a voice built into Windows
+
+*Replaced the same day: the author found this voice too robotic, so the demo uses Kokoro (above).*
 
 **Decision:** at the author's request the demo has a voiceover. It is 13 lines (131 words), one per shot, each starting as its caption appears. The voice is Microsoft Zira, the text-to-speech voice built into Windows (`Windows.Media.SpeechSynthesis`). Each line was spoken on its own, trimmed and checked against its shot. Then the lines were mixed at their times with `ffmpeg-static`, at -16 LUFS with peaks at -4 dB. One line ran long and is spoken 6% faster. The silent cut stays beside the demo as `flip-and-fry-demo-silent.mp4`, so a human voice can replace this one; the lines and their start times are in `docs/submission.md`.
 
