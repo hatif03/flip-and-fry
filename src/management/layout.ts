@@ -1,4 +1,4 @@
-import { CATALOG, HEIGHT, UPSTAIRS_WIDTH, UPSTAIRS_X, entrance, width, type Furniture, type Point, type RestaurantState } from './types';
+import { CATALOG, HEIGHT, UPSTAIRS_WIDTH, UPSTAIRS_X, entrance, isCozy, width, type Furniture, type FurnitureKind, type Point, type RestaurantState } from './types';
 
 export const cellKey = (p: Point): string => `${p.x},${p.z}`;
 export const sameCell = (a: Point, b: Point): boolean => a.x === b.x && a.z === b.z;
@@ -70,6 +70,20 @@ export function layoutError(items: Furniture[], columns: number): string | null 
 }
 export function placementError(state: RestaurantState, candidate: Furniture): string | null {
   return layoutError([...state.furniture.filter(f => f.id !== candidate.id), candidate], width(state));
+}
+/**
+ * Where a piece bought in Build first appears: the first spot that fits, from the front row back. A table takes the first cosy spot if
+ * one fits, so a new owner's first table already tips more and Confirm is all it needs (the guide's gold tiles were easy to miss).
+ */
+export function startSpot(state: RestaurantState, kind: FurnitureKind): Furniture {
+  let first: Furniture | null = null;
+  for (let z = 7; z >= 0; z--) for (let x = 0; x < width(state); x++) {
+    const spot: Furniture = { id: -1, kind, x, z, rotation: 0 };
+    if (placementError(state, spot)) continue;
+    if (kind !== 'table' || isCozy(state.furniture, spot)) return spot;
+    first ??= spot;
+  }
+  return first ?? { id: -1, kind, x: 0, z: 7, rotation: 0 };
 }
 
 /** A table's number as the player sees it: its place among the tables, from 1. The pass and the plates in the room both use this, so they always agree. */

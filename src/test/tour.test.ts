@@ -68,6 +68,9 @@ describe('the guided first lunch', () => {
     expect(tourStep(s, { ...ctxFor(e, new Set()), seen })?.target).toBe('tab-build');
     expect(tourStep(s, { ...ctxFor(e, new Set()), seen, building: true })?.target).toBe('shop-table');
     expect(at({ building: true, drafting: true })).toBe('place');
+    // A table that starts on a cosy spot only needs Confirm; anywhere else, the guide asks for a gold-tinted tile.
+    expect(tourStep(s, { ...ctxFor(e, new Set()), seen, building: true, drafting: true, cozyDraft: true })?.text).toMatch(/cosy ✦.*Tap Confirm/);
+    expect(tourStep(s, { ...ctxFor(e, new Set()), seen, building: true, drafting: true })?.text).toMatch(/gold-tinted tile/);
     expect(at({ tablesAtStart: 2 })).toBe('next');
     expect(at({ canBuyTable: false })).toBeUndefined();
   });

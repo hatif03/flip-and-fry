@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { alignmentSegments, footprintBounds, gridSegments } from '@/management/build-grid';
-import { accessPoints, occupied, placementError } from '@/management/layout';
-import { CATALOG, CELL, HEIGHT, createRestaurant, type Furniture, type FurnitureKind } from '@/management/types';
+import { accessPoints, occupied, placementError, startSpot } from '@/management/layout';
+import { CATALOG, CELL, HEIGHT, createRestaurant, isCozy, type Furniture, type FurnitureKind } from '@/management/types';
 
 const table: Furniture = { id: -1, kind: 'table', x: 0, z: 7, rotation: 0 };
 describe('furniture alignment grid', () => {
@@ -56,5 +56,14 @@ describe('furniture alignment grid', () => {
     expect(placementError(state, state.furniture[2])).toBeNull();
     gridSegments(10); footprintBounds(table); alignmentSegments(table, 10);
     expect(state).toEqual(before);
+  });
+  it('starts a bought table on a cosy spot that fits, and anything else on the first spot that fits', () => {
+    const state = createRestaurant(), spot = startSpot(state, 'table');
+    expect(placementError(state, spot)).toBeNull();
+    expect(isCozy(state.furniture, spot)).toBe(true);
+    const plant = startSpot(state, 'plant');
+    expect(placementError(state, plant)).toBeNull();
+    const noDecor = { ...state, furniture: state.furniture.filter(f => CATALOG[f.kind].comfort === 0) };
+    expect(placementError(noDecor, startSpot(noDecor, 'table'))).toBeNull(); // nowhere cosy: still a spot that fits
   });
 });

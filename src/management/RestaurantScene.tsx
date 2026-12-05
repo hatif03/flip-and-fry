@@ -38,7 +38,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 /** How much of the canvas a panel hides, in CSS pixels. The canvas itself never resizes; the camera frames the room in what is left. */
 const NO_COVER: Cover = { bottom: 0, right: 0 };
-export interface Cover { bottom: number; right: number; left?: number }
+export interface Cover { bottom: number; right: number; left?: number; top?: number }
 interface Framing { zoom: number; ox: number; oy: number }
 function SceneClock({ columns, zoom, angle, cityView, cityDistrict, building, cover, garden, service = false }: { columns: number; zoom: number; angle: number; cityView: boolean; cityDistrict: CityDistrict; building: boolean; cover: Cover; garden: boolean; service?: boolean }) {
   const { camera, size } = useThree();
@@ -55,14 +55,14 @@ function SceneClock({ columns, zoom, angle, cityView, cityDistrict, building, co
     for (const x of garden ? [YARD_BOUNDS.left, YARD_BOUNDS.right] : wide ? [neighborhood.left, neighborhood.right] : [-1.2, columns * CELL - .2]) for (const y of [-1, garden ? YARD_BOUNDS.height : wide ? neighborhood.height : 4.3]) for (const z of garden ? [YARD_BOUNDS.back, YARD_BOUNDS.front] : wide ? [neighborhood.back, neighborhood.front] : [-1.3, 14.4]) bounds.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse));
     const extent = bounds.getSize(new THREE.Vector3());
     // Frame the room in the part of the canvas no panel covers, then shift it to the middle of that part. The canvas keeps its size.
-    const left = cover.left ?? 0, visibleW = Math.max(120, size.width - cover.right - left), visibleH = Math.max(120, size.height - cover.bottom);
-    goal.current = { zoom: Math.min(visibleW / (extent.x + 1.3), visibleH / (extent.y + 1.3)) * zoom * (wide || building || garden || service && size.height > size.width ? 1 : .86), ox: (cover.right - left) / 2, oy: cover.bottom / 2 };
+    const left = cover.left ?? 0, top = cover.top ?? 0, visibleW = Math.max(120, size.width - cover.right - left), visibleH = Math.max(120, size.height - cover.bottom - top);
+    goal.current = { zoom: Math.min(visibleW / (extent.x + 1.3), visibleH / (extent.y + 1.3)) * zoom * (wide || building || garden || service && size.height > size.width ? 1 : .86), ox: (cover.right - left) / 2, oy: (cover.bottom - top) / 2 };
     // A new camera position (rotate, neighborhood view) cuts; a panel opening, zooming or resizing glides.
     const next = `${wide}:${angle}:${cityDistrict}:${columns}:${garden}`, still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!now.current || key.current !== next || still) { key.current = next; now.current = { ...goal.current }; apply(now.current); }
     camera.userData.cityView = wide; camera.userData.district = wide ? cityDistrict : 'restaurant';
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camera, size, columns, zoom, angle, cityView, cityDistrict, building, garden, service, cover.bottom, cover.right, cover.left]);
+  }, [camera, size, columns, zoom, angle, cityView, cityDistrict, building, garden, service, cover.bottom, cover.right, cover.left, cover.top]);
   useFrame((_, dt) => {
     const c = now.current, g = goal.current; if (!c || !g) return;
     if (Math.abs(g.zoom - c.zoom) < .01 && Math.abs(g.ox - c.ox) < .5 && Math.abs(g.oy - c.oy) < .5) { if (c.zoom !== g.zoom || c.ox !== g.ox || c.oy !== g.oy) { Object.assign(c, g); apply(c); } return; }

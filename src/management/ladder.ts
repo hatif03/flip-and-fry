@@ -10,8 +10,9 @@ export type Rung = { feature: Feature; after: number; intro: TourId | null; text
 
 export const LADDER: readonly Rung[] = [
   { feature: 'build', after: 1, intro: null, text: '' }, // the guide's own build lesson introduces it
-  { feature: 'goals', after: 1, intro: 'intro-goals', text: 'New: Goals. What to aim for next, and today’s round of three small jobs for XP.', target: 'tab-goals' },
+  // Dinner first: the guide's last card has just said dinner is open, and Goals sits next to the milestone tip that follows it.
   { feature: 'rush', after: 1, intro: 'intro-dinner', text: 'Dinner is two and a half minutes with three daily challenges: two of them earn your second star. On a ticket, Rush moves it to the front and Free keeps a guest who is about to walk out.', target: 'shifts' },
+  { feature: 'goals', after: 1, intro: 'intro-goals', text: 'New: Goals. What to aim for next, and today’s round of three small jobs for XP.', target: 'tab-goals' },
   { feature: 'menu', after: 2, intro: 'intro-menu', text: 'New: Menu. Switch dishes on and set prices. Far above the fair price, guests walk away.', target: 'tab-menu' },
   { feature: 'garden', after: 2, intro: 'intro-garden', text: 'New: the Garden. Grow your own ingredients on real timers: dishes made from them cost nothing and tip more.', target: 'tab-garden' },
   { feature: 'kitchen', after: 2, intro: 'intro-kitchen', text: 'New: the Test Kitchen. Cook by hand any time the doors are shut. New stars there earn research.', target: 'kitchen' },

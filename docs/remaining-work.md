@@ -1,6 +1,6 @@
 # What is left
 
-Updated 1 December 2026. Every planned feature is built and on `master`, uploaded with `devvit upload` and installed as **version 0.0.26** on r/flip_and_fry_dev (public, under 200 members). Nothing is published, and nothing should be until the hackathon is over. What follows is the work the automated tests cannot prove (it needs your account, your phone or a second account), and the submission steps.
+Updated 6 December 2026. Every planned feature is built and on `master`, uploaded with `devvit upload` and installed as **version 0.0.34** on r/flip_and_fry_dev (public, under 200 members). Every multiplayer feature was played on Reddit with two accounts on 5 December, and a first visit was played as a new player on 6 December (both in the build log). Nothing is published, and nothing should be until the hackathon is over. What follows is the work the automated tests cannot prove (it needs your account, your phone or a second account), and the submission steps.
 
 ## 1. Tests only you can do
 

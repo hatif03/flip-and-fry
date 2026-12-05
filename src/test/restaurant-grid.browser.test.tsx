@@ -37,7 +37,7 @@ it('updates coordinates, rotation and non-color validity without charging until 
   await screen.getByRole('button', { name: 'Build', exact: true }).click();
   await screen.getByRole('button', { name: /Bistro table/ }).click();
   const readout = screen.getByTestId('placement-grid-readout');
-  await expect.element(readout).toHaveTextContent('Col 1 · Row 8');
+  await expect.element(readout).toHaveTextContent('Col 4 · Row 6'); // a table starts on the first cosy spot that fits (startSpot)
   await expect.element(readout).toHaveTextContent('Fits here');
   await screen.getByRole('button', { name: 'Occupied cell' }).click();
   await expect.element(readout).toHaveTextContent('Col 6 · Row 5');

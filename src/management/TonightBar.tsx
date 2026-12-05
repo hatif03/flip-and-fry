@@ -21,7 +21,7 @@ export function TonightBar() {
   const preview = goal ? previewStars(s) : null;
   const { bills, earned, net, covered } = tonight(s), through = Math.min(1, s.elapsed / shiftLength(s)), last = s.elapsed >= shiftLength(s);
   const live = restaurant.hustleLive(), decay = skill(s, 'rhythm'), fade = Math.max(0, Math.min(1, (decay - (s.elapsed - s.hustle.at)) / decay));
-  return <section aria-label="Tonight" className="hud-banner pointer-events-auto w-full px-3 py-1.5">
+  return <section aria-label="Tonight" data-cover="top" className="hud-banner pointer-events-auto w-full px-3 py-1.5">
     <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-gold">
       <span className="shrink-0">{last ? 'Last orders' : restaurant.paused ? 'Paused' : 'Tonight'}</span>
       <span role="progressbar" aria-label="Night progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(through * 100)} className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-paper/20"><span className="block h-full bg-gold" style={{ width: `${through * 100}%` }} /></span>

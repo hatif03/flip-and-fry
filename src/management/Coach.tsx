@@ -37,7 +37,7 @@ const near = (a?: DOMRect, b?: DOMRect): boolean => !a && !b || Boolean(a && b &
  * The guide on screen: a chef's speech bubble, a dimmed screen with a hole around the control to tap, and a ring around the guest or
  * table in the room. It freezes the night (pause) or slows it (½×) as the step asks; both are presentation, never a rule change.
  */
-export function Coach({ building, drafting, hidden }: { building: boolean; drafting: boolean; hidden: boolean }) {
+export function Coach({ building, drafting, cozyDraft = false, hidden }: { building: boolean; drafting: boolean; cozyDraft?: boolean; hidden: boolean }) {
   const s = restaurant.state, tour = restaurant.remote?.tour;
   const done = useRef(new Set<Beat>()), prev = useRef<TourStep | null>(null), tables = useRef<number | null>(null), phase = useRef(s.phase);
   const [, bump] = useState(0), refresh = (): void => bump(n => n + 1);
@@ -48,7 +48,7 @@ export function Coach({ building, drafting, hidden }: { building: boolean; draft
   const on = !hidden && guideOn() && !restaurant.remote?.result;
   const ctx: TourContext | null = tour ? {
     seen: tour.seen, done: done.current, mine: restaurant.myDish(), takeable: s.guests.filter(g => restaurant.canTakeOver(g)).map(g => g.id),
-    building, drafting, tablesAtStart: tables.current ?? tableCount, canBuyTable: s.cash >= CATALOG.table.price, replay: tourReplay.on,
+    building, drafting, cozyDraft, tablesAtStart: tables.current ?? tableCount, canBuyTable: s.cash >= CATALOG.table.price, replay: tourReplay.on,
   } : null;
   let step = on && ctx ? tourStep(s, ctx) : null;
   if (ctx && settleTour(prev.current, step, done.current)) step = on ? tourStep(s, ctx) : null;
@@ -101,7 +101,11 @@ export function Coach({ building, drafting, hidden }: { building: boolean; draft
     else if (step.beat === 'bar') done.current.add('bar');
     else if (step.beat === 'free') { done.current.add('free'); if (!tourReplay.on) tour.mark('lunch'); tourReplay.on = false; }
     else if (step.beat === 'next') { tour.mark('build'); tour.mark('done'); }
-    else if (step.seenId) tour.mark(step.seenId);
+    else if (step.seenId) {
+      tour.mark(step.seenId);
+      // The card has just said dinner is open: pick it, so Open starts dinner rather than a second lunch.
+      if (step.seenId === 'intro-dinner' && restaurant.state.phase === 'planning') restaurant.setShift('dinner');
+    }
     refresh();
   };
   const t = boxes.target, dim = step.freeze || step.beat === 'open' || step.beat === 'shop' || step.beat === 'welcome';

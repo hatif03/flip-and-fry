@@ -89,13 +89,30 @@ it('after the first lunch, walks through buying a cosy table, then says what tom
   document.querySelector<HTMLElement>('[data-tour="tab-build"]')!.click();
   await expect.element(screen.getByRole('status', { name: 'Guide' })).toHaveTextContent('another table');
   document.querySelector<HTMLElement>('[data-tour="shop-table"]')!.click();
-  await expect.element(screen.getByRole('status', { name: 'Guide' })).toHaveTextContent('gold tile');
+  await expect.element(screen.getByRole('status', { name: 'Guide' })).toHaveTextContent('This spot is cosy'); // it starts where it tips more
   document.querySelector<HTMLElement>('[data-tour="confirm"]')!.click();
   await expect.element(screen.getByRole('status', { name: 'Guide' })).toHaveTextContent('Dinner is open now');
   await screen.getByRole('button', { name: 'Got it' }).click();
   expect(r.marks).toEqual(expect.arrayContaining(['build', 'done']));
-  await expect.poll(() => beat()).toBe('intro'); // the lesson is over; the ladder introduces Goals next
+  await expect.poll(() => beat()).toBe('intro'); // the lesson is over; the ladder says what dinner is, then picks it for the next Open
+  await expect.element(screen.getByRole('status', { name: 'Guide' })).toHaveTextContent('Dinner is two and a half minutes');
+  await screen.getByRole('button', { name: 'Got it' }).click();
+  expect(restaurant.state.shift).toBe('dinner');
   await expect.element(screen.getByRole('status', { name: 'Guide' })).toHaveTextContent('New: Goals');
+});
+
+it('frames the room below the night bar where the bar spans the screen, and leaves wide screens as they were', async () => {
+  restaurant.remote = remote(['skip']); restaurant.state.shift = 'dinner';
+  restaurant.state.history = [{ ...createRestaurant().totals, day: 1, headline: null, challenges: [], wages: 0, rent: 0, debtPayment: 0, research: 0, profit: 90, rating: 4 } as never];
+  const screen = await render(<ManagementGame />);
+  document.querySelector<HTMLElement>('[data-tour="open"]')!.click();
+  await expect.poll(() => restaurant.state.phase).toBe('service');
+  const frame = (): DOMRect => screen.getByTestId('scene-frame').element().getBoundingClientRect();
+  const bar = (): DOMRect => screen.getByRole('region', { name: 'Tonight' }).element().getBoundingClientRect();
+  await page.viewport(724, 596); // the desktop modal: the room sat behind the bar
+  await expect.poll(() => Math.round(frame().top)).toBe(Math.round(bar().bottom));
+  await page.viewport(1280, 537); // Fullscreen on a laptop: the room is beside the bar
+  await expect.poll(() => Math.round(frame().top)).toBe(0);
 });
 
 it('grows the dock with the player and introduces each new tab once', async () => {

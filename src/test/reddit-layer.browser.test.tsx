@@ -98,6 +98,17 @@ it('shows one result card with stars, the goal and the numbers, and Continue clo
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument(); expect(restaurant.remote!.result).toBeNull();
 });
 
+it('teaches the stars on the first card in the words of the lunch lines it sits under, then what dinner adds', async () => {
+  const r = remote({ ...lock(3), shift: 'lunch' });
+  Object.assign(r, { tour: { seen: new Set(['welcome', 'lunch']), mark: () => undefined } });
+  restaurant.remote = r; restaurant.state.history = [restaurant.state.history[0] ?? ({} as never)];
+  const screen = await render(<ManagementGame />);
+  await expect.element(screen.getByRole('list', { name: 'Lunch goals' })).toHaveTextContent('Serve 5 guests and finish in profit');
+  const guide = screen.getByRole('dialog').getByLabelText('Guide');
+  await expect.element(guide).toHaveTextContent('one for each line above');
+  await expect.element(guide).toHaveTextContent('Dinner, the longer service, has its own three');
+});
+
 it('says a no-star night is not a failure and that a practice night leaves the official result alone', async () => {
   const practice = lock(0); practice.official = false;
   restaurant.remote = remote(practice);

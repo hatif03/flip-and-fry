@@ -40,6 +40,8 @@ export type TourContext = {
   /** The Build panel is open, and a piece is being placed. */
   building: boolean;
   drafting: boolean;
+  /** The table being placed fits and is cosy (decor within two tiles), so Confirm is all it needs. */
+  cozyDraft?: boolean;
   /** Tables when the build lesson started, to see one being added. */
   tablesAtStart: number;
   /** Cash enough for a table. */
@@ -101,9 +103,9 @@ export function tourStep(s: RestaurantState, ctx: TourContext): TourStep | null 
   }
   if (s.phase === 'planning' && s.history.length === 1 && !ctx.replay && !ctx.seen.has('build')) {
     const tables = s.furniture.filter(f => f.kind === 'table').length;
-    if (tables > ctx.tablesAtStart) return step('next', 'A new table. Dinner is open now: two and a half minutes, with three daily challenges. Or come back tomorrow for a new headline.', { button: 'Got it' });
+    if (tables > ctx.tablesAtStart) return step('next', 'A new table: more seats, more guests. Dinner is open now, or come back tomorrow for a new headline.', { button: 'Got it' });
     if (!ctx.canBuyTable) return null;
-    if (ctx.drafting) return step('place', 'Tap a gold tile: a table there has decor nearby, so it is cosy ✦ and tips more. Then Confirm.', { target: 'confirm' });
+    if (ctx.drafting) return step('place', ctx.cozyDraft ? 'This spot is cosy ✦: decor is close by, so guests here tip more. Tap Confirm.' : 'Tap a gold-tinted tile: a table there has decor nearby, so it is cosy ✦ and tips more. Then Confirm.', { target: 'confirm' });
     if (ctx.building) return step('shop', 'Spend your cash on another table: more seats, more guests.', { target: 'shop-table' });
     return step('shop', 'Spend your cash: open Build.', { target: 'tab-build' });
   }

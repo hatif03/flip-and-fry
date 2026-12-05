@@ -21,8 +21,8 @@ describe('the unlock ladder', () => {
   });
   it('introduces each new system once, in ladder order, then the headline goal on the fourth night', () => {
     expect(nextIntro(0, ctx())).toBeNull();
-    expect(nextIntro(1, ctx())?.id).toBe('intro-goals');
-    expect(nextIntro(1, ctx(['intro-goals']))?.id).toBe('intro-dinner');
+    expect(nextIntro(1, ctx())?.id).toBe('intro-dinner'); // right after the guide's "dinner is open now"
+    expect(nextIntro(1, ctx(['intro-dinner']))?.id).toBe('intro-goals');
     expect(nextIntro(2, ctx(['intro-goals', 'intro-dinner']))?.id).toBe('intro-menu');
     const allBefore = LADDER.filter(r => r.intro && r.after <= 3).map(r => r.intro!);
     expect(nextIntro(3, ctx(allBefore))?.id).toBe('intro-goal');

@@ -4,6 +4,28 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-06 — A first visit played as a new player, and five fixes to the guide
+
+**Decision:** before submitting, the first session was played from the start as a player the server had never seen, at the sizes Reddit gives the game: 724 × 596 (the desktop modal) and 375 × 596 (the phone view). The play covered the guided lunch, the result card, buying the first table, a dinner and the second night's new tabs. Every step of the guided lunch worked. Five things confused the player or hid something, and they are changed:
+
+1. **The first result card explained the wrong stars.** Its lesson listed dinner's stars (tonight's goal, two of three challenges, a better night) right under the three lunch stars it sits beneath (5 guests in profit, a 4.0 rating, a ×4 combo). It now says the stars are the lines above it, then what dinner adds. ([RedditLayer.tsx](../src/management/RedditLayer.tsx))
+2. **The first table started on the first free tile, not a cosy one.** The guide said "tap a gold tile" while the placement bar said "gold rings need a clear aisle". Tapping the gold rings by the chairs pushed the table off the terrace, and it showed Blocked. A bought table now starts on a cosy spot that fits, when there is one. The guide then says "This spot is cosy ✦ … Tap Confirm"; anywhere else it asks for a gold-tinted tile. ([layout.ts](../src/management/layout.ts) `startSpot`, [tour.ts](../src/management/tour.ts))
+3. **Lunch stayed selected after the guide said dinner was open**, so the next Open started a second lunch. Dismissing dinner's introduction card now selects dinner. ([Coach.tsx](../src/management/Coach.tsx))
+4. **The cards after the first lunch came in a confusing order:** dinner is open, then Goals, then dinner explained, then a Goals tip. Dinner's card now follows the guide's last card, and the Goals card sits next to its tip. The guide's last card no longer repeats dinner's length and challenges. ([ladder.ts](../src/management/ladder.ts), [tour.ts](../src/management/tour.ts))
+5. **The restaurant hid behind the night bar during service in the desktop modal.** The camera framed the room above the pass, but not below the bar across the top. Where that bar spans more than half the screen (the modal, a phone), the room is now framed between the bar and the pass. It is smaller there, but in view. Wider windows are unchanged. ([ManagementGame.tsx](../src/management/ManagementGame.tsx), [RestaurantScene.tsx](../src/management/RestaurantScene.tsx), [TonightBar.tsx](../src/management/TonightBar.tsx))
+
+**Why:** a judge opens the post once. The guide has to work the first time, and what it says has to match what is on the screen.
+
+**Refused:**
+
+- **Greying out Cook while every station for the dish is busy.** With one grill, Cook on a burger is refused while the chef is using it. The note that appears ("Every charcoal grill is busy") says why, and the limit is part of the game.
+- **A shorter pass on short screens, to make room for the scene.** The pass is how the night is played.
+- **Framing the room below the bar on every screen.** In Fullscreen the room sits beside the bar, so it would have shrunk for nothing.
+
+**How it was played:** Vite served the game in a headless Chrome. The server's own game code answered its requests from an in-memory store, so no Reddit account was used. The new tests cover the star lesson, the cosy start spot, the guide's text, the order of the cards, dinner being selected and the framing at 724 × 596 and 1280 × 537.
+
+Devvit or third party: none added. Uploaded with `devvit upload` and installed on r/flip_and_fry_dev as version 0.0.34 (private, never `devvit publish`). Plan: [`plan-v5.md`](plan-v5.md), log, 6 Dec.
+
 ## 2026-12-05 — The voiceover is Kokoro, not a Windows voice
 
 **Decision:** the author found the built-in Windows voice (below) too robotic and asked for one that sounds natural, is used professionally and is free. The demo's voiceover is now Kokoro, an open-source voice model with 82 million parameters, in its "Heart" voice, the highest-rated in its voice list. It reads the same 13 lines at their same times. Every line fits its shot at normal speed, and the mix is at -16.4 LUFS with peaks at -4.4 dB.

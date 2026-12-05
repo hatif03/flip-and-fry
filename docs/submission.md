@@ -38,6 +38,7 @@ Flip and Fry began as *Too Many Cooks*, a 3D restaurant tycoon we had built for 
 - **A new headline every day.** The weekday picks the kind of night (a busy boulevard, rain, a critic, payday and more), each told three different ways so it never reads the same twice. It changes how guests walk, wait, tip and pay, and it sets the night's goal.
 - **Plan in the morning.** Build your rooftop (tables, planters, lanterns, kitchen equipment), hire and train a crew of animals, set the menu and the prices. The restaurant grows through seven tiers, from a stall to a Legend: a bar with a bartender, a takeaway window, a second floor reached by a staircase and, on Sundays at the top tier, a five-course chef's table.
 - **Run the pass at night.** Seat parties, take orders, cook by hand (flip, stir or toss when the marker is in the box, plate in the green zone), serve and clear. Keep a combo going for bigger tips, and handle one decision at a time: a complaint, an allergy, a supplier. Or let your crew carry the night.
+- **A chef who teaches you.** On your first visit, Basil, your chef, walks you through a one-minute lunch one tap at a time, then your first table. After that, one new part of the game opens each night with a one-line introduction.
 - **Stars that mean something.** When the night ends, Reddit's server replays your service with the same deterministic engine and locks the result. You get up to three stars (the headline's goal, the daily challenges, beating your last night), an award, a kitchen card and a place on today's board. Days with a star build a streak, with flair to match.
 - **Between nights.** A rooftop garden on real timers, a workshop, a builder, an order board, the block's weekly party and a shared fridge, and three saved layouts of your room.
 - **The Test Kitchen.** The original hands-on cooking arcade, now with nine shifts in three tiers (soups, flatbreads, fries and stir-fries), spills, flickering lights and VIP rushes. A coach can show you the next move, and you can play one chef or two, with touch controls. Every day there is a **Daily Kitchen**: one shared shift with a leaderboard, a streak, and other players' runs to watch and race as ghosts. Cook **online with a friend** on two devices, in lockstep, and share a scorecard picture to the thread.
@@ -149,7 +150,7 @@ The voiceover is Kokoro, an open-source voice model (Apache-2.0, the "Heart" voi
 | Sponsor / special prizes | **Feedback Awards** only if you complete the developer survey (notes for it are in [`devvit-feedback.md`](devvit-feedback.md)). **Devvit Helper Award** only if you helped other developers on r/Devvit or Discord. Otherwise leave both unticked. |
 | Reddit username | `u/ho1505` (the account the game greets on the playtest; change it if you submit from another) |
 | developers.reddit.com app page | `https://developers.reddit.com/apps/flip-and-fry` |
-| Link to test post | The newest "Today on the roof" post on r/flip_and_fry_dev, for example `https://www.reddit.com/r/flip_and_fry_dev/comments/1y8thy1/today_on_the_roof_mon_30_nov/`. Every daily post opens the current day's game, so an older post keeps working through judging. Highlight it from the subreddit menu, **Highlight today's post**. The subreddit is public. |
+| Link to test post | The newest "Today on the roof" post on r/flip_and_fry_dev, for example `https://www.reddit.com/r/flip_and_fry_dev/comments/1yd3i45/today_on_the_roof_sat_5_dec/`. Every daily post opens the current day's game, so an older post keeps working through judging. Highlight it from the subreddit menu, **Highlight today's post**. The subreddit is public. A judge who has never played gets the guided one-minute lunch; Settings (top right) → **Show everything** opens every tab at once. |
 | Nominate a most helpful user | Leave blank unless someone helped you. |
 | Is this submission a ported game? | **Yes** (this also enters you for Best Ported Daily Game; "you must own the original app/IP", which you do). |
 | Link to the original game | `https://github.com/hatif03/flip-and-fry/tree/pre-devvit` (the browser game *Too Many Cooks*, before the Reddit work began on 18 November 2026) |
@@ -172,7 +173,7 @@ Every decision, including the refused ones, is dated in [`build-log.md`](build-l
 
 ## Checklist
 
-- [x] App uploaded (private) and installed on r/flip_and_fry_dev, version 0.0.26.
+- [x] App uploaded (private) and installed on r/flip_and_fry_dev, version 0.0.34 (6 December).
 - [x] Subreddit public, with under 200 members.
 - [x] Detailed README in the repository root: how to play, what is on Reddit, how it works.
 - [x] Public repository with the MIT licence; the `pre-devvit` tag marks the original game.
