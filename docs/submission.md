@@ -1,6 +1,6 @@
 # Submission package
 
-Everything the Devpost form asks for, in the form's order, ready to paste. Media is in [`docs/submission/`](submission/) and can be remade with `node tools/submission-media.mjs` (stills, thumbnail, the full tour and the game-only shots in the demo). The videos are not in git (27 MB). They are made locally into `docs/submission/`, and the YouTube upload is the copy to share.
+Everything the Devpost form asks for, in the form's order, ready to paste. Media is in [`docs/submission/`](submission/) and can be remade with `node tools/submission-media.mjs` (stills, thumbnail, the full tour and the game-only shots in the demo). The videos are not in git (35 MB). They are made locally into `docs/submission/`, and the YouTube upload is the copy to share.
 
 Hackathon: Reddit's Game of the Day (redditgameofday2026.devpost.com). Deadline Tuesday 8 December 2026, 6:00 pm PT (02:00 UTC on the 9th). Judging runs 9 to 16 December, so the app must keep working that week. **Do not run `devvit publish`:** the rules ask entrants not to, and an uploaded (private) app qualifies.
 
@@ -117,10 +117,28 @@ devvit, devvit-web, reddit, reddit-api, redis, typescript, react, three.js, reac
 | [`12-last-call.png`](submission/gallery/12-last-call.png) | Last Call: spills, flickering lights and VIP rushes. |
 | [`13-on-a-phone.png`](submission/gallery/13-on-a-phone.png) | On a phone: planning, a service and the result card. |
 
-**Video demo link:** upload [`submission/flip-and-fry-demo.mp4`](submission/flip-and-fry-demo.mp4) (56 seconds, 1280 × 720) to YouTube as **Public** (the rules say "publicly visible"; Unlisted is not enough), then paste its link. Judges are not required to watch past one minute, so this cut covers the whole game in under a minute.
+**Video demo link:** upload [`submission/flip-and-fry-demo.mp4`](submission/flip-and-fry-demo.mp4) (56 seconds, 1280 × 720, with a voiceover) to YouTube as **Public** (the rules say "publicly visible"; Unlisted is not enough), then paste its link. Judges are not required to watch past one minute, so this cut covers the whole game in under a minute.
 [`submission/flip-and-fry-full-tour.mp4`](submission/flip-and-fry-full-tour.mp4) (1 minute 52 seconds) shows every feature at a slower pace. Put it in the README or a comment, not in the form.
 
 The demo is cut from two sources. Half of it was filmed on Reddit itself (r/flip_and_fry_dev, version 0.0.33, 5 December) from two test accounts in desktop Chrome: today's post, a hosted dinner with both players side by side, the host's night card thanking the helper, a neighbor's kitchen post, the owner's bulletin note and the results thread. The rest (title, building, a solo service, the garden, the Test Kitchen, the tiers and the end card) comes from `tools/submission-media.mjs`, with the stand-in daily post the docs screenshots use; that tool now writes it to `flip-and-fry-game-cut.mp4`, so remaking the media never overwrites the demo. The full tour is all from the game. The rules ask for "footage that shows the Project functioning on the device for which it was built": the Reddit shots are that, on desktop. The demo has 3.5 seconds to spare, so a few seconds of a phone opening the post in the Reddit app would still fit under a minute.
+
+The voiceover is Microsoft Zira, the text-to-speech voice built into Windows, reading one line per shot as its caption appears. [`submission/flip-and-fry-demo-silent.mp4`](submission/flip-and-fry-demo-silent.mp4) is the same cut without it, for recording a human voice over these lines:
+
+| Starts | Line |
+|---|---|
+| 0:00 | This is Flip and Fry, a rooftop restaurant. |
+| 0:03 | Every day brings a new post, and a new headline. |
+| 0:07 | Build your rooftop: tables, planters, lanterns. |
+| 0:11.5 | Then open the doors for one night. Seat, order, cook, serve, clear. |
+| 0:17 | Or cook together. Here, two Redditors share one kitchen. The host runs the night, a neighbor helps at the pass, and both screens stay in step. |
+| 0:27.5 | The night's card counts every dish the helper cooked. |
+| 0:31.5 | Post your kitchen, and neighbors drop by as guests. |
+| 0:35 | You get a note. |
+| 0:37.5 | Every result lands under the day's post. |
+| 0:40.5 | Between nights, a rooftop garden grows on real timers. |
+| 0:45 | In the Test Kitchen, you cook every dish by hand, solo or with a friend. |
+| 0:50.5 | Grow through seven tiers, to a chef's table. |
+| 0:53.5 | Flip and Fry. Play today's post on Reddit. |
 
 ---
 

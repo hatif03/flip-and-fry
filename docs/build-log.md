@@ -4,6 +4,19 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-05 — The demo has a voiceover in a voice built into Windows
+
+**Decision:** at the author's request the demo has a voiceover. It is 13 lines (131 words), one per shot, each starting as its caption appears. The voice is Microsoft Zira, the text-to-speech voice built into Windows (`Windows.Media.SpeechSynthesis`). Each line was spoken on its own, trimmed and checked against its shot. Then the lines were mixed at their times with `ffmpeg-static`, at -16 LUFS with peaks at -4 dB. One line ran long and is spoken 6% faster. The silent cut stays beside the demo as `flip-and-fry-demo-silent.mp4`, so a human voice can replace this one; the lines and their start times are in `docs/submission.md`.
+
+**Why:** a built-in voice needs no download, no account and no online service, and the script never leaves the machine.
+
+**Refused:**
+
+- **Online neural voices** (Edge's read-aloud service through unofficial tools, or a cloud speech account). They sound more natural, but they send the script to a third party, and their terms for this use are unclear.
+- **An open-source speech engine and voice model downloaded for one video.** It would be a new third party, and each voice has its own license to check.
+
+Devvit or third party: none added. Docs: `docs/submission.md`.
+
 ## 2026-12-05 — The demo video shows two Redditors on Reddit
 
 **Decision:** the demo (`docs/submission/flip-and-fry-demo.mp4`, 56 seconds) was recut after the multiplayer testing below was finished, so that about half of it is filmed on Reddit itself: r/flip_and_fry_dev on version 0.0.33, two test accounts in desktop Chrome. The Reddit shots, in order:
