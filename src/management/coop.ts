@@ -14,6 +14,8 @@ import { stateHash } from './replay';
 export const INPUT_DELAY = 15;
 /** How often the host publishes a checksum of its state, in ticks (5 seconds). */
 export const SYNC_EVERY = 50;
+/** At most this many stamped actions travel in one commit request. */
+export const COMMIT_BATCH = 20;
 /** How many past checksums a helper keeps to compare with the host's. */
 const KEEP = 40;
 
@@ -28,16 +30,25 @@ export interface GuestLink { act(action: Action): void }
 /** The service actions that carry a tick (anything with tick 0 is planning and never crosses a hosted service). */
 export const isStamped = (a: Action): boolean => a.tick > 0;
 
+/** An action without its tick or hands: two taps on the same thing have the same key. */
+const sameTap = (a: Action, b: Action): boolean => JSON.stringify(Object.entries(a).filter(([k]) => k !== 'tick' && k !== 'by').sort()) === JSON.stringify(Object.entries(b).filter(([k]) => k !== 'tick' && k !== 'by').sort());
+
 export class CoopHost {
   private lastSync = 0;
+  /** Each pair of hands' latest stamped action. */
+  private last: Array<Action | undefined> = [];
   constructor(private readonly engine: RestaurantEngine, private readonly link: HostLink) {
     engine.coop = { submit: a => this.stamp(a, 0) };
     engine.afterStep = () => this.afterStep();
   }
-  /** The host's own tap, or a helper's request that arrived: stamp it, schedule it here, and tell everyone. */
+  /**
+   * The host's own tap, or a helper's request that arrived: stamp it, schedule it here, and tell everyone. A tap repeated before the
+   * first one lands is dropped: nothing shows for 1.5 s, so people tap again, and the copies filled the night's log on Reddit (5 Dec).
+   */
   private stamp(a: Action, by: 0 | 1): void {
+    const prev = this.last[by]; if (prev && prev.tick >= this.engine.tickCount() && sameTap(prev, a)) return;
     const stamped = { ...a, tick: this.engine.tickCount() + INPUT_DELAY, ...(by ? { by } : {}) } as Action;
-    this.engine.schedule(stamped); this.link.commit(stamped);
+    this.last[by] = stamped; this.engine.schedule(stamped); this.link.commit(stamped);
   }
   /** A request from the helper, without a tick. Only the helper's own hands are accepted. */
   onRequest(a: Action): void { this.stamp({ ...a, by: 1 } as Action, 1); }

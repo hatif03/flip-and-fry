@@ -15,7 +15,7 @@
 
 <img src="docs/img/desktop-planning.png" alt="The same game on a desktop window" width="760"><br><sub>On a desktop window. Screens are captured by <code>tools/look-shot.mjs</code> from the running game with a stand-in daily post.</sub>
 
-**Demo video:** on the Devpost page (under a minute), with a longer tour of every feature. Both are made from the game by `node tools/submission-media.mjs video`; the gallery images are in [`docs/submission/gallery/`](docs/submission/gallery/).
+**Demo video:** on the Devpost page (under a minute): two Redditors running one dinner on Reddit, side by side, then the rest of the game. A longer tour of every feature is made from the game by `node tools/submission-media.mjs video`; the gallery images are in [`docs/submission/gallery/`](docs/submission/gallery/).
 
 ## How to play
 

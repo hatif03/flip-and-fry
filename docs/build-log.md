@@ -4,6 +4,70 @@ This is the running record for Flip and Fry (formerly Too Many Cooks) on Devvit.
 
 New entries go at the top, under this introduction. Use the format at the bottom. Do not record secrets, access tokens, or private user data.
 
+## 2026-12-05 — The demo video shows two Redditors on Reddit
+
+**Decision:** the demo (`docs/submission/flip-and-fry-demo.mp4`, 56 seconds) was recut after the multiplayer testing below was finished, so that about half of it is filmed on Reddit itself: r/flip_and_fry_dev on version 0.0.33, two test accounts in desktop Chrome. The Reddit shots, in order:
+
+- today's post opening the game
+- a hosted dinner with the host and the helper side by side
+- the host's night card ("A neighbor cooked 4 dishes at your pass, 3 perfect")
+- a neighbor's kitchen post opening the game at their kitchen
+- the owner's bulletin note from the other account's visit
+- today's results thread
+
+The game-only shots come from the earlier cut: title, building, a solo service, the garden, the Test Kitchen, the tiers and the end card.
+
+**How:** two windows, signed in by the author and held at 1280 by 720, recorded with Chrome's own screencast over the DevTools protocol (the capture `tools/submission-media.mjs` uses). The clips were cut and captioned with `ffmpeg-static`, in the demo's caption style.
+
+**Why:** the rules ask for footage of the project "functioning on the device for which it was built". The multiplayer features only show with two real people.
+
+**Refused:**
+
+- **Showing a visit's result screen.** Both accounts had already visited each other that day, and the once-a-day rule refused a second visit. The demo shows the kitchen post's card and the note the earlier visit left. Faking a visit, or adding a third account, was refused.
+- **A filming script in `tools/`.** The footage depends on live Reddit state and two signed-in windows, so a script could not remake it anyway.
+
+`tools/submission-media.mjs` now writes its own short cut to `flip-and-fry-game-cut.mp4`, so remaking the media never overwrites the demo.
+
+**Platform:** for 15 to 20 minutes after 0.0.33 was uploaded, Reddit's webview host answered many of its files with 503 (`docs/devvit-feedback.md`, row 20). Filming waited until every file loaded.
+
+Devvit or third party: none added. Code and docs: `tools/submission-media.mjs`, `docs/submission.md`, `README.md`.
+
+## 2026-12-05 — A helper runs the night again when an action reaches it late
+
+**Decision:** on a busy hosted night on Reddit (two accounts, a bot cooking on each side, a timing monitor in both games), the helper's screen kept saying "You drifted out of step" about every five seconds. The monitor showed why. The host's commit requests took 476 ms at the median, 1.26 s at the 90th percentile and up to 4 s, and each waited for the one before it. So 44 of 207 actions reached the helper after the 1.5 s they are stamped ahead, and each one put the helper out of step until the next checksum. Three changes, in version 0.0.33:
+
+- **A late action.** The helper keeps the host's opening snapshot and every stamped action. When one arrives after its tick, it runs the night again from the opening to where it was, so it never drifts. A whole night runs in 55 to 75 ms in Node. `follow` and `replay` in `src/client/coop.ts`.
+- **A resync.** It used to wipe whatever arrived while the server's answer was on its way, so the helper drifted again at the next checksum. Now the server's log comes first and what arrived meanwhile goes after it. Once the realtime channel connects (`onConnect`), a new helper also tops up its log quietly, so the gap between the snapshot and the channel no longer causes the first drift after joining.
+- **The order of the log.** The server ranked each logged action by its tick alone, and Redis sorts equal ranks by their text. Actions on the same tick, which a busy pass makes often, came back in a different order than the host applied them, so every resync rebuilt a slightly different night. `rank` in `src/server/core/coop.ts` adds the order the host stamped them.
+
+**Why:** the helper should see the host's night, every time, without a notice. The host's own screen and the night the server locks were never affected.
+
+**Refused:** a longer input delay, because every tap in a hosted night would wait 3 s or more and the slowest requests took 4 s anyway. Keeping the helper a few seconds behind the host was also refused, because the helper's own taps would show 4 to 5 s late. So was a protocol where the helper never steps past what the host has confirmed, because it needs a heartbeat request every second.
+
+Devvit or third party: realtime (`onConnect` is new), Redis. No new permission or library.
+Code or plan: `src/client/coop.ts`, `src/server/core/coop.ts`, tests in `src/test/coop-client.test.ts` and `src/test/coop-server.test.ts`.
+
+## 2026-12-05 — Two real accounts on Reddit: what broke, and how it was fixed
+
+**Decision:** every multiplayer feature was played on Reddit itself with two real accounts, the app owner and a brand-new player, on private versions 0.0.26 to 0.0.32 (installed on r/flip_and_fry_dev with `devvit upload`, never `devvit publish`). Everything that broke was fixed in the same pass:
+
+- **Shift keys.** Doors, reminders and result posting only looked for a dinner, so a lunch or banquet player was treated as having not played. `runOfDay` in `src/server/core/game.ts` checks dinner, banquet and lunch. Hosting a lunch was refused the same way; `liveOpen` finds whichever service is open.
+- **Hosted service, lost taps.** Our own caps (60 helper taps and 90 commits a minute) were reached within a minute by two busy players, and every later tap was dropped without a word. The caps are now 300, the host sends its stamped actions in batches of up to 20 (`COMMIT_BATCH`), and both sides retry a busy server (`src/client/coop.ts`).
+- **Hosted service, repeated taps.** Nothing shows for the 1.5 s co-op delay, so people tap again. The copies filled the night's 400-action log, every later commit was refused, and the helper drifted for the rest of the night. `CoopHost.stamp` (`src/management/coop.ts`) now drops a tap identical to that pair of hands' last one still on its way. On Reddit afterwards, a full dinner with both accounts logged 192 actions from 477 helper taps, with no failed request and both screens identical at the close.
+- **Credit and labels.** The host's card now says how many dishes the neighbor cooked (`cooked.helped`), and an online Test Kitchen guest is labeled Chef 2, not Chef 1.
+- **Posting as the player before approval.** Reddit quietly posts other players' comments as the app account, with no name on them. For the app owner it at first refused outright ("refresh token not found in cache"); a few hours later the owner's comments went through under their own name. `noUserToken` in `src/server/reddit.ts` posts through the app when the token is missing, and any comment that ends up under the app's name is edited to begin with `u/<player>:`. A kitchen post's title and card name its owner. Any other refusal, such as a ban, still stands.
+- **Following.** `subscribeToCurrentSubreddit` is refused for everyone before approval. The error now points to Reddit's own Join button, which is the playtest path.
+- **Looks.** The inline splash still used the pixel font and hat. It now matches the HUD: a cream plate, Fredoka, the chef's-hat badge and the orange button. The Test Kitchen pause dialog lost a sideways scrollbar.
+
+**Why:** the judges play the private version, so anything that only works after approval needs a path that works now.
+
+**Only after approval (publish):** comments and kitchen posts by the player's own account, and following from inside the game. Until then the app posts them with the player's name, and following is Reddit's Join button. Publishing to unblock them was refused: the hackathon rules ask entrants not to publish, and the private upload qualifies.
+
+**Left as is:** the "Show everything" switch resets with each upload, because the webview origin, and so `localStorage`, changes with each version. (A helper who joined just before the realtime channel connected used to miss a tap or two and resync once; that is fixed in the entry above.)
+
+Devvit or third party: realtime, Redis, Reddit API (`runAs` USER and APP, `Comment.edit`), media. No new library.
+Code or plan: `src/management/coop.ts`, `src/server/core/coop.ts`, `src/client/coop.ts`, `src/server/reddit.ts`, `src/server/core/{game,doors,notify,social,kitchen-post}.ts`, `src/client/splash.*`, `src/components/KitchenUI.tsx`.
+
 ## 2026-12-01 — The submission package: every form field, media from the game, and the docs brought up to date
 
 **Decision:** the Devpost form is answered field by field in [`docs/submission.md`](submission.md): the name, a 185-character pitch, the story in the form's seven sections, 22 built-with tags, the try-it-out links and the judges-only answers. The media comes from the running game, made by `tools/submission-media.mjs` with the same stand-in daily post as `tools/look-shot.mjs`:

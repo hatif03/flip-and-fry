@@ -16,6 +16,7 @@ describe('the inline card', () => {
   it('introduces a kitchen post with the kitchen\'s name', () => {
     const t = splashText({ kind: 'kitchen', door: 't2_x', title: 'Little Rooftop' }); expect(t.eyebrow).toBe('A kitchen on the roof'); expect(t.title).toBe('Little Rooftop'); expect(t.blurb).toContain('stop by as a guest');
     expect(splashText({ kind: 'kitchen' }).title).toBe('A neighbor’s kitchen');
+    expect(splashText({ kind: 'kitchen', title: 'Little Rooftop', host: 'ho1505' }).eyebrow).toBe('ho1505’s kitchen on the roof'); // a post the app made for its owner says whose it is
   });
   it('falls back to the plain card for missing or odd data, and never passes markup through as anything but text', () => {
     for (const data of [undefined, {}, { date: 'nope' }, { date: '2026-13-45x' }, { date: 5 }]) expect(splashText(data as Record<string, unknown> | undefined).title).toBe('Flip and Fry');

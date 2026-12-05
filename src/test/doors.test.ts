@@ -31,6 +31,10 @@ describe('sample kitchens', () => {
 });
 
 describe('leaving the door open', () => {
+  it('opens after a lunch too: a new owner’s first nights are lunches (found on Reddit, 5 Dec)', async () => {
+    const t = good(await getToday(deps, host)), o = good(await openService(deps, host, t.rev, [{ tick: 0, kind: 'shift', shift: 'lunch' }, ...cozyBot.actions]));
+    good(await lockService(deps, host, o.date, [], 'lunch')); good(await setDoor(deps, host, true, true)); expect(await isDoorOpen(deps, host)).toBe(true);
+  });
   it('needs a night closed today first', async () => { expect(await setDoor(deps, host, true, true)).toMatchObject({ ok: false, status: 409 }); expect(await isDoorOpen(deps, host)).toBe(false); });
   it('opens and closes, and a moderator can switch the feature off', async () => {
     await closeNight(host);

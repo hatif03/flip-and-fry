@@ -1,7 +1,8 @@
 // Authoring-time only: the Devpost submission's media, from the running game with a stand-in daily post (as tools/look-shot.mjs does).
 // Usage: node tools/submission-media.mjs [stills|video|all] [outdir]
 //   stills -> {outdir}/thumbnail.png and {outdir}/gallery/NN-name.png, all 1500x1000 (3:2)
-//   video  -> {outdir}/flip-and-fry-demo.mp4 (under a minute) and {outdir}/flip-and-fry-full-tour.mp4, 1280x720, captioned
+//   video  -> {outdir}/flip-and-fry-game-cut.mp4 (under a minute) and {outdir}/flip-and-fry-full-tour.mp4, 1280x720, captioned
+//             (the demo, flip-and-fry-demo.mp4, mixes the game cut's shots with footage filmed on Reddit, so this never writes it: docs/build-log.md, 5 Dec)
 // The video is cut with the ffmpeg from the ffmpeg-static dev dependency (or the one on the PATH).
 import { chromium } from 'playwright';
 import { spawn, execFileSync } from 'node:child_process';
@@ -182,7 +183,7 @@ try {
       execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', target]);
       console.log('video', target);
     };
-    await join([['title', 3], ['headline', 5], ['build', 7.5], ['service', 9.5], ['card', 4.5], ['garden', 5], ['kitchen', 9], ['neighbors', 4], ['grow', 5.5], ['end', 3]], path.join(out, 'flip-and-fry-demo.mp4')); // 56 seconds: judges stop at one minute
+    await join([['title', 3], ['headline', 5], ['build', 7.5], ['service', 9.5], ['card', 4.5], ['garden', 5], ['kitchen', 9], ['neighbors', 4], ['grow', 5.5], ['end', 3]], path.join(out, 'flip-and-fry-game-cut.mp4')); // 56 seconds: judges stop at one minute
     await join(['title', 'headline', 'build', 'panels', 'service', 'card', 'garden', 'kitchen', 'lastcall', 'online', 'neighbors', 'grow', 'banquet', 'phone', 'end'], path.join(out, 'flip-and-fry-full-tour.mp4'));
     await rm(tmp, { recursive: true, force: true });
   }

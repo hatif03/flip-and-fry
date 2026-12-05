@@ -21,6 +21,6 @@ Start here. Everything about how Flip and Fry was built and why.
 | [`assets-provenance.md`](assets-provenance.md) | Where each shipped asset came from |
 | [`listing.md`](listing.md), [`privacy.md`](privacy.md), [`terms.md`](terms.md) | The exact values for the developer portal's listing fields, and the two policy pages it links to |
 | [`devvit-feedback.md`](devvit-feedback.md) | Platform issues met, for the developer survey |
-| [`submission.md`](submission.md), [`submission/`](submission/) | The Devpost form, field by field and ready to paste, with the thumbnail, thirteen gallery images and two demo videos (remade by `node tools/submission-media.mjs`) |
+| [`submission.md`](submission.md), [`submission/`](submission/) | The Devpost form, field by field and ready to paste, with the thumbnail, thirteen gallery images and two demo videos (the short one partly filmed on Reddit; the rest remade by `node tools/submission-media.mjs`) |
 | [`hackathon-plan.md`](hackathon-plan.md), [`plan-review.md`](plan-review.md) | The original plan and its review against the code |
 | [`devpost/`](devpost/) | The saved hackathon pages |

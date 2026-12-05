@@ -8,8 +8,8 @@ const clean = (value: unknown, max: number): string => (typeof value === 'string
 export function splashText(data: Record<string, unknown> | undefined, username?: string): { eyebrow: string; title: string; blurb: string; byline: string } {
   const byline = username ? `Hello, ${username}` : '';
   if (data?.kind === 'kitchen') {
-    const kitchen = clean(data.title, 28);
-    return { eyebrow: 'A kitchen on the roof', title: kitchen || 'A neighbor’s kitchen', blurb: 'Open the post, stop by as a guest and order a dish. Nothing is lost, nothing is won.', byline };
+    const kitchen = clean(data.title, 28), host = clean(data.host, 24);
+    return { eyebrow: host ? `${host}’s kitchen on the roof` : 'A kitchen on the roof', title: kitchen || 'A neighbor’s kitchen', blurb: 'Open the post, stop by as a guest and order a dish. Nothing is lost, nothing is won.', byline };
   }
   const date = clean(data?.date, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {

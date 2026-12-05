@@ -388,7 +388,7 @@ export class RestaurantEngine {
       this.state.seed = mixSeed(this.state.seed ^ headline.seed);
       this.state.headline = { id: headline.id, date: headline.date, seed: headline.seed, walkouts: 0, dirtyAtClose: 0, closed: false };
     } else this.state.headline = null;
-    this.state.hands = []; this.cooked = { plated: 0, perfect: 0, tookOver: 0, dishes: {}, served: {} }; this.state.hustle = { chain: 0, best: 0, at: -100 }; this.state.incident = null; this.state.incidents = 0; this.state.deal = false;
+    this.state.hands = []; this.cooked = { plated: 0, perfect: 0, tookOver: 0, helped: 0, helpedPerfect: 0, dishes: {}, served: {} }; this.state.hustle = { chain: 0, best: 0, at: -100 }; this.state.incident = null; this.state.incidents = 0; this.state.deal = false;
     Object.assign(this.state, { phase: 'service', renovation: false, elapsed: 0, nextArrival: 1, totals: freshTotals(), guests: [], dirty: [], comps: 0, night: freshNight() });
     this.startChallenges(); this.relocateStaff(); this.paused = false; this.accumulator = 0; this.changed('Doors open. Run the pass: cook the orders yourself.'); return null;
   }
@@ -423,7 +423,8 @@ export class RestaurantEngine {
   handsBy = 0;
   /** What this device's own hands did tonight. Memory only, not part of the saved state or the replay: it feeds the result card. */
   /** The owner's own plates tonight, and their perfect ones by dish (for the recipe book). Not part of the saved state, so not in the hash. */
-  cooked: { plated: number; perfect: number; tookOver: number; dishes: Partial<Record<Dish, number>>; served: Partial<Record<Dish, number>> } = { plated: 0, perfect: 0, tookOver: 0, dishes: {}, served: {} };
+  /** helped: the dishes a neighbor plated at this pass in a hosted service (the card thanks them; the recipe book stays the owner's). */
+  cooked: { plated: number; perfect: number; tookOver: number; helped: number; helpedPerfect: number; dishes: Partial<Record<Dish, number>>; served: Partial<Record<Dish, number>> } = { plated: 0, perfect: 0, tookOver: 0, helped: 0, helpedPerfect: 0, dishes: {}, served: {} };
   /** Called after every step of the simulation. A hosted service uses it to publish and compare checksums. */
   afterStep: (() => void) | null = null;
   private scheduled: Action[] = [];
@@ -533,6 +534,7 @@ export class RestaurantEngine {
     if (quality === 0) { this.failCook(guest, guest.cook < DISHES[guest.dish].seconds * .6 ? 'Too early: the dish is still raw. The ingredients are lost.' : 'Too late: the dish burnt. The ingredients are lost.'); return null; }
     if (quality === 3) this.hustleGood();
     if ((hands?.by ?? 0) === this.handsBy) { this.cooked.plated++; if (quality === 3) { this.cooked.perfect++; this.cooked.dishes[guest.dish] = (this.cooked.dishes[guest.dish] ?? 0) + 1; } }
+    else { this.cooked.helped++; if (quality === 3) this.cooked.helpedPerfect++; }
     guest.owner = false; guest.cook = 0; guest.quality = quality; guest.stage = 'ready'; this.state.hands = this.state.hands.filter(h => h.guestId !== guestId);
     this.changed(quality === 3 ? 'Perfect plate! The guest will tip more.' : quality === 2 ? 'Slightly over, but it goes out.' : 'Plated. A little early, but it goes out.'); return null;
   }

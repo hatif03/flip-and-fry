@@ -4,7 +4,7 @@ import { runService } from '../../management/replay';
 import { houseStyle, type BulletinNote, type DoorSummary, type VisitResult } from '../../management/social';
 import { DISH_IDS, VISITOR_NAME, restaurantSchema, type RestaurantState, type VisitNote } from '../../management/types';
 import type { StoredRun } from '../../shared/api';
-import { keys, loadPark, utcDate, type Deps, type Fail, type Player } from './game';
+import { keys, loadPark, runOfDay, utcDate, type Deps, type Fail, type Player } from './game';
 import { SAMPLES, sampleState } from './samples';
 import { withinRate } from './store';
 import { SHOWCASE_KEY, SHOWCASE_LIST, TIER_SCALE } from './showcase';
@@ -36,7 +36,7 @@ export async function setDoor(deps: Deps, user: Player, open: boolean, allowed: 
   if (!(await withinRate(deps.store, `rate:door:${user.id}`, 10, 60))) return fail(429, 'Slow down a little and try again.');
   if (!open) { await deps.store.del(doorKey(user.id)); await deps.store.zRem(DOORS_KEY, [user.id]); return { ok: true, value: { open: false } }; }
   if (!allowed) return fail(409, 'The moderators of this community have switched open doors off.');
-  const date = utcDate(deps.now()), rawRun = await deps.store.hGet(keys.runs(date), user.id);
+  const date = utcDate(deps.now()), rawRun = (await runOfDay(deps.store, date, user.id))?.raw;
   if (!rawRun) return fail(409, 'Close a night first, then you can leave your door open.');
   const run = JSON.parse(rawRun) as StoredRun, park = await loadPark(deps, user); if ('status' in park) return park;
   const state: RestaurantState = { ...park.state, visitors: [], phase: 'planning' };

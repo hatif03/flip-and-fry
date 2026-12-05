@@ -7,6 +7,8 @@ import { evaluateStars } from '@/management/stars';
 import { DISHES, billsShare, createRestaurant, type RestaurantState } from '@/management/types';
 import { getToday, keys, lockService, openService, type Deps, type Player } from '@/server/core/game';
 import { FakeStore } from './fake-store';
+import { commentPreview } from '@/server/core/social';
+import { setDoor } from '@/server/core/doors';
 
 /** P14: the chef's table, a weekly five-course banquet cooked at the pass. */
 const SUNDAY = '2026-12-06', headline = createDailyHeadline(SUNDAY);
@@ -61,5 +63,7 @@ describe('the chef’s table', () => {
     expect(opened.value.snapshot.shift).toBe('banquet');
     const locked = await lockService(deps, alice, SUNDAY, [], 'banquet'); if ('error' in locked) throw new Error(locked.error);
     expect(await store.hGet(keys.runs(SUNDAY, 'banquet'), alice.id)).toBeTruthy(); expect(await store.hGet(keys.runs(SUNDAY), alice.id)).toBeUndefined();
+    // A banquet replaces dinner, so its result can be posted and the door opens after it.
+    expect(await commentPreview(deps, alice, '')).toMatchObject({ ok: true }); expect(await setDoor(deps, alice, true, true)).toMatchObject({ ok: true });
   });
 });

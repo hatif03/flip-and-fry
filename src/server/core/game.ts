@@ -51,6 +51,14 @@ export const keys = {
   /** The recipe book: the owner's perfect plates by dish (plan v5, P16), written only by the lock. */
   mastery: (uid: string) => `mastery:${uid}`,
 };
+/**
+ * Today's stored receipt for a player, from the first of these shifts that has one. A door, a reminder or a posted result follows the
+ * day's night whichever shift it was: a new owner's first nights are lunches, and a Sunday banquet replaces dinner.
+ */
+export async function runOfDay(store: Store, date: string, uid: string, shifts: readonly Shift[] = ['dinner', 'banquet', 'lunch']): Promise<{ shift: Shift; raw: string } | null> {
+  for (const shift of shifts) { const raw = await store.hGet(keys.runs(date, shift), uid); if (raw) return { shift, raw }; }
+  return null;
+}
 
 /** One verified night for each teammate past level 3 and under the cap; every NIGHTS_PER_LEVEL of them is a level. */
 export function growStaff(state: RestaurantState): void {
@@ -111,15 +119,20 @@ export async function loadPark(deps: Deps, user: Player): Promise<Park | Fail> {
 
 /** A service that has been open longer than this is abandoned (a reload, a closed app): it no longer holds the restaurant. A real one lasts under five minutes. */
 export const OPEN_LIVE_MS = 12 * 60 * 1000;
-/** Whether the player has a service open right now: opened recently and not yet closed. Stale entries from earlier abandoned services do not count. */
-export async function hasLiveOpen(deps: Deps, uid: string): Promise<boolean> {
-  const today = utcDate(deps.now());
+/**
+ * The player's service in progress, of whichever shift: the most recent open from today or yesterday that is not yet closed (a lock
+ * deletes it) and not stale. A new owner's first services are lunches, so nothing here may assume dinner.
+ */
+export async function liveOpen(deps: Deps, uid: string): Promise<{ date: string; shift: Shift; open: StoredOpen } | null> {
+  const today = utcDate(deps.now()); let best: { date: string; shift: Shift; open: StoredOpen } | null = null;
   for (const date of [today, shiftDate(today, -1)]) for (const shift of ['dinner', 'lunch', 'banquet'] as const) {
     const raw = await deps.store.hGet(keys.opens(date, shift), uid); if (!raw) continue;
-    try { if (deps.now() - (JSON.parse(raw) as StoredOpen).openedAt < OPEN_LIVE_MS) return true; } catch { /* an unreadable entry is not live */ }
+    try { const open = JSON.parse(raw) as StoredOpen; if (deps.now() - open.openedAt < OPEN_LIVE_MS && (!best || open.openedAt > best.open.openedAt)) best = { date, shift, open }; } catch { /* an unreadable entry is not live */ }
   }
-  return false;
+  return best;
 }
+/** Whether the player has a service open right now: opened recently and not yet closed. Stale entries from earlier abandoned services do not count. */
+export async function hasLiveOpen(deps: Deps, uid: string): Promise<boolean> { return (await liveOpen(deps, uid)) !== null; }
 
 /**
  * A builder's finished job becomes a level on the piece in the saved restaurant. It is written without a new revision (nothing the player has

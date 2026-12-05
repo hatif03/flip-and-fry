@@ -19,8 +19,8 @@ const fail = (status: Fail['status'], error: string): Fail => ({ ok: false, stat
 
 export function kitchenPostContent(kitchen: string, host: string | null, door: string, date: string) {
   return {
-    title: `${kitchen} · a kitchen on the roof`,
-    postData: { kind: 'kitchen', door, title: kitchen, date },
+    title: `${kitchen} · ${host ? `${host}’s` : 'a'} kitchen on the roof`, // before approval Reddit posts it as the app: the title says whose it is
+    postData: { kind: 'kitchen', door, title: kitchen, date, ...(host ? { host } : {}) },
     text: `${kitchen} is open for a visit${host ? ` (run by ${host})` : ''}. Open this post to stop by as a guest and order a dish. Nothing is lost, nothing is won: visits never change anyone's cash or stars.`,
   };
 }

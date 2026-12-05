@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cozyBot } from '@/management/bots';
 import { MAX_SERVICE_ACTIONS } from '@/management/replay';
-import { FRESH_MS, commitAction, coopChannel, endCoop, joinCoop, listCoop, publishSync, relayRequest, startCoop, type Send } from '@/server/core/coop';
+import { ACT_PER_MINUTE, FRESH_MS, commitAction, commitActions, coopChannel, endCoop, joinCoop, listCoop, publishSync, relayRequest, startCoop, type Send } from '@/server/core/coop';
 import { getToday, openService, type Deps, type Player } from '@/server/core/game';
 import { FakeStore } from './fake-store';
 
@@ -17,6 +17,11 @@ describe('offering the night', () => {
   it('needs an open service, and gives the realtime channel a helper listens on', async () => {
     expect(await startCoop(deps, host)).toMatchObject({ ok: false, status: 409, error: expect.stringContaining('Open the doors first') });
     const r = await hosting(); expect(r.channel).toBe('coop_t2_host'); expect(coopChannel('t2_abc')).not.toContain(':');
+  });
+  it('hosts a lunch as well as a dinner: a new owner’s first services are lunches (found on Reddit, 5 Dec)', async () => {
+    const t = good(await getToday(deps, host)); good(await openService(deps, host, t.rev, [{ tick: 0, kind: 'shift', shift: 'lunch' }, ...cozyBot.actions]));
+    expect(good(await startCoop(deps, host)).channel).toBe('coop_t2_host');
+    expect(good(await joinCoop(deps, helper, host.id)).snapshot.shift).toBe('lunch');
   });
   it('lists fresh sessions for others, never the host\'s own, and drops a host that has gone quiet', async () => {
     await hosting(); expect(await listCoop(deps, host)).toEqual([]);
@@ -70,7 +75,7 @@ describe('who may say what', () => {
     store.now += FRESH_MS - 1000; good(await publishSync(deps, host, 600, HASH, send)); store.now += FRESH_MS - 1000; expect((await listCoop(deps, helper)).length).toBe(1); // still fresh thanks to the heartbeat
     expect(sent[sent.length - 1]).toEqual({ channel: 'coop_t2_host', message: { kind: 'sync', tick: 600, hash: HASH } });
   });
-  it('is rate limited', async () => { await hosting(); good(await joinCoop(deps, helper, 't2_host')); for (let i = 0; i < 60; i++) await relayRequest(deps, helper, 't2_host', { kind: 'comp', guestId: 1 }, send); expect(await relayRequest(deps, helper, 't2_host', { kind: 'comp', guestId: 1 }, send)).toMatchObject({ ok: false, status: 429 }); });
+  it('is rate limited', async () => { await hosting(); good(await joinCoop(deps, helper, 't2_host')); for (let i = 0; i < ACT_PER_MINUTE; i++) await relayRequest(deps, helper, 't2_host', { kind: 'comp', guestId: 1 }, send); expect(await relayRequest(deps, helper, 't2_host', { kind: 'comp', guestId: 1 }, send)).toMatchObject({ ok: false, status: 429 }); });
 });
 
 describe('finishing', () => {
@@ -84,3 +89,31 @@ describe('finishing', () => {
   });
   it('is harmless to end twice, or to end a session that never started', async () => { good(await endCoop(deps, host, send)); await hosting(); good(await endCoop(deps, host, send)); good(await endCoop(deps, host, send)); });
 });
+
+describe('a batch of commits', () => {
+  it('logs them in order for late joiners and relays them as one message', async () => {
+    await hosting(); sent = [];
+    const batch = [{ tick: 40, kind: 'claimTicket', guestId: 3 }, { tick: 41, kind: 'order', guestId: 4 }];
+    expect(good(await commitActions(deps, host, batch, send))).toEqual({ committed: 2 });
+    expect(sent).toEqual([{ channel: 'coop_t2_host', message: { kind: 'commits', actions: batch } }]);
+    expect(good(await joinCoop(deps, helper, host.id)).log).toEqual(batch);
+  });
+  it('refuses an empty or oversized batch, a non-pass action, and anyone who is not hosting', async () => {
+    await hosting();
+    expect(await commitActions(deps, host, [], send)).toMatchObject({ ok: false, status: 400 });
+    expect(await commitActions(deps, host, Array.from({ length: 21 }, (_, i) => ({ tick: 40 + i, kind: 'order', guestId: i })), send)).toMatchObject({ ok: false, status: 400 });
+    expect(await commitActions(deps, host, [{ tick: 0, kind: 'loan' }], send)).toMatchObject({ ok: false, status: 400 });
+    expect(await commitActions(deps, other, [{ tick: 40, kind: 'order', guestId: 1 }], send)).toMatchObject({ ok: false, status: 409 });
+  });
+  it('gives a late joiner actions on one tick in the order the host stamped them, not sorted by their text (found on Reddit, 5 Dec)', async () => {
+    await hosting();
+    good(await commitActions(deps, host, [{ tick: 40, kind: 'order', guestId: 9 }, { tick: 40, kind: 'claimTicket', guestId: 3, by: 1 }], send));
+    good(await commitAction(deps, host, { tick: 50, kind: 'priority', guestId: 2 }, send)); good(await commitAction(deps, host, { tick: 50, kind: 'comp', guestId: 1 }, send));
+    expect(good(await joinCoop(deps, helper, host.id)).log.map(a => a.kind)).toEqual(['order', 'claimTicket', 'priority', 'comp']);
+  });
+  it('lets two busy players keep going for a whole minute', async () => {
+    await hosting();
+    for (let i = 0; i < 200; i++) good(await commitAction(deps, host, { tick: 40 + i, kind: 'order', guestId: i }, send));
+  });
+});
+

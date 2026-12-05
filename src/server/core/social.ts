@@ -6,7 +6,7 @@ import { cleanNote, flairForStreak, FLAIR, receiptComment } from '../../manageme
 import { loadArcade } from './arcade';
 import type { StoredRun } from '../../shared/api';
 import { POSTS_KEY } from './daily-post';
-import { keys, streakFor, utcDate, type Deps, type Fail, type Player } from './game';
+import { keys, runOfDay, streakFor, utcDate, type Deps, type Fail, type Player } from './game';
 import { withinRate } from './store';
 
 /**
@@ -15,8 +15,8 @@ import { withinRate } from './store';
  * sit behind this adapter so the rules are tested without Reddit.
  */
 export interface SocialApi {
-  /** Comment as the player. Before the app is approved this runs as the app account (except for the app owner). */
-  comment(parentId: string, text: string): Promise<{ id: string }>;
+  /** Comment as the player. Before the app is approved Reddit posts it as the app account, so the text then names the player. */
+  comment(parentId: string, text: string, player: string): Promise<{ id: string }>;
   setFlair(username: string, text: string, background: string): Promise<void>;
   subscribe(): Promise<void>;
 }
@@ -29,7 +29,7 @@ const limited = async (deps: Deps, uid: string, action: string): Promise<Fail | 
 /** The exact comment, built from the stored receipt. The client previews this same text before anything is sent. */
 export async function commentPreview(deps: Deps, user: Player, note: string): Promise<{ ok: true; value: { text: string; reply: boolean } } | Fail> {
   const cleaned = cleanNote(note); if ('error' in cleaned) return fail(400, cleaned.error);
-  const date = utcDate(deps.now()), raw = await deps.store.hGet(keys.runs(date), user.id);
+  const date = utcDate(deps.now()), raw = (await runOfDay(deps.store, date, user.id, ['dinner', 'banquet']))?.raw; // results are posted for a dinner or a banquet, as the card offers
   if (!raw) return fail(409, 'Finish a service today to post a result.');
   const run = JSON.parse(raw) as StoredRun, streak = await streakFor(deps.store, user.id, date);
   const line = receiptComment({ name: run.name, style: run.style, award: run.night.award.title, rating: run.report.rating, streak });
@@ -46,13 +46,14 @@ export async function postResult(deps: Deps, api: SocialApi, user: Player, note 
   if ((await deps.store.hSetNX(commented(date), user.id, 'pending')) === 0) return fail(409, 'You already posted today’s result.');
   await deps.store.expire(commented(date), TTL);
   try {
-    const parent = preview.value.reply ? (stored.stickyId ?? stored.postId) : stored.postId, made = await api.comment(parent, preview.value.text);
+    const parent = preview.value.reply ? (stored.stickyId ?? stored.postId) : stored.postId, made = await api.comment(parent, preview.value.text, user.name);
     await deps.store.hSet(COMMENTS_KEY, { [made.id]: `${user.id}:${date}` });
     await deps.store.hSet(commented(date), { [user.id]: made.id });
-    const rawRun = await deps.store.hGet(keys.runs(date), user.id);
-    if (rawRun) await deps.store.hSet(keys.runs(date), { [user.id]: JSON.stringify({ ...(JSON.parse(rawRun) as StoredRun), commentId: made.id }) });
+    const found = await runOfDay(deps.store, date, user.id, ['dinner', 'banquet']);
+    if (found) await deps.store.hSet(keys.runs(date, found.shift), { [user.id]: JSON.stringify({ ...(JSON.parse(found.raw) as StoredRun), commentId: made.id }) });
     return { ok: true, value: { commentId: made.id, text: preview.value.text } };
   } catch (error) {
+    console.error('[comment] result', error instanceof Error ? error.message : error);
     await deps.store.hDel(commented(date), [user.id]); // release, so the player can try again
     return fail(500, error instanceof Error ? 'Reddit could not post the comment.' : 'Could not post.');
   }
@@ -77,8 +78,8 @@ export async function postArcadeResult(deps: Deps, api: SocialApi, user: Player,
   if ((await deps.store.hSetNX(arcadeCommented(date), user.id, 'pending')) === 0) return fail(409, 'You already posted a Test Kitchen result today.');
   await deps.store.expire(arcadeCommented(date), TTL);
   const picture = image === undefined ? undefined : await uploadKitchenImage(media, image), body = picture ? `${text.value}\n\n[My scorecard](${picture})` : text.value;
-  try { const made = await api.comment(stored.stickyId ?? stored.postId, body); await deps.store.hSet(arcadeCommented(date), { [user.id]: made.id }); return { ok: true, value: { commentId: made.id, text: body, picture: Boolean(picture) } }; }
-  catch { await deps.store.hDel(arcadeCommented(date), [user.id]); return fail(500, 'Reddit could not post the comment.'); }
+  try { const made = await api.comment(stored.stickyId ?? stored.postId, body, user.name); await deps.store.hSet(arcadeCommented(date), { [user.id]: made.id }); return { ok: true, value: { commentId: made.id, text: body, picture: Boolean(picture) } }; }
+  catch (error) { console.error('[comment] kitchen', error instanceof Error ? error.message : error); await deps.store.hDel(arcadeCommented(date), [user.id]); return fail(500, 'Reddit could not post the comment.'); }
 }
 
 /** Set the player's flair from their streak. The flair is a reward for a real streak, never for a comment or a vote. */
@@ -92,7 +93,8 @@ export async function wearFlair(deps: Deps, api: SocialApi, user: Player): Promi
 /** Follow this kitchen's community. Its own button; skipping it changes nothing. There is no API to ask whether they already do. */
 export async function follow(deps: Deps, api: SocialApi, user: Player): Promise<{ ok: true; value: { followed: true } } | Fail> {
   const guard = await limited(deps, user.id, 'follow'); if (guard) return guard;
-  try { await api.subscribe(); } catch { return fail(500, 'Reddit could not follow this community.'); }
+  // Before Reddit approves the app it refuses this for everyone (seen 5 Dec); Reddit's own Join button always works.
+  try { await api.subscribe(); } catch (error) { console.error('[follow]', error instanceof Error ? error.message : error); return fail(500, 'Reddit could not follow for you. Use Join at the top of the post.'); }
   await deps.store.set(`subscribed:${user.id}`, '1', { expiration: new Date(deps.now() + 30 * 86400 * 1000) });
   return { ok: true, value: { followed: true } };
 }

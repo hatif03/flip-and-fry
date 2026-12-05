@@ -1,9 +1,9 @@
 import { actionSchema, isServiceAction, MAX_SERVICE_ACTIONS, type Action } from '../../management/replay';
 import type { DailyHeadline } from '../../management/daily-headline';
 import { createDailyHeadline } from '../../management/daily-headline';
-import type { CoopListing } from '../../management/coop';
+import { COMMIT_BATCH, type CoopListing } from '../../management/coop';
 import { VISITOR_NAME, type RestaurantState } from '../../management/types';
-import { keys, utcDate, type Deps, type Fail, type Player } from './game';
+import { type Deps, type Fail, liveOpen, type Player } from './game';
 import { withinRate } from './store';
 
 /**
@@ -14,10 +14,20 @@ import { withinRate } from './store';
  */
 export const coopChannel = (hostId: string): string => `coop_${hostId}`;
 const sessionKey = (id: string): string => `coop:${id}`, logKey = (id: string): string => `coop-log:${id}`, joinerKey = (id: string): string => `coop-joiner:${id}`;
+/**
+ * A logged action's rank: its tick, then the order the host stamped it (n actions were logged before it). Actions on one tick replay in
+ * that order; ranked by tick alone, Redis sorted them by their text, and a helper's resync rebuilt a different night (found on Reddit, 5 Dec).
+ */
+const rank = (tick: number, n: number): number => tick + n / (2 * MAX_SERVICE_ACTIONS);
 export const OPEN_KEY = 'coop-open';
 /** A host that has not published a checksum for this long is gone. */
 export const FRESH_MS = 60_000;
 const TTL = 3 * 3600;
+/**
+ * Requests a minute. Two busy players at one pass make several actions a second; the old caps (60 helper taps, 90 commits) were met
+ * within a minute on Reddit (5 Dec) and every later tap was silently lost. A night is still bounded by MAX_SERVICE_ACTIONS.
+ */
+export const ACT_PER_MINUTE = 300, COMMIT_PER_MINUTE = 300;
 const fail = (status: Fail['status'], error: string): Fail => ({ ok: false, status, error });
 
 type Session = { hostId: string; host: string | null; kitchen: string; date: string; snapshot: RestaurantState; headline: Pick<DailyHeadline, 'id' | 'date'>; tick: number; syncedAt: number };
@@ -39,9 +49,10 @@ async function save(deps: Deps, s: Session): Promise<void> {
 /** The host offers the night they have just opened. Needs an open service today. */
 export async function startCoop(deps: Deps, host: Player): Promise<{ ok: true; value: { channel: string } } | Fail> {
   if (!(await withinRate(deps.store, `rate:coop-start:${host.id}`, 6, 60))) return fail(429, 'Slow down a little and try again.');
-  const date = utcDate(deps.now()), raw = await deps.store.hGet(keys.opens(date), host.id);
-  if (!raw) return fail(409, 'Open the doors first, then invite a neighbor.');
-  const opened = JSON.parse(raw) as { snapshot: RestaurantState };
+  // The service in progress, whichever shift it is (a hosted lunch was refused while this read only dinner's opens: found on Reddit, 5 Dec).
+  const live = await liveOpen(deps, host.id);
+  if (!live) return fail(409, 'Open the doors first, then invite a neighbor.');
+  const date = live.date, opened = live.open as { snapshot: RestaurantState };
   await deps.store.del(logKey(host.id), joinerKey(host.id));
   await save(deps, { hostId: host.id, host: VISITOR_NAME.test(host.name) ? host.name : null, kitchen: opened.snapshot.name, date, snapshot: opened.snapshot, headline: { id: createDailyHeadline(date).id, date }, tick: 0, syncedAt: deps.now() });
   return { ok: true, value: { channel: coopChannel(host.id) } };
@@ -73,7 +84,7 @@ export async function joinCoop(deps: Deps, user: Player, id: string): Promise<{ 
 
 /** The helper's tap, passed to the host (who stamps it). Only the helper may send it, and only a pass action, never a planning one. */
 export async function relayRequest(deps: Deps, user: Player, id: string, action: unknown, send: Send): Promise<{ ok: true; value: { relayed: true } } | Fail> {
-  if (!(await withinRate(deps.store, `rate:coop-act:${user.id}`, 60, 60))) return fail(429, 'Slow down a little and try again.');
+  if (!(await withinRate(deps.store, `rate:coop-act:${user.id}`, ACT_PER_MINUTE, 60))) return fail(429, 'Slow down a little and try again.');
   const s = await load(deps, id); if (!s || !fresh(s, deps.now())) return fail(409, 'That kitchen is not open for help right now.');
   if ((await deps.store.get(joinerKey(id))) !== user.id) return fail(409, 'You are not helping in this kitchen.');
   const parsed = actionSchema.safeParse(typeof action === 'object' && action ? { ...(action as object), tick: 1 } : null);
@@ -84,12 +95,27 @@ export async function relayRequest(deps: Deps, user: Player, id: string, action:
 
 /** The host's stamped action, kept for late joiners and passed to everyone. Host only. */
 export async function commitAction(deps: Deps, user: Player, action: unknown, send: Send): Promise<{ ok: true; value: { committed: true } } | Fail> {
-  if (!(await withinRate(deps.store, `rate:coop-commit:${user.id}`, 90, 60))) return fail(429, 'Slow down a little and try again.');
+  if (!(await withinRate(deps.store, `rate:coop-commit:${user.id}`, COMMIT_PER_MINUTE, 60))) return fail(429, 'Slow down a little and try again.');
   const s = await load(deps, user.id); if (!s) return fail(409, 'You are not hosting a service.');
   const parsed = actionSchema.safeParse(action); if (!parsed.success || !isServiceAction(parsed.data)) return fail(400, 'That is not something to do at the pass.');
-  if ((await deps.store.zRange(logKey(user.id), 0, -1)).length >= MAX_SERVICE_ACTIONS) return fail(400, 'Too many actions for one service.');
-  await deps.store.zAdd(logKey(user.id), { member: JSON.stringify(parsed.data), score: parsed.data.tick }); await deps.store.expire(logKey(user.id), TTL);
+  const n = (await deps.store.zRange(logKey(user.id), 0, -1)).length; if (n >= MAX_SERVICE_ACTIONS) return fail(400, 'Too many actions for one service.');
+  await deps.store.zAdd(logKey(user.id), { member: JSON.stringify(parsed.data), score: rank(parsed.data.tick, n) }); await deps.store.expire(logKey(user.id), TTL);
   await send(coopChannel(user.id), { kind: 'commit', action: parsed.data }); return { ok: true, value: { committed: true } };
+}
+
+/**
+ * Several stamped actions at once: the host's device sends what queued up while its last request was in flight. Logged in order and
+ * relayed as one message, so a busy pass costs a few requests a second, not one per tap.
+ */
+export async function commitActions(deps: Deps, user: Player, actions: unknown, send: Send): Promise<{ ok: true; value: { committed: number } } | Fail> {
+  if (!Array.isArray(actions) || actions.length < 1 || actions.length > COMMIT_BATCH) return fail(400, 'Invalid request.');
+  if (!(await withinRate(deps.store, `rate:coop-commit:${user.id}`, COMMIT_PER_MINUTE, 60))) return fail(429, 'Slow down a little and try again.');
+  const s = await load(deps, user.id); if (!s) return fail(409, 'You are not hosting a service.');
+  const list: Action[] = [];
+  for (const a of actions) { const p = actionSchema.safeParse(a); if (!p.success || !isServiceAction(p.data)) return fail(400, 'That is not something to do at the pass.'); list.push(p.data); }
+  const n = (await deps.store.zRange(logKey(user.id), 0, -1)).length; if (n + list.length > MAX_SERVICE_ACTIONS) return fail(400, 'Too many actions for one service.');
+  await deps.store.zAdd(logKey(user.id), ...list.map((a, i) => ({ member: JSON.stringify(a), score: rank(a.tick, n + i) }))); await deps.store.expire(logKey(user.id), TTL);
+  await send(coopChannel(user.id), { kind: 'commits', actions: list }); return { ok: true, value: { committed: list.length } };
 }
 
 /** The host's checksum, passed on so the helper can check it is still in step. Also the heartbeat that says the host is here. */

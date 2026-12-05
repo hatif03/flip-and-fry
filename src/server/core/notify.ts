@@ -1,5 +1,5 @@
 import { POSTS_KEY } from './daily-post';
-import { keys, streakFor, type Deps, type Fail, type Player } from './game';
+import { keys, runOfDay, streakFor, type Deps, type Fail, type Player } from './game';
 import { withinRate } from './store';
 
 /**
@@ -42,7 +42,7 @@ export async function sendStreakReminders(deps: Deps, api: NotifyApi, date: stri
     for await (const userId of api.optedInUsers()) {
       if (recipients.length >= MAX_RECIPIENTS) break;
       // Someone who has already played today, or has no streak to lose, is left alone.
-      if (await deps.store.hGet(keys.runs(date), userId)) { skipped++; continue; }
+      if (await runOfDay(deps.store, date, userId)) { skipped++; continue; }
       const streak = await streakFor(deps.store, userId, date);
       if (streak < 1) { skipped++; continue; }
       recipients.push({ userId, link: postId, data: { days: String(streak) } });

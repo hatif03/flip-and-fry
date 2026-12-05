@@ -229,7 +229,7 @@ describe('the end of the night: award, kitchen card and optional sharing', () =>
   });
 
   it('says how much of the night was yours, and after the first night offers to spend the cash', async () => {
-    const { r } = social(); restaurant.state.history = [restaurant.state.history[0] ?? ({} as never)]; restaurant.state.cash = 1200; restaurant.cooked = { plated: 0, perfect: 0, tookOver: 0 , dishes: {}, served: {} };
+    const { r } = social(); restaurant.state.history = [restaurant.state.history[0] ?? ({} as never)]; restaurant.state.cash = 1200; restaurant.cooked = { plated: 0, perfect: 0, tookOver: 0, helped: 0, helpedPerfect: 0, dishes: {}, served: {} };
     const screen = await render(<ManagementGame />);
     await expect.element(screen.getByLabelText('What you did tonight')).toHaveTextContent('You did not cook tonight');
     await screen.getByRole('button', { name: /^Spend your \$1,200/ }).click(); expect(r.result).toBeNull(); expect(restaurant.nextPanel).toBeNull();

@@ -1,23 +1,26 @@
-@import '@fontsource/pixelify-sans/latin-700.css';
+@import '@fontsource/fredoka/latin-600.css';
+@import '@fontsource/fredoka/latin-700.css';
+@import '@fontsource/nunito/latin-700.css';
 /* Inline entry: tap and click only. No scroll capture, no inner scroll, no touch-action: none (Devvit scroll-trap rules). */
-:root { --cream: #fff2d7; --ink: #233d3b; --teal: #224f4a; --tomato: #dc533c; --gold: #f2b743; }
+/* The same look as the game's HUD: a cream plate with an ink outline, Fredoka letters, the chef's-hat badge and the orange button. */
+:root { --paper: #fff2d7; --ink: #233d3b; --teal: #224f4a; --tomato: #dc533c; --gold: #f2b743; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body.splash {
   display: grid; place-items: center; padding: 16px;
-  background: var(--teal); color: var(--cream);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: radial-gradient(circle at 50% 30%, #2f6b64, var(--teal) 70%); color: var(--ink);
+  font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-.card { width: min(100%, 420px); text-align: center; padding: 20px 18px; border: 3px solid var(--ink); background: #2b5f59; box-shadow: 4px 4px 0 #163a36; }
-.icon { display: block; margin: 0 auto 8px; image-rendering: pixelated; }
-.eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
-h1 { margin: 0 0 8px; font-family: 'Pixelify Sans', system-ui, sans-serif; font-size: 30px; line-height: 1.05; font-weight: 700; }
-.blurb { margin: 0 0 18px; font-size: 14px; line-height: 1.4; color: color-mix(in srgb, var(--cream) 85%, transparent); }
+.card { width: min(100%, 420px); text-align: center; padding: 20px 18px; border: 3px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 0 5px 0 var(--ink); }
+.icon { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 18px; background: var(--teal); color: var(--paper); box-shadow: 0 3px 0 var(--ink); }
+.eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #a9761a; }
+h1 { margin: 0 0 8px; font-family: 'Fredoka', system-ui, sans-serif; font-size: 30px; line-height: 1.05; font-weight: 700; }
+.blurb { margin: 0 0 18px; font-size: 14px; line-height: 1.4; color: color-mix(in srgb, var(--ink) 80%, transparent); }
 .open {
-  min-height: 48px; min-width: 200px; padding: 10px 24px; border: 3px solid var(--ink); border-radius: 2px;
-  background: var(--tomato); color: var(--cream); font-family: 'Pixelify Sans', system-ui, sans-serif; font-size: 18px; font-weight: 700; cursor: pointer;
-  box-shadow: 0 4px 0 #7c2a1e;
+  min-height: 48px; min-width: 200px; padding: 10px 24px; border: 3px solid var(--ink); border-radius: 16px;
+  background: linear-gradient(#f27a4d, var(--tomato)); color: #fff; font-family: 'Fredoka', system-ui, sans-serif; font-size: 20px; font-weight: 600; cursor: pointer;
+  text-shadow: 0 2px #9e362b; box-shadow: 0 4px 0 var(--ink);
 }
-.open:active { transform: translateY(4px); box-shadow: none; }
+.open:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .open:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.byline { min-height: 1em; margin: 14px 0 0; font-size: 12px; color: color-mix(in srgb, var(--cream) 70%, transparent); }
+.byline { min-height: 1em; margin: 14px 0 0; font-size: 12px; color: color-mix(in srgb, var(--ink) 65%, transparent); }

@@ -37,6 +37,7 @@
     "src"
   ],
   "exclude": [
-    "src/server"
+    "src/server",
+    "src/test/reddit-as-user.test.ts"
   ]
 }

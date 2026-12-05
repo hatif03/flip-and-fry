@@ -96,8 +96,8 @@ function BankLine() {
   return null;
 }
 function YourHands() {
-  const { plated, perfect, tookOver } = restaurant.cooked;
-  return <p aria-label="What you did tonight" className={cn('rounded-2xl px-3 py-2 text-sm', plated ? 'bg-teal/10 text-teal' : 'bg-tomato/10 text-ink')}><b>Your hands: </b>{handsLine(plated, perfect, tookOver)}</p>;
+  const { plated, perfect, tookOver, helped, helpedPerfect } = restaurant.cooked;
+  return <p aria-label="What you did tonight" className={cn('rounded-2xl px-3 py-2 text-sm', plated ? 'bg-teal/10 text-teal' : 'bg-tomato/10 text-ink')}><b>Your hands: </b>{handsLine(plated, perfect, tookOver)} {helped > 0 && <>A neighbor cooked {helped} {helped === 1 ? 'dish' : 'dishes'} at your pass{helpedPerfect ? `, ${helpedPerfect} perfect` : ''}: thank them in the thread.</>}</p>;
 }
 function ResultCard() {
   const remote = restaurant.remote;

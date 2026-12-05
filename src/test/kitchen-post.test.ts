@@ -16,11 +16,11 @@ describe('posting a kitchen', () => {
   it('needs an open door, because the post would have nothing to show', async () => {
     expect(await postKitchen(deps, api, host)).toMatchObject({ ok: false, status: 409, error: expect.stringContaining('Leave your door open') }); expect(created).toEqual([]);
   });
-  it('creates one post as the player, with only the door, the name and the date in its data', async () => {
+  it('creates one post as the player, with only the door, the names and the date in its data', async () => {
     await openDoor(); const r = good(await postKitchen(deps, api, host));
     expect(r.url).toContain('reddit.com'); expect(created).toHaveLength(1);
-    expect(created[0].postData).toEqual({ kind: 'kitchen', door: 't2_host', title: 'Little Rooftop', date: '2026-12-09' });
-    expect(created[0].title).toBe('Little Rooftop · a kitchen on the roof'); expect(created[0].text).toContain('run by host_cook'); expect(created[0].text).not.toMatch(/t2_/);
+    expect(created[0].postData).toEqual({ kind: 'kitchen', door: 't2_host', title: 'Little Rooftop', date: '2026-12-09', host: 'host_cook' });
+    expect(created[0].title).toBe('Little Rooftop · host_cook’s kitchen on the roof'); // before approval Reddit posts it as the app, so the title says whose it is expect(created[0].text).toContain('run by host_cook'); expect(created[0].text).not.toMatch(/t2_/);
   });
   it('is one a day, even for two quick taps, and again tomorrow', async () => {
     await openDoor(); const both = await Promise.all([postKitchen(deps, api, host), postKitchen(deps, api, host)]);

@@ -50,7 +50,7 @@ describe('what the card says about your hands', () => {
     expect(handsLine(0, 0, 0)).toMatch(/did not cook tonight/); expect(handsLine(1, 1, 0)).toBe('You cooked 1 dish yourself, 1 perfect. Every plate was perfect.');
     expect(handsLine(4, 2, 1)).toBe('You cooked 4 dishes yourself, 2 perfect, 1 taken from a chef. Plate in the green for a perfect one.');
     const { engine, guest } = chefStarted();
-    expect(engine.cooked).toEqual({ plated: 0, perfect: 0, tookOver: 0, dishes: {}, served: {} });
+    expect(engine.cooked).toEqual({ plated: 0, perfect: 0, tookOver: 0, helped: 0, helpedPerfect: 0, dishes: {}, served: {} });
     engine.claimTicket(guest.id); while (guest.cook < DISHES[guest.dish].seconds) engine.tick(); engine.plate(guest.id);
     expect(engine.cooked).toMatchObject({ plated: 1, perfect: 1, tookOver: 1, dishes: { [guest.dish]: 1 } });
   });

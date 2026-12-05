@@ -16,7 +16,7 @@ import { reminderStatus, setReminder } from '../core/notify';
 import { arcadePreview, commentPreview, follow, postArcadeResult, postResult, wearFlair } from '../core/social';
 import { loadArcade, saveArcade } from '../core/arcade';
 import { recordPresence } from '../core/presence';
-import { commitAction, endCoop, joinCoop, listCoop, publishSync, relayRequest, startCoop } from '../core/coop';
+import { commitAction, commitActions, endCoop, joinCoop, listCoop, publishSync, relayRequest, startCoop } from '../core/coop';
 import { getBoard } from '../core/board';
 import { markTourSeen } from '../core/tour';
 
@@ -263,8 +263,9 @@ api.post('/coop/act', async c => {
 });
 api.post('/coop/commit', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);
-  const body = z.object({ action: z.unknown() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
-  const r = await commitAction(deps, user, body.data.action, coopSend); return 'error' in r ? failure(c, r) : c.json({ type: 'coop-commit', ...r.value });
+  const body = z.object({ action: z.unknown().optional(), actions: z.array(z.unknown()).optional() }).safeParse(await c.req.json().catch(() => null)); if (!body.success) return c.json<ErrorResponse>({ type: 'error', error: 'Invalid request.' }, 400);
+  const r = body.data.actions ? await commitActions(deps, user, body.data.actions, coopSend) : await commitAction(deps, user, body.data.action, coopSend);
+  return 'error' in r ? failure(c, r) : c.json({ type: 'coop-commit', ...r.value });
 });
 api.post('/coop/sync', async c => {
   const user = await player(); if (!user) return c.json(needLogin, 401);

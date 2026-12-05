@@ -1,6 +1,6 @@
 # Submission package
 
-Everything the Devpost form asks for, in the form's order, ready to paste. Media is in [`docs/submission/`](submission/) and can be remade with `node tools/submission-media.mjs` (stills, thumbnail and both videos). The two videos are not in git (31 MB). They are made locally into `docs/submission/`, and the YouTube upload is the copy to share.
+Everything the Devpost form asks for, in the form's order, ready to paste. Media is in [`docs/submission/`](submission/) and can be remade with `node tools/submission-media.mjs` (stills, thumbnail, the full tour and the game-only shots in the demo). The videos are not in git (27 MB). They are made locally into `docs/submission/`, and the YouTube upload is the copy to share.
 
 Hackathon: Reddit's Game of the Day (redditgameofday2026.devpost.com). Deadline Tuesday 8 December 2026, 6:00 pm PT (02:00 UTC on the 9th). Judging runs 9 to 16 December, so the app must keep working that week. **Do not run `devvit publish`:** the rules ask entrants not to, and an uploaded (private) app qualifies.
 
@@ -120,7 +120,7 @@ devvit, devvit-web, reddit, reddit-api, redis, typescript, react, three.js, reac
 **Video demo link:** upload [`submission/flip-and-fry-demo.mp4`](submission/flip-and-fry-demo.mp4) (56 seconds, 1280 × 720) to YouTube as **Public** (the rules say "publicly visible"; Unlisted is not enough), then paste its link. Judges are not required to watch past one minute, so this cut covers the whole game in under a minute.
 [`submission/flip-and-fry-full-tour.mp4`](submission/flip-and-fry-full-tour.mp4) (1 minute 52 seconds) shows every feature at a slower pace. Put it in the README or a comment, not in the form.
 
-Both videos were recorded from the game itself, with the same stand-in daily post the docs screenshots use. The rules ask for "footage that shows the Project functioning on the device for which it was built". If you can, add 5 to 10 seconds of your phone screen opening the post in the Reddit app at the start, or record the whole thing on your phone.
+The demo is cut from two sources. Half of it was filmed on Reddit itself (r/flip_and_fry_dev, version 0.0.33, 5 December) from two test accounts in desktop Chrome: today's post, a hosted dinner with both players side by side, the host's night card thanking the helper, a neighbor's kitchen post, the owner's bulletin note and the results thread. The rest (title, building, a solo service, the garden, the Test Kitchen, the tiers and the end card) comes from `tools/submission-media.mjs`, with the stand-in daily post the docs screenshots use; that tool now writes it to `flip-and-fry-game-cut.mp4`, so remaking the media never overwrites the demo. The full tour is all from the game. The rules ask for "footage that shows the Project functioning on the device for which it was built": the Reddit shots are that, on desktop. The demo has 3.5 seconds to spare, so a few seconds of a phone opening the post in the Reddit app would still fit under a minute.
 
 ---
 

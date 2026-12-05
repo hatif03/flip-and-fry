@@ -43,6 +43,15 @@ describe('stamping', () => {
     expect(r.host.state.hands.map(h => [h.guestId, h.by]).sort()).toEqual([[a.id, 0], [b.id, 1]].sort()); expect(r.log.find(x => x.kind === 'claimTicket' && x.by === 1)).toBeTruthy();
     expect(stateHash(r.host.state)).toBe(stateHash(r.guest.state) === stateHash(r.host.state) ? stateHash(r.host.state) : 'x');
   });
+  it('stamps a tap repeated before the first one lands only once, so copies cannot fill the night\'s log (found on Reddit, 5 Dec)', () => {
+    const e = engine(); e.state = snapshot(); expect(e.open(headline)).toBeNull(); const commits: Action[] = [];
+    const core = new CoopHost(e, { commit: a => commits.push(a), sync: () => undefined });
+    e.claimTicket(1); e.claimTicket(1); e.holdPrep(1); e.releasePrep(1); e.holdPrep(1); // a press, let go, press again is three taps
+    core.onRequest({ tick: 0, kind: 'cook', guestId: 1 }); core.onRequest({ tick: 0, kind: 'cook', guestId: 1 });
+    expect(commits.map(a => `${a.kind}${(a as { by?: number }).by ?? 0}`)).toEqual(['claimTicket0', 'hold0', 'release0', 'hold0', 'cook1']);
+    for (let i = 0; i <= INPUT_DELAY; i++) e.tick();
+    e.holdPrep(1); expect(commits).toHaveLength(6); // once the first has landed, a tap is new again
+  });
 });
 
 describe('staying in step', () => {
